@@ -25,14 +25,31 @@
     for (const s of [-1, 1]) { const m = new THREE.Mesh(ge, mt); m.position.set(s * .03, 4.6, 0); m.rotation.y = s * Math.PI / 2; m.castShadow = true; g.add(m); }
     g.position.set(p.x, y, p.z); g.rotation.y = -p.h; return g;
   }
+  // Blue-black-white bunting on a rope. Each end is hooked to a house wall, or tied to a pole where there is none.
+  function bunting() {
+    const H = 6.6, v = [], cl = [], hold = [], C3 = [[0x2a, 0x5c, 0x9c], [0x18, 0x17, 0x15], [0xf0, 0xea, 0xda]].map(a => a.map(u => (u / 255) ** 2.2)), V = (x, y, z) => new THREE.Vector3(x, y, z);
+    const end = (p, k) => { // walk sideways from the road centre to whatever can hold the rope
+      const dx = -Math.sin(p.h) * k, dz = Math.cos(p.h) * k, at = (u) => [p.x + dx * u, p.z + dz * u], y = W.height(p.x, p.z); let u = 0; while (u < 9 && W.streetSD(...at(u)) > -.12) u += .04; if (u >= 9) return null;
+      for (let q = u - .1; q < u + 1; q += .02) { const h = W.houseAt(...at(q)); if (h) return h.ey > y + H + .5 ? { p: at(q), y: y + H, dx, dz } : null; }
+      if (W.surface(p.x, p.z) === W.SURFACE.plank) u += .28; // bridge: on the railing girder
+      return { p: at(u), y: y + H, pole: W.height(...at(u)) };
+    };
+    for (let s = st.start + 55; s < st.finish; s += 92) {
+      let e = null; for (let d = 0; d <= 36 && !e; d += 4) for (const o of d ? [d, -d] : [0]) { const p = st.at(s + o), w = W.streetSD(p.x, p.z); if (w < 3 || w > 7) continue; const a = end(p, -1), b = end(p, 1); if (a && b) { e = [a, b]; break; } } if (!e) continue;
+      const [a, b] = e, L = Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1]), n = Math.round(L / .75), f = (t) => V(U.lerp(a.p[0], b.p[0], t), a.y - .9 * (1 - (2 * t - 1) ** 2), U.lerp(a.p[1], b.p[1], t));
+      hold.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 17 }, (_, i) => f(i / 16))), 32, .018, 5)]);
+      for (const q of e) if (q.pole !== undefined) { const h = q.y + .25 - q.pole + .6; hold.push([new THREE.CylinderGeometry(.055, .085, h, 9).translate(q.p[0], q.pole - .6 + h / 2, q.p[1])], [new THREE.SphereGeometry(.09, 9, 7).translate(q.p[0], q.y + .28, q.p[1])], [new THREE.TorusGeometry(.07, .025, 5, 10).rotateX(Math.PI / 2).translate(q.p[0], q.y, q.p[1])]); } else hold.push([new THREE.SphereGeometry(.06, 8, 6).translate(q.p[0], q.y, q.p[1])]);
+      for (let i = 0; i < n; i++) { const c = f((i + .08) / n), d = f((i + .92) / n), m = f((i + .5) / n); v.push(c.x, c.y, c.z, d.x, d.y, d.z, m.x, m.y - .72, m.z); for (let k = 0; k < 3; k++) cl.push(...C3[i % 3]); }
+    }
+    if (!v.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.computeVertexNormals();
+    const flags = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .95 })), rope = new THREE.Mesh(NR.merge(hold), new THREE.MeshStandardMaterial({ color: 0x5d4a35, roughness: .9 })); flags.castShadow = rope.castShadow = rope.receiveShadow = true; stageObj.add(flags, rope);
+  }
   function dress() {
     if (stageObj) { scene.remove(stageObj); stageObj.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } stageObj = new THREE.Group(); const rnd = U.rng(st.bales.length + 7);
     const ppl = []; st.bales.forEach(([x, z, a]) => { for (let k = 0; k < 3; k++) { const d = 1.2 + k * 1 + rnd() * .5, px = x + Math.cos(a) * d + (rnd() - .5) * 1.2, pz = z + Math.sin(a) * d + (rnd() - .5) * 1.2; if (rnd() < .72 && W.streetSD(px, pz) > .5 && st.sd(px, pz) < -.9 && ppl.length < 420) ppl.push([px, pz, a + Math.PI]); } });
     NR.bales(stageObj, st.bales, W.height); NR.crowd(stageObj, ppl, W.height); crowd = ppl; W.life(stageObj, st);
     stageObj.add(banner(st.at(st.start), 'START · NARVA 1939', '#6d1f1b'), banner(st.at(st.finish), 'FINIŠ · ' + st.def.name.toUpperCase(), '#23405a')); st.splits.forEach((s, i) => stageObj.add(banner(st.at(s), 'VAHEAEG ' + (i + 1), '#4d4a35')));
-    { const v = [], cl = [], C3 = [[0x2a, 0x5c, 0x9c], [0x18, 0x17, 0x15], [0xf0, 0xea, 0xda]].map(a => a.map(u => (u / 255) ** 2.2)); // blue-black-white bunting
-      for (let s = st.start + 55; s < st.finish; s += 92) { const p = st.at(s), w = W.streetSD(p.x, p.z); if (w < 3 || w > 7) continue; const y = W.height(p.x, p.z) + 6.6, n = 13, sx = -Math.sin(p.h), sz = Math.cos(p.h); for (let i = 0; i < n; i++) { const f = (u) => { const t = (u / n - .5) * 2; return [p.x + sx * t * w, y - .9 * (1 - t * t), p.z + sz * t * w]; }, a = f(i + .1), b = f(i + .9); v.push(...a, ...b, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - .75, (a[2] + b[2]) / 2); for (let k = 0; k < 3; k++) cl.push(...C3[i % 3]); } }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.computeVertexNormals(); stageObj.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .95 }))); }
+    bunting();
     scene.add(stageObj);
   }
   function drawMini() {

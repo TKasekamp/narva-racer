@@ -337,6 +337,7 @@
       bl.art.mesh(X.weather(new THREE.MeshStandardMaterial({ map: pic, ...X.derive(pic, 2048, 1024), vertexColors: true, alphaTest: .5, roughness: 1, envMapIntensity: .8 }))));
     NR.crowd(scene, town.people, sampleG); const st = town.stacks.filter((_, i) => i % 5 === 0), at = (x, y, h) => { const p = NR.toWorld([x, y]); return [p[0], sampleG(...p) + h, p[1]]; };
     W.ambient = NR.ambient(scene, st, [at(2529, 2216, 34), at(2569, 2223, 30), at(2491, 2394, 48), at(2743, 2400, 30)]); W.life = (g, s) => town.life(g, s, STREETS); W.town = town;
+    W.houseAt = (x, z) => houses.find(q => !q.res && !q.small && Math.abs((x - q.x) * Math.cos(q.h) + (z - q.z) * Math.sin(q.h)) < q.w / 2 && Math.abs((z - q.z) * Math.cos(q.h) - (x - q.x) * Math.sin(q.h)) < q.d / 2);
     W.houseCount = houses.filter(h => !h.wall && !h.small).length;
   };
 

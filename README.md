@@ -22,16 +22,39 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 |---|---|
 | Street lines, river, bridge, fortress outlines | Traced by eye from the 1929 plan, scaled from its own scale bar (1.83 m per pixel) |
 | Street names | Only names I could read on the plan; other streets are left unnamed |
-| Town Hall, cathedral tower, St John's, Hermann Castle, Ivangorod | Right places, simplified shapes based on period photos |
-| Ordinary houses | **Invented**, in a matching style. Individual houses are not accurate |
+| Cathedral, St John's, Hermann Castle, Ivangorod | Right places, simplified shapes based on period photos |
+| Eleven buildings and the churchyard front on Suur and Rüütli | Modelled from period photos, see the next section |
+| All other houses, including the rest of Suur and Rüütli | **Invented**, in a matching style. Individual houses are not accurate |
 | Heights | **Estimated**. The plan has no spot heights |
 | Street widths, road surfaces | Widths approximate and adjusted for driving; surfaces guessed |
 | The rally | Fictional |
+
+## The real buildings
+
+Window counts, portals, gables, oriels and signs follow the photos. **Colours are guesses**: the photos are black and white. Except for the Poorten house, sizes are estimated from the plan's lots and the photos. Sides and backs that no photo shows are guessed.
+
+| Building | Address | Position rests on | Shape rests on |
+|---|---|---|---|
+| Town Hall | Rüütli 9 | Numbered on the plan, still standing | Photos |
+| Exchange (Börs) | Suur 26 | South side of the square; the replica college stands there today | 1936 postcard, front |
+| Weigh House | Rüütli 16 | Photos show it joined to the pharmacy | Front photo |
+| Old Pharmacy | Rüütli 18 | Address, square photos | Several photos |
+| Corner house with oriel | probably Suur 21 | Photos: across Suur from the pharmacy. The number is inferred | Photos of two sides |
+| Valdmann's café | Suur 19 | Address, sign in a photo. Its full length is not visible | Partial photo |
+| Poorten house | Rüütli 24 | 37 m lot ending at a side street, matching the drawing and a photo | Measured façade drawing, 35 m wide |
+| Peter I's house | Rüütli 21 | Address, photos at the river end of the street | Photos of two sides |
+| Lavretsov house (museum) | Rüütli 28 | Address, photo with Peter's house opposite | One partial photo. Most of the front is guessed |
+| Hotel Peterburg | Suur 9 / Viru 13 | Corner address. Which side the photo shows is inferred | 1935 photo, front |
+| Suur 1 | Suur 1 | Inferred from a "Meie Elu" newspaper sign and that paper's address | One partial photo |
+| Cathedral gate and shop row | Suur / Viru corner | Photos with the round tower behind | Photos |
+
+Known on these streets but left out, because I found no usable photo or position: Rüütli 12, 13, 17, 19 and 26, Suur 4 (Eesti Pank) and Suur 20 (Kress house). The Peter I obelisk is not shown, since 1930s photos of the square don't have it.
 
 ## Code
 
 - `js/data.js`: traced streets, river, heights and stages, in pixel coordinates of the scan
 - `js/world.js`: terrain, houses, landmarks, stage corridor and pace notes
+- `js/keybuildings.js`: the real buildings on Suur and Rüütli
 - `js/car.js`: driving physics and car model
 - `js/game.js`: stages, timing, ghost, cameras, HUD
 - `js/audio.js`: synthesised sound
@@ -42,4 +65,6 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 
 - F. Kabanov, *Narva linna plaan*, 1929, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Narva_linna_plaan,_1929.jpg), listed as CC BY-SA 3.0 (`reference/narva-1929.jpg`)
 - Looked at for style, not copied or included: Fjodor Šantsõn's model at [Narva Museum](https://narvamuuseum.ee/est/muuseum/vana-narva-makett/), [ERR's exhibition gallery](https://news.err.ee/1608985904), and period photos on [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Old_Town_(Narva))
+- Addresses: O. Burdakova and J. Nõmm in *Mäetagused* [92 (Suur street)](https://www.folklore.ee/tagused/nr92/burdakova_nomm.pdf) and 93 (the squares), and [Rüütli tänav](https://et.wikipedia.org/wiki/R%C3%BC%C3%BCtli_t%C3%A4nav_(Narva)) on Estonian Wikipedia
+- Building photos: Wikimedia Commons, [Rüütli tänav](https://commons.wikimedia.org/wiki/Category:R%C3%BC%C3%BCtli_t%C3%A4nav_(Narva)) and [Town Hall Square](https://commons.wikimedia.org/wiki/Category:Town_Hall_Square_(Narva)); University of Tartu: [Poorten façade drawing](https://dspace.ut.ee/handle/10062/35928), [Old Pharmacy](https://dspace.ut.ee/bitstreams/3b0946c4-eb4d-464c-a525-afa1d65d6287/download). None are included in the game
 - [three.js](https://threejs.org) r160, MIT licence (`vendor/`)

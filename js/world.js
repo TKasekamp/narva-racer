@@ -108,6 +108,7 @@
     win(0, "#4c5d4c"); door(1, "#5b412c"); win(2, "#6a4b36"); shop(3, "KAUBAMAJA", "#54382a"); win(4, null); door(5, "#3f5248"); shop(6, "KOHVIK", "#3c4a3e"); win(7, "#5a5f66");
     return tex(c);
   }
+  function plastTex() { const c = canvas(512, 512); plaster(c.getContext('2d'), 512, 512); return tex(c); }
   function roofTex() {
     const n = 256, c = canvas(n, n), g = c.getContext('2d'); g.fillStyle = grey(150); g.fillRect(0, 0, n, n);
     for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { g.fillStyle = grey(185 + rnd() * 65); g.fillRect(i * 32 + 1, j * 32, 29, 27); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(i * 32, j * 32 + 27, 32, 5); }
@@ -178,10 +179,11 @@
   // A house: local +z faces the street, eaves along x (or gable to the street if o.gable).
   function house(o) {
     const f = frame(o.x, o.z, o.h), w = o.w / 2, d = o.d / 2, gy = o.c.map(p => sampleG(p[0], p[2]));
-    const y0 = Math.min(...gy) - .6, y1 = Math.max(...gy) + .15, F = 3.15, fl = o.floors, ey = y1 + fl * F, col = o.col || WALLS[rnd() * WALLS.length | 0], rc = o.roof || ROOFS[rnd() * ROOFS.length | 0];
+    const y0 = Math.min(...gy) - .6, y1 = Math.max(...gy) + .15, F = 3.15, fl = o.floors, ey = y1 + (o.H || fl * F), col = o.col || WALLS[rnd() * WALLS.length | 0], rc = o.roof || ROOFS[rnd() * ROOFS.length | 0];
     const P = [f(-w, 0, -d), f(w, 0, -d), f(w, 0, d), f(-w, 0, d)], L = [o.w, o.d, o.w, o.d];
     box(bl.plain, f, -w - .06, w + .06, -d - .06, d + .06, y0, y1 + .45, [.42, .4, .37], 4, false);
-    for (let i = 0; i < 4; i++) {
+    if (o.real) for (let i = 0; i < 4; i++) wall(bl.plast, P[i], P[(i + 1) % 4], y1 - .5, ey, [0, L[i] / 6, (y1 - .5) / 6, ey / 6], col);
+    else for (let i = 0; i < 4; i++) {
       const bays = Math.max(1, Math.round(L[i] / 2.9)) / 4, off = (rnd() * 4 | 0) / 4, off2 = (rnd() * 8 | 0) / 8;
       wall(bl.ground, P[i], P[(i + 1) % 4], y1, y1 + F, [off2, off2 + bays / 2, 0, 1], i % 2 && !o.gable ? col.map(v => v * .96) : col);
       if (fl > 1) wall(bl.upper, P[i], P[(i + 1) % 4], y1 + F, ey, [off, off + bays, 0, (fl - 1) / 2], col);
@@ -213,7 +215,7 @@
       const zf = d * .62, yb = ey + rh * (1 - zf / d) - .2; box(bl.upper, f, a - .8, a + .8, d * .1, zf, yb, yb + 1.5, col, 2.9); box(bl.plain, f, a - .95, a + .95, d * .1, zf + .15, yb + 1.5, yb + 1.7, rc);
     }
     if (o.oriel) box(bl.upper, f, w - 2.4, w - .2, d, d + .001, y1 + F, y1 + F, col);
-    o.ey = ey; o.ry = ry; o.y1 = y1; houses.push(o); return o;
+    o.ey = ey; o.ry = ry; o.y1 = y1; o.col = col; o.roof = rc; houses.push(o); return o;
   }
 
   // ---------- landmarks ----------
@@ -224,16 +226,6 @@
   }
   function landmarks() {
     const px = (x, y) => NR.toWorld([x, y]);
-    // Town Hall (raekoda, no. 8 on the plan), facing east over Raekoja plats
-    let [x, z] = px(2470.6, 2157);
-    const th = claim(x, z, -Math.PI / 2, 27, 15); house(Object.assign(th, { floors: 3, col: rgb('#efe3c2'), roof: rgb('#96402a'), hip: true, big: true, steep: .95 }));
-    { const f = frame(x, z, th.h), wht = [.97, .95, .88], dk = rgb('#39433f');
-      for (const a of [-12.9, -8.6, -4.3, 4.3, 8.6, 12.9]) box(bl.plain, f, a - .45, a + .45, 7.4, 7.8, th.y1, th.ey - .2, wht);
-      box(bl.plain, f, -1.9, 1.9, 7.4, 8.1, th.y1 + 1.2, th.y1 + 5.4, wht); box(bl.plain, f, -1.1, 1.1, 8.1, 8.15, th.y1 + 1.2, th.y1 + 4.3, rgb('#3d2a1c'));
-      const base0 = th.ry - 2.5; box(bl.plain, f, -2.3, 2.3, -2.3, 2.3, base0, th.ry + 3, wht); spire(x, z, th.ry + 3, 2.2, wht, dk);
-      for (let i = 0; i < 5; i++) box(bl.stone, f, -4.2 + i * .5, 4.2 - i * .5, 7.5, 10 - i * .35, th.y1 - 2, th.y1 - .1 + i * .26, [.75, .73, .68]); }
-    // Obelisk on the square, tight to the south side so it stays off the racing line
-    { const [ox, oz] = px(2492, 2167.6), y = sampleG(ox, oz), f = frame(ox, oz, 0); box(bl.stone, f, -1.1, 1.1, -1.1, 1.1, y - 1, y + 1.8, [.7, .62, .56]); drum(bl.plain, ox, oz, .85, .4, y + 1.8, y + 9, rgb('#a8705e'), 4); W.obelisk = [ox, oz]; }
     // Cathedral (30) with its tall round white tower beside Suur tänav
     const church = (cx, cy, h, w, d, o) => {
       const [ax, az] = px(cx, cy), q = claim(ax, az, h, w, d); q.c = corners(q); house(Object.assign(q, { floors: 3, big: true, steep: o.steep, col: o.col, roof: o.roof, hip: o.hip }));
@@ -295,7 +287,8 @@
       for (const p of pr) for (const k of [-1, 1]) {
         const nx = -Math.sin(p.h) * k, nz = Math.cos(p.h) * k, x = p.x + nx * (s.w + .2), z = p.z + nz * (s.w + .2);
         if (W.streetSD(x, z) > .12 || U.inside(x, z, RIVER) && s.surf !== 'g') continue;
-        const probe = { x: x + nx * .7, z: z + nz * .7, h: p.h, w: .8, d: .8 }; probe.c = corners(probe); if (houses.some(q => overlap(probe, q))) continue;
+        const probe = { x: x + nx * .7, z: z + nz * .7, h: p.h, w: .8, d: .8 }; probe.c = corners(probe); if (houses.some(q => !q.res && overlap(probe, q))) continue;
+        const wide = claim(x + nx * 1.5, z + nz * 1.5, p.h, .6, 3); if (W.keyList.some(q => overlap(wide, q))) continue;
         const y = sampleG(x, z), f = frame(x + nx * .2, z + nz * .2, p.h), town = s.sides.includes(k > 0 ? 'R' : 'L') && !s.from;
         if (town) { box(bl.plain, f, -1.3, 1.3, -.2, .2, y - 1.5, y + 2.1, [.86, .82, .73]); box(bl.plain, f, -1.35, 1.35, -.32, .32, y + 2.1, y + 2.25, [.5, .27, .2]); }
         else box(bl.stone, f, -1.3, 1.3, -.22, .22, y - 2, y + .75, [.8, .78, .72], 3);
@@ -313,10 +306,10 @@
     }
   }
   // Tree zones: bastions and the Dark Garden
-  NR.TREEZ = [[[2622, 2012], [2645, 2000], [2692, 2016], [2655, 2070], [2630, 2076]], [[2355, 1922], [2412, 1926], [2428, 1962], [2400, 1988], [2388, 2048], [2352, 2052]], [[2305, 2100], [2345, 2070], [2385, 2070], [2385, 2136], [2320, 2136]], [[2540, 1905], [2560, 1890], [2590, 1960], [2600, 1998], [2545, 1955]], [[2350, 2262], [2405, 2245], [2430, 2300], [2380, 2318], [2352, 2300]], [[2700, 2362], [2840, 2356], [2830, 2400], [2790, 2392], [2745, 2374], [2712, 2392]], [[2700, 2290], [2740, 2280], [2815, 2275], [2815, 2335], [2700, 2335]], [[2290, 2345], [2420, 2385], [2415, 2460], [2290, 2460]]].map(z => z.map(NR.toWorld));
+  NR.TREEZ = [[[2622, 2012], [2645, 2000], [2692, 2016], [2655, 2070], [2630, 2076]], [[2355, 1922], [2412, 1926], [2428, 1962], [2400, 1988], [2388, 2048], [2352, 2052]], [[2305, 2100], [2345, 2070], [2385, 2070], [2385, 2136], [2320, 2136]], [[2540, 1905], [2560, 1890], [2590, 1960], [2600, 1998], [2545, 1955]], [[2350, 2262], [2405, 2245], [2430, 2300], [2380, 2318], [2352, 2300]], [[2700, 2362], [2840, 2356], [2830, 2400], [2790, 2392], [2745, 2374], [2712, 2392]], [[2700, 2290], [2740, 2280], [2815, 2275], [2815, 2335], [2700, 2335]], [[2290, 2345], [2420, 2385], [2415, 2460], [2290, 2460]], [[2509, 2204], [2522, 2203], [2543, 2207], [2543, 2212], [2512, 2208], [2513, 2230], [2538, 2227], [2538, 2233], [2516, 2233], [2509, 2228]]].map(z => z.map(NR.toWorld));
   function trees(scene) {
     const spots = []; NR.TREEZ.forEach((z, i) => { const xs = z.map(p => p[0]), zs = z.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), n = (x1 - x0) * (z1 - z0) / (i === 0 ? 45 : 110) | 0;
-      for (let k = 0; k < n; k++) { const x = U.lerp(x0, x1, rnd()), q = U.lerp(z0, z1, rnd()); if (!U.inside(x, q, z) || W.streetSD(x, q) > -2.5 || U.inside(x, q, RIVER)) continue; const o = { x, z: q, h: 0, w: 3, d: 3 }; o.c = corners(o); if (houses.some(h => overlap(o, h))) continue; spots.push([x, q]); } });
+      for (let k = 0; k < n; k++) { const x = U.lerp(x0, x1, rnd()), q = U.lerp(z0, z1, rnd()); if (!U.inside(x, q, z) || W.streetSD(x, q) > -2.5 || U.inside(x, q, RIVER)) continue; const o = { x, z: q, h: 0, w: 3, d: 3 }; o.c = corners(o); if (houses.some(h => !h.res && overlap(o, h))) continue; spots.push([x, q]); } });
     const tr = new THREE.InstancedMesh(new THREE.CylinderGeometry(.16, .28, 4, 6), new THREE.MeshLambertMaterial({ color: 0x4c3b2c }), spots.length), lg = new THREE.IcosahedronGeometry(1, 1), pos = lg.attributes.position;
     for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), n = 1 + .2 * Math.sin(x * 7 + y * 5) * Math.cos(z * 6 + y * 3); pos.setXYZ(i, x * n, y * n, z * n); } lg.computeVertexNormals();
     const lv = new THREE.InstancedMesh(lg, new THREE.MeshLambertMaterial({ color: 0xffffff }), spots.length * 3), m = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color(); let j = 0;
@@ -363,10 +356,11 @@
 
   W.build = (scene) => {
     buildHeights();
-    for (const k of ['plain', 'ground', 'upper', 'roof', 'stone']) bl[k] = new B();
-    landmarks(); placeHouses(); edges(); ground(scene); trees(scene); poles(scene);
+    for (const k of ['plain', 'ground', 'upper', 'roof', 'stone', 'plast', 'art']) bl[k] = new B();
+    const pic = tex(NR.keyAtlas(), true, false);
+    landmarks(); NR.keyBuildings({ bl, rgb, frame, claim, corners, fits, house, houses, spire, ground: sampleG }); placeHouses(); edges(); ground(scene); trees(scene); poles(scene);
     const mat = (map) => new THREE.MeshLambertMaterial({ map, vertexColors: true });
-    scene.add(bl.plain.mesh(new THREE.MeshLambertMaterial({ vertexColors: true })), bl.ground.mesh(mat(groundTex())), bl.upper.mesh(mat(upperTex())), bl.roof.mesh(mat(roofTex())), bl.stone.mesh(mat(stoneTex())));
+    scene.add(bl.plain.mesh(new THREE.MeshLambertMaterial({ vertexColors: true })), bl.ground.mesh(mat(groundTex())), bl.upper.mesh(mat(upperTex())), bl.roof.mesh(mat(roofTex())), bl.stone.mesh(mat(stoneTex())), bl.plast.mesh(mat(plastTex())), bl.art.mesh(new THREE.MeshLambertMaterial({ map: pic, vertexColors: true, alphaTest: .5 })));
     W.houseCount = houses.length;
   };
 

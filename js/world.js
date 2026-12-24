@@ -76,37 +76,6 @@
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const tex = (c, srgb = true, rep = true) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
   const grey = (v) => { v = Math.round(v); return `rgb(${v},${v},${v})`; };
-  const drawWindow = (g, x, y, w, h, o) => { // casement set back in its reveal
-    g.fillStyle = '#d9d1bd'; g.fillRect(x - 10, y - 10, w + 20, h + 20); g.fillStyle = '#8f8674'; g.fillRect(x - 5, y - 5, w + 10, h + 10); g.fillStyle = '#3c372f'; g.fillRect(x - 5, y - 5, w + 10, 9); g.fillStyle = 'rgba(40,34,26,.55)'; g.fillRect(x - 5, y - 5, 5, h + 10);
-    g.fillStyle = '#c9c0aa'; g.fillRect(x - 15, y + h + 9, w + 30, 9); g.fillStyle = 'rgba(40,32,22,.5)'; g.fillRect(x - 13, y + h + 18, w + 26, 7); g.fillStyle = 'rgba(70,58,42,.20)'; for (const q of [x - 13, x + w + 6]) g.fillRect(q, y + h + 25, 6 + rnd() * 5, 18 + rnd() * 26);
-    const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, o.lit ? '#d9a552' : '#46586a'); gr.addColorStop(.5, o.lit ? '#b87b30' : '#1e2933'); gr.addColorStop(1, o.lit ? '#7c4c1c' : '#141c24'); g.fillStyle = gr; g.fillRect(x, y, w, h);
-    if (!o.lit && rnd() < .55) { g.fillStyle = 'rgba(120,122,136,.42)'; const q = w * (.16 + rnd() * .1); g.fillRect(x, y, q, h * .96); g.fillRect(x + w - q, y, q, h * .96); if (rnd() < .5) g.fillRect(x, y, w, h * .3); }
-    g.fillStyle = '#cdc5b1'; g.fillRect(x + w / 2 - 4, y, 8, h); for (const f of [.36, .68]) g.fillRect(x, y + h * f - 2, w, 5); g.fillRect(x, y, 4, h); g.fillRect(x + w - 4, y, 4, h); g.fillRect(x, y + h - 6, w, 6); g.fillStyle = 'rgba(30,26,20,.45)'; g.fillRect(x + w / 2 + 4, y, 3, h); for (const f of [.36, .68]) g.fillRect(x, y + h * f + 3, w, 2);
-    if (o.shut) for (const q of [x - 40, x + w + 8]) { g.fillStyle = o.shut; g.fillRect(q, y - 4, 31, h + 8); g.fillStyle = 'rgba(0,0,0,.28)'; for (let i = 0; i < 9; i++) g.fillRect(q + 4, y + 4 + i * h / 9, 23, 3); g.fillRect(q + 31, y - 2, 4, h + 8); }
-  };
-  const plaster = (g, w, h) => { // lime wash: soft blotches, damp, hairline cracks
-    g.fillStyle = '#e9e7e0'; g.fillRect(0, 0, w, h); for (let i = 0; i < w * h / 700; i++) { const v = 170 + rnd() * 80 | 0, x = rnd() * w, y = rnd() * h, r = 8 + rnd() * 50, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${v},${v - 5},${v - 14},.17)`); q.addColorStop(1, `rgba(${v},${v - 5},${v - 14},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
-    for (let i = 0; i < w * h / 26; i++) { const v = rnd() < .5 ? 90 : 255; g.fillStyle = `rgba(${v},${v},${v - 8},.07)`; g.fillRect(rnd() * w, rnd() * h, 1.6, 1.6); }
-    g.lineWidth = 1; for (let i = 0; i < w / 90; i++) { let x = rnd() * w, y = rnd() * h; g.strokeStyle = 'rgba(70,60,48,.35)'; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) g.lineTo(x += (rnd() - .5) * 16, y += rnd() * 16); g.stroke(); }
-  };
-  function upperTex() { // 4 bays x 2 floors
-    const c = canvas(2048, 1024), g = c.getContext('2d'); plaster(g, 2048, 1024); g.scale(2, 2);
-    for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) drawWindow(g, i * 256 + 85, j * 256 + 62, 86, 132, { lit: false, shut: null });
-    return tex(c);
-  }
-  function groundTex() { // 8 bays: windows, arched doors and three shopfronts
-    const c = canvas(4096, 512), g = c.getContext("2d"); plaster(g, 4096, 512); g.scale(2, 2);
-    g.fillStyle = "rgba(95,85,72,.55)"; g.fillRect(0, 222, 2048, 34);
-    const win = (i, s) => drawWindow(g, i * 256 + 85, 64, 86, 118, { shut: s });
-    const door = (i, col) => { const x = i * 256; g.fillStyle = "#cdc4ae"; g.fillRect(x + 62, 40, 132, 216); g.fillStyle = "rgba(50,42,30,.45)"; g.fillRect(x + 62, 40, 132, 4); g.fillRect(x + 190, 40, 4, 216); g.fillRect(x + 72, 58, 3, 198); const arch = (r, y0) => { g.beginPath(); g.moveTo(x + 128 - r, 256); g.lineTo(x + 128 - r, 110); g.arc(x + 128, 110, r, Math.PI, 0); g.lineTo(x + 128 + r, 256); g.fill(); }; g.fillStyle = "#6d6453"; arch(52); g.fillStyle = "#1a130d"; arch(48);
-      g.fillStyle = "#1c2630"; g.beginPath(); g.arc(x + 128, 108, 38, Math.PI, 0); g.fill(); g.strokeStyle = "#8b7c62"; g.lineWidth = 3; for (const a of [.25, .5, .75]) { g.beginPath(); g.moveTo(x + 128, 108); g.lineTo(x + 128 - Math.cos(a * Math.PI) * 38, 108 - Math.sin(a * Math.PI) * 38); g.stroke(); }
-      for (const q of [85, 130]) { g.fillStyle = col; g.fillRect(x + q, 114, 41, 136); for (const [yy, hh] of [[122, 50], [180, 62]]) { g.fillStyle = "rgba(0,0,0,.42)"; g.fillRect(x + q + 6, yy, 29, hh); g.fillStyle = col; g.fillRect(x + q + 9, yy + 4, 25, hh - 5); g.fillStyle = "rgba(255,240,210,.12)"; g.fillRect(x + q + 9, yy + hh - 3, 25, 2); } for (let n = 0; n < 40; n++) { g.fillStyle = `rgba(20,14,8,${rnd() * .22})`; g.fillRect(x + q + rnd() * 40, 114 + rnd() * 90, 1, 10 + rnd() * 40); } } g.fillStyle = "#a08443"; g.fillRect(x + 132, 176, 4, 9); g.fillStyle = "#8d877a"; g.fillRect(x + 70, 249, 116, 7); };
-
-    const shop = (i, name, col) => { const x = i * 256; g.fillStyle = col; g.fillRect(x + 26, 50, 204, 206); g.fillStyle = "#1c2733"; g.fillRect(x + 38, 88, 112, 130); g.fillRect(x + 164, 88, 54, 168); for (const [px, pw, ph] of [[38, 112, 130], [170, 42, 96]]) { const q = g.createLinearGradient(0, 88, 0, 88 + ph); q.addColorStop(0, '#3a4a5b'); q.addColorStop(.45, '#1d2833'); q.addColorStop(1, '#131a22'); g.fillStyle = q; g.fillRect(x + px, 88, pw, ph); } for (let n = 0; n < 9; n++) { g.fillStyle = `hsl(${rnd() * 60 + 15},${20 + rnd() * 20}%,${16 + rnd() * 14}%)`; const w = 7 + rnd() * 8, h = 10 + rnd() * 34; g.fillRect(x + 42 + n * 11.5, 216 - h, w, h); } g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + 26, 80, 204, 6); g.fillRect(x + 92, 88, 4, 130); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x + 38, 226, 112, 22); g.fillStyle = col; g.fillRect(x + 168, 188, 46, 60); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + 174, 196, 34, 44);
- g.fillStyle = "#e8d9b0"; g.fillRect(x + 34, 56, 188, 24); g.fillStyle = "#3a261a"; g.font = "bold 21px Georgia"; g.textAlign = "center"; g.fillText(name, x + 128, 75); };
-    win(0, "#4c5d4c"); door(1, "#5b412c"); win(2, "#6a4b36"); shop(3, "KAUBAMAJA", "#54382a"); win(4, null); door(5, "#3f5248"); shop(6, "KOHVIK", "#3c4a3e"); win(7, "#5d5f60");
-    return tex(c);
-  }
   // ---------- geometry builder ----------
   class B {
     constructor() { this.p = []; this.n = []; this.u = []; this.c = []; }
@@ -165,17 +134,13 @@
   };
 
   // A house: local +z faces the street, eaves along x (or gable to the street if o.gable).
-  function house(o) {
+  let town; // the invented houses, see town.js
+  function house(o) { // real buildings and churches
     const f = frame(o.x, o.z, o.h), w = o.w / 2, d = o.d / 2, gy = o.c.map(p => sampleG(p[0], p[2]));
     const y0 = Math.min(...gy) - .6, y1 = Math.max(...gy) + .15, F = 3.15, fl = o.floors, ey = y1 + (o.H || fl * F), col = o.col || WALLS[rnd() * WALLS.length | 0], rc = o.roof || ROOFS[rnd() * ROOFS.length | 0];
     const P = [f(-w, 0, -d), f(w, 0, -d), f(w, 0, d), f(-w, 0, d)], L = [o.w, o.d, o.w, o.d];
     box(bl.plain, f, -w - .06, w + .06, -d - .06, d + .06, y0, y1 + .45, [.42, .4, .37], 4, false);
-    if (o.real) for (let i = 0; i < 4; i++) wall(bl.plast, P[i], P[(i + 1) % 4], y1 - .5, ey, [0, L[i] / 4, (y1 - .5) / 4, ey / 4], col), foot(bl.plast, .74);
-    else for (let i = 0; i < 4; i++) {
-      const bays = Math.max(1, Math.round(L[i] / 2.9)) / 4, off = (rnd() * 4 | 0) / 4, off2 = (rnd() * 8 | 0) / 8;
-      wall(bl.ground, P[i], P[(i + 1) % 4], y1, y1 + F, [off2, off2 + bays / 2, 0, 1], i % 2 && !o.gable ? col.map(v => v * .96) : col); foot(bl.ground, .68);
-      if (fl > 1) wall(bl.upper, P[i], P[(i + 1) % 4], y1 + F, ey, [off, off + bays, 0, (fl - 1) / 2], col);
-    }
+    for (let i = 0; i < 4; i++) wall(bl.plast, P[i], P[(i + 1) % 4], y1 - .5, ey, [0, L[i] / 4, (y1 - .5) / 4, ey / 4], col), foot(bl.plast, .74);
     box(bl.plain, f, -w - .22, w + .22, -d - .22, d + .22, ey - .28, ey, [.93, .9, .82], 4, false); // cornice
     const g = o.gable, along = g ? d : w, across = g ? w : d, rh = across * (o.steep || .95), ov = .4;
     const R = (a, y, c) => g ? f(c, y, a) : f(a, y, c); // a along ridge, c across
@@ -198,11 +163,10 @@
       }
     }
     const nch = o.big ? 0 : 1 + (rnd() * 2 | 0);
-    for (let i = 0; i < nch; i++) { const a = (rnd() - .5) * along * 1.1, q = R(a, 0, across * .25 * (rnd() < .5 ? 1 : -1)); box(bl.plain, frame(q[0], q[2], o.h), -.4, .4, -.4, .4, ey + rh * .6, ry + .9, [.55, .36, .28]); }
+    for (let i = 0; i < nch; i++) { const a = (rnd() - .5) * along * 1.1, q = R(a, 0, across * .25 * (rnd() < .5 ? 1 : -1)); town.chimney(frame(q[0], q[2], o.h), 0, 0, ey + rh * .6, ry + .9); }
     if (!g && !o.big && fl < 3 && rnd() < .5) for (const a of o.w > 13 ? [-w * .45, w * .45] : [0]) { // dormers
-      const zf = d * .62, yb = ey + rh * (1 - zf / d) - .2; box(bl.upper, f, a - .8, a + .8, d * .1, zf, yb, yb + 1.5, col, 2.9); box(bl.plain, f, a - .95, a + .95, d * .1, zf + .15, yb + 1.5, yb + 1.7, rc);
+      const zf = d * .62, yb = ey + rh * (1 - zf / d) - .2; town.dormer(f, a, .8, zf, d * .1, yb, 1.5, col, rc);
     }
-    if (o.oriel) box(bl.upper, f, w - 2.4, w - .2, d, d + .001, y1 + F, y1 + F, col);
     o.ey = ey; o.ry = ry; o.y1 = y1; o.col = col; o.roof = rc; houses.push(o); return o;
   }
 
@@ -217,7 +181,8 @@
     // Cathedral (30) with its tall round white tower beside Suur tänav
     const church = (cx, cy, h, w, d, o) => {
       const [ax, az] = px(cx, cy), q = claim(ax, az, h, w, d); q.c = corners(q); house(Object.assign(q, { floors: 3, big: true, steep: o.steep, col: o.col, roof: o.roof, hip: o.hip }));
-      const f = frame(ax, az, h); for (const k of [-1, 1]) for (let i = 0; i < 5; i++) { const a = -w / 2 + (i + .5) * w / 5; box(bl.plain, f, a - w * .1 - .5, a - w * .1 + .5, Math.min(k * d / 2, k * (d / 2 + 1)), Math.max(k * d / 2, k * (d / 2 + 1)), q.y1 - 2, q.ey - 1.5, o.col); }
+      const f = frame(ax, az, h); for (const k of [-1, 1]) for (let i = 0; i < 5; i++) { const a = -w / 2 + (i + .5) * w / 5; box(bl.plain, f, a - w * .1 - .5, a - w * .1 + .5, Math.min(k * d / 2, k * (d / 2 + 1)), Math.max(k * d / 2, k * (d / 2 + 1)), q.y1 - 2, q.ey - 1.5, o.col);
+        for (let i = 0; i < 5; i++) { const x = -w / 2 + (i + .5) * w / 5 + w * .02, z = k * (d / 2 + .03), n = 12, pt = [[x - .75, q.y1 + 2.2], [x + .75, q.y1 + 2.2]]; for (let j = 0; j <= n; j++) { const a = j / n * Math.PI; pt.push([x + Math.cos(a) * .75, q.y1 + 6.8 + Math.sin(a) * .75]); } const nn = [f(0, 0, k)[0] - ax, 0, f(0, 0, k)[2] - az]; for (let j = 1; j < pt.length - 1; j++) town.face(bl.plain, [pt[0], pt[j], pt[j + 1]].map(p => f(p[0], p[1], z)), [[0, 0], [1, 0], [1, 1]], [.045, .06, .08], nn); const zz = [Math.min(z, z + k * .05), Math.max(z, z + k * .05)]; for (const u of [-.25, .25]) box(bl.plain, f, x + u - .03, x + u + .03, ...zz, q.y1 + 2.2, q.y1 + 7.3, [.7, .67, .6]); for (let y = 3; y < 7.4; y += .8) box(bl.plain, f, x - .75, x + .75, ...zz, q.y1 + y, q.y1 + y + .05, [.7, .67, .6]); box(bl.plain, f, x - 1, x + 1, Math.min(z, z + k * .2), Math.max(z, z + k * .2), q.y1 + 2, q.y1 + 2.2, o.col); } }
       return [q, f];
     };
     { const [q, f] = church(2529, 2216.5, .1, 34, 15, { steep: .7, col: rgb('#f1ebdb'), roof: rgb('#5d6664') }); let [tx, , tz] = f(-20.6, 0, 0); const y = sampleG(tx, tz), wh = rgb('#f4efe2');
@@ -227,21 +192,7 @@
     // St John's (28): steep dark gable and slender tower
     { const [q, f] = church(2569.5, 2223, .08, 30, 13, { steep: 1.7, col: rgb('#e4dcc8'), roof: rgb('#45403c') }); const t = f(-18, 0, 0), y = sampleG(t[0], t[2]), g = frame(t[0], t[2], .08), c = claim(t[0], t[2], .08, 6.2, 6.2);
       box(bl.plain, g, -3.1, 3.1, -3.1, 3.1, y - 1.5, y + 27, rgb('#ded5bf')); for (const s of [-1, 1]) { box(bl.plain, g, -.7, .7, s * 3.12 - .02, s * 3.12 + .02, y + 21, y + 25, [.1, .1, .1]); box(bl.plain, g, s * 3.12 - .02, s * 3.12 + .02, -.7, .7, y + 21, y + 25, [.1, .1, .1]); } spire(t[0], t[2], y + 27, 3, rgb('#4a4440'), rgb('#2f322f')); houses.push(c); }
-    // Hermann Castle
-    const st = [.86, .84, .78], stone = (pts, h, th, y) => { for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / 12), hd = Math.atan2(b[1] - a[1], b[0] - a[0]);
-      for (let k = 0; k < n; k++) { const t = (k + .5) / n, cx = U.lerp(a[0], b[0], t), cz = U.lerp(a[1], b[1], t), gy = y != null ? y : sampleG(cx, cz), f = frame(cx, cz, hd), hl = l / n / 2 + .1; box(bl.stone, f, -hl, hl, -th / 2, th / 2, Math.min(gy, sampleG(cx, cz)) - 5, gy + h, st, 6); houses.push(claim(cx, cz, hd, hl * 2, th));
-        for (let m = -hl + 1; m < hl - .5; m += 2.4) box(bl.stone, f, m, m + 1.2, th / 2 - .5, th / 2, gy + h, gy + h + .9, st, 6); } } };
-    { const [ax, az] = px(2502, 2402), y = sampleG(ax, az), f = frame(ax, az, -.18), O = [23, 19], I = [11, 8]; // convent house round a courtyard
-      for (const [a, b, c, d] of [[-O[0], O[0], -O[1], -I[1]], [-O[0], O[0], I[1], O[1]], [-O[0], -I[0], -I[1], I[1]], [I[0], O[0], -I[1], I[1]]]) box(bl.stone, f, a, b, c, d, y - 4, y + 15, st, 6);
-      const roof = rgb('#a5492c'); for (const k of [-1, 1]) { const z0 = k * O[1] + k * .6, z1 = k * I[1], zm = (z0 + z1) / 2; for (const s of [z0, z1]) { const q = [f(-O[0] - .5, y + 15, s), f(O[0] + .5, y + 15, s), f(O[0] + .5, y + 21, zm), f(-O[0] - .5, y + 21, zm)]; if (s > zm) bl.roof.quad(...q, [[0, 0], [18, 0], [18, 3], [0, 3]], roof); else bl.roof.quad(q[1], q[0], q[3], q[2], [[0, 0], [18, 0], [18, 3], [0, 3]], roof); }
-        for (const e of [-1, 1]) { const T = [f(e * O[0], y + 15, z0), f(e * O[0], y + 15, z1), f(e * O[0], y + 21, zm)]; bl.stone.tri(...T, [[0, 0], [2, 0], [1, 1]], st); bl.stone.tri(T[1], T[0], T[2], [[0, 0], [2, 0], [1, 1]], st); } }
-      box(bl.stone, f, -28, -16, -25, -13, y - 4, y + 44, [.97, .95, .9], 6); box(bl.stone, f, -28.8, -15.2, -25.8, -12.2, y + 40, y + 45, [.95, .93, .88], 6); // Pikk Hermann
-      const tp = f(-22, y + 53, -19), q = [[-29.3, -26.3], [-14.7, -26.3], [-14.7, -11.7], [-29.3, -11.7]].map(p => f(p[0], y + 45, p[1])); for (let i = 0; i < 4; i++) bl.roof.tri(q[(i + 1) % 4], q[i], tp, [[0, 0], [5, 0], [2.5, 4]], rgb('#7e3f2b')); houses.push(claim(ax - 2, az - 2, -.18, 56, 50)); }
-    stone([[2472, 2353], [2500, 2345], [2545, 2338], [2588, 2340], [2592, 2372], [2572, 2416], [2540, 2420], [2476, 2442], [2468, 2392], [2472, 2353]].map(p => px(...p)), 7, 2.4);
-    // Ivangorod fortress
-    const iv = [[2655, 2427], [2680, 2394], [2717, 2404], [2743, 2382], [2800, 2403], [2774, 2442], [2825, 2478], [2812, 2520], [2760, 2502], [2692, 2456], [2655, 2427]].map(p => px(...p));
-    stone(iv, 11, 3.4); iv.slice(1).forEach((p, i) => { const y = sampleG(...p); drum(bl.stone, p[0], p[1], i % 3 ? 6.4 : 7.6, i % 3 ? 6 : 7, y - 6, y + 18, st, 16, 6); drum(bl.stone, p[0], p[1], 7.4, 7.4, y + 16.5, y + 19, st, 16, 6); drum(bl.roof, p[0], p[1], 7.9, 0, y + 19, y + 25, rgb('#6e5443'), 16, 3); houses.push(claim(p[0], p[1], 0, 14, 14)); });
-    { const [ix, iz] = px(2728, 2425), q = claim(ix, iz, .3, 18, 12); house(Object.assign(q, { floors: 2, big: true, hip: true, steep: .5, col: rgb('#f0ead9'), roof: rgb('#4e5b57') })); lathe(bl.plain, ix, iz, q.ry - 1, [[2.6, 0], [2.6, 5], [3.2, 6], [2.9, 8], [.8, 10], [0, 13]], rgb('#5f7a70'), 12); }
+    NR.castles({ bl, rgb, frame, box, drum, wall, lathe, claim, ground: sampleG, rnd, houses, W }, town);
   }
 
   // ---------- town ----------
@@ -256,7 +207,7 @@
           const a = at(t), b = at(Math.min(L, t + w)), h = Math.atan2(b[1] - a[1], b[0] - a[0]), d = 8 + rnd() * 3.5, nx = -Math.sin(h) * k, nz = Math.cos(h) * k, off = s.w + d / 2 + .15;
           const o = claim((a[0] + b[0]) / 2 + nx * off, (a[1] + b[1]) / 2 + nz * off, k > 0 ? h + Math.PI : h, w - .1, d);
           if (!fits(o)) continue;
-          const gable = w < 12.5 && rnd() < .28; house(Object.assign(o, { floors: s.from ? 1 + (rnd() * 2 | 0) : main ? 2 + (rnd() < .4 ? 1 : 0) : 1 + (rnd() < .75 ? 1 : 0), gable, step: rnd() < (gable ? .5 : .12), hip: !gable && rnd() < .2, steep: .85 + rnd() * .35 }));
+          const out = s.from || s.n === 'Peetri plats' || (a[0] / S + M.OX) < 2372; town.house(Object.assign(o, { zone: out ? 'out' : main ? 'main' : 'lane' }));
           t += w; done = true; break;
         }
         if (!done) t += 2;
@@ -266,7 +217,7 @@
       const p = NR.toWorld([2350 + rnd() * 262, 1925 + rnd() * 410]), sd = W.streetSD(...p); if (sd > -13 || sd < -48) continue;
       if ((p[0] - 0) / S + M.OX < 2392 || U.inside(...p, NR.TREEZ[4])) continue;
       let g0 = SEGS[0], m = 1e9; for (const g of SEGS) { const d = U.segDist(...p, g.a, g.b); if (d < m) { m = d; g0 = g; } }
-      const o = claim(...p, Math.atan2(g0.b[1] - g0.a[1], g0.b[0] - g0.a[0]) + (rnd() < .4 ? Math.PI / 2 : 0), 7 + rnd() * 7, 5.5 + rnd() * 2.5); if (fits(o, 1)) house(Object.assign(o, { floors: 1 + (rnd() < .35 ? 1 : 0), steep: .8 }));
+      const o = claim(...p, Math.atan2(g0.b[1] - g0.a[1], g0.b[0] - g0.a[0]) + (rnd() < .4 ? Math.PI / 2 : 0), 7 + rnd() * 7, 5.5 + rnd() * 2.5); if (fits(o, 1)) town.house(Object.assign(o, { zone: 'yard' }));
     }
   }
   function edges() { // garden walls and parapets wherever a street edge has no building
@@ -278,7 +229,7 @@
         const probe = { x: x + nx * .7, z: z + nz * .7, h: p.h, w: .8, d: .8 }; probe.c = corners(probe); if (houses.some(q => !q.res && overlap(probe, q))) continue;
         const wide = claim(x + nx * 1.5, z + nz * 1.5, p.h, .6, 3); if (W.keyList.some(q => overlap(wide, q))) continue;
         const y = sampleG(x, z), f = frame(x + nx * .2, z + nz * .2, p.h), town = s.sides.includes(k > 0 ? 'R' : 'L') && !s.from;
-        if (town) { box(bl.plain, f, -1.3, 1.3, -.2, .2, y - 1.5, y + 2.1, [.86, .82, .73]); box(bl.plain, f, -1.35, 1.35, -.32, .32, y + 2.1, y + 2.25, [.5, .27, .2]); }
+        if (town) { box(bl.plain, f, -1.3, 1.3, -.2, .2, y - 1.5, y + 2.1, [[.60, .55, .45], [.56, .53, .46], [.58, .50, .39]][Math.floor((x + z) / 23) % 3 + 0] || [.55, .52, .45]); box(bl.plain, f, -1.35, 1.35, -.32, .32, y + 2.1, y + 2.25, [.5, .27, .2]); }
         else box(bl.stone, f, -1.3, 1.3, -.22, .22, y - 2, y + .75, [.8, .78, .72], 3);
       }
     }
@@ -296,10 +247,10 @@
   // Tree zones: bastions and the Dark Garden
   NR.TREEZ = [[[2622, 2012], [2645, 2000], [2692, 2016], [2655, 2070], [2630, 2076]], [[2355, 1922], [2412, 1926], [2428, 1962], [2400, 1988], [2388, 2048], [2352, 2052]], [[2305, 2100], [2345, 2070], [2385, 2070], [2385, 2136], [2320, 2136]], [[2540, 1905], [2560, 1890], [2590, 1960], [2600, 1998], [2545, 1955]], [[2350, 2262], [2405, 2245], [2430, 2300], [2380, 2318], [2352, 2300]], [[2700, 2362], [2840, 2356], [2830, 2400], [2790, 2392], [2745, 2374], [2712, 2392]], [[2700, 2290], [2740, 2280], [2815, 2275], [2815, 2335], [2700, 2335]], [[2290, 2345], [2420, 2385], [2415, 2460], [2290, 2460]], [[2509, 2204], [2522, 2203], [2543, 2207], [2543, 2212], [2512, 2208], [2513, 2230], [2538, 2227], [2538, 2233], [2516, 2233], [2509, 2228]]].map(z => z.map(NR.toWorld));
   function trees(scene) {
-    const spots = []; NR.TREEZ.forEach((z, i) => { const xs = z.map(p => p[0]), zs = z.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), n = (x1 - x0) * (z1 - z0) / (i === 0 ? 45 : 110) | 0;
+    const spots = [], yardT = []; town.yards(fits, spots, yardT); NR.TREEZ.forEach((z, i) => { const xs = z.map(p => p[0]), zs = z.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), n = (x1 - x0) * (z1 - z0) / (i === 0 ? 45 : 110) | 0;
       for (let k = 0; k < n; k++) { const x = U.lerp(x0, x1, rnd()), q = U.lerp(z0, z1, rnd()); if (!U.inside(x, q, z) || W.streetSD(x, q) > -2.5 || U.inside(x, q, RIVER)) continue; const o = { x, z: q, h: 0, w: 3, d: 3 }; o.c = corners(o); if (houses.some(h => !h.res && overlap(o, h))) continue; spots.push([x, q]); } });
     NR.trees(scene, spots, sampleG);
-    const tf = []; for (const s of STREETS) if (!s.bridge) { const loose = s.pave === 'gravel' || s.pave === 'macadam'; for (const p of s.rs) for (const o of [-1, 1]) for (let k = 0; k < (loose ? 14 : 2); k++) { const d = s.w + (loose ? -.35 + rnd() * rnd() * 7 : -.05 + rnd() * .3), u = rnd() * 6, x = p.x - Math.sin(p.h) * d * o + Math.cos(p.h) * u, z = p.z + Math.cos(p.h) * d * o + Math.sin(p.h) * u; if (W.streetSD(x, z) < .5 && !(houses.some(h => (h.x - x) ** 2 + (h.z - z) ** 2 < 150 && Math.abs((x - h.x) * Math.cos(h.h) + (z - h.z) * Math.sin(h.h)) < h.w / 2 && Math.abs((z - h.z) * Math.cos(h.h) - (x - h.x) * Math.sin(h.h)) < h.d / 2))) tf.push([x, z, loose ? .5 + rnd() * .8 : .22 + rnd() * .3]); } } NR.tufts(scene, tf, sampleG); W.tufts = tf.length;
+    const tf = yardT; for (const s of STREETS) if (!s.bridge) { const loose = s.pave === 'gravel' || s.pave === 'macadam'; for (const p of s.rs) for (const o of [-1, 1]) for (let k = 0; k < (loose ? 14 : 2); k++) { const d = s.w + (loose ? -.35 + rnd() * rnd() * 7 : -.05 + rnd() * .3), u = rnd() * 6, x = p.x - Math.sin(p.h) * d * o + Math.cos(p.h) * u, z = p.z + Math.cos(p.h) * d * o + Math.sin(p.h) * u; if (W.streetSD(x, z) < .5 && !(houses.some(h => (h.x - x) ** 2 + (h.z - z) ** 2 < 150 && Math.abs((x - h.x) * Math.cos(h.h) + (z - h.z) * Math.sin(h.h)) < h.w / 2 && Math.abs((z - h.z) * Math.cos(h.h) - (x - h.x) * Math.sin(h.h)) < h.d / 2))) tf.push([x, z, loose ? .5 + rnd() * .8 : .22 + rnd() * .3]); } } NR.tufts(scene, tf, sampleG); W.tufts = tf.length;
 
   }
   function poles(scene) { // wooden telegraph poles and wires along the main streets
@@ -369,13 +320,24 @@
 
   W.build = (scene) => {
     buildHeights();
-    for (const k of ['plain', 'ground', 'upper', 'roof', 'stone', 'plast', 'art', 'wood']) bl[k] = new B();
+    for (const k of ['plain', 'fac', 'roof', 'stone', 'fort', 'plast', 'art', 'wood']) bl[k] = new B();
+    town = NR.town({ bl, rgb, frame, box, drum, wall, foot, claim, ground: sampleG, rnd, houses });
     const pic = tex(NR.keyAtlas(), true, false);
     landmarks(); NR.keyBuildings({ bl, rgb, frame, claim, corners, fits, house, houses, spire, ground: sampleG }); placeHouses(); edges(); ground(scene); trees(scene); poles(scene);
     const X = NR.tex, face = (t, o = {}) => { const c = t.image; return X.weather(new THREE.MeshStandardMaterial({ map: t, ...X.derive(t, c.width, c.height), vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: .8, ...o })); };
-    scene.add(bl.plain.mesh(X.weather(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, envMapIntensity: .7 }))), bl.ground.mesh(face(groundTex())), bl.upper.mesh(face(upperTex())), bl.roof.mesh(X.std('roof')), bl.stone.mesh(X.std('stone')), bl.plast.mesh(X.std('plaster')), bl.wood.mesh(X.std('wood')),
+    const fac = face(tex(town.atlas(), true, false)), fc = fac.onBeforeCompile; // house colour only where the atlas says "wall"
+    fac.onBeforeCompile = (s) => { fc(s); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb*=mix(vec3(1.),vColor,smoothstep(.6,.95,diffuseColor.a));diffuseColor.a=1.;'); };
+    const fort = X.std('stone'), rc = fort.onBeforeCompile; // castle rubble: small stones, with old lime render left in patches
+    fort.onBeforeCompile = (s) => { rc(s); s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv*=1.7;vNormalMapUv*=1.7;vRoughnessMapUv*=1.7;');
+      s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'float lime=smoothstep(.44,.60,wn(vWp*.17)*.45+wn(vWp*.6+9.)*.33+wn(vWp*2.7)*.22);diffuseColor.rgb=mix(diffuseColor.rgb*.92,vec3(.60,.565,.49)*(.86+.28*wn(vWp*5.)),lime*.82);\n#include <color_fragment>').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,.30+.55*lime));'); };
+    town.mats = {
+ plain: X.weather(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, envMapIntensity: .7 })), wood: X.std('wood') };
+    scene.add(bl.plain.mesh(town.mats.plain),
+ bl.fac.mesh(fac), bl.roof.mesh(X.std('roof')), bl.stone.mesh(X.std('stone')), bl.fort.mesh(fort), bl.plast.mesh(X.std('plaster')), bl.wood.mesh(town.mats.wood),
       bl.art.mesh(X.weather(new THREE.MeshStandardMaterial({ map: pic, ...X.derive(pic, 2048, 1024), vertexColors: true, alphaTest: .5, roughness: 1, envMapIntensity: .8 }))));
-    W.houseCount = houses.length;
+    NR.crowd(scene, town.people, sampleG); const st = town.stacks.filter((_, i) => i % 5 === 0), at = (x, y, h) => { const p = NR.toWorld([x, y]); return [p[0], sampleG(...p) + h, p[1]]; };
+    W.ambient = NR.ambient(scene, st, [at(2529, 2216, 34), at(2569, 2223, 30), at(2491, 2394, 48), at(2743, 2400, 30)]); W.life = (g, s) => town.life(g, s, STREETS); W.town = town;
+    W.houseCount = houses.filter(h => !h.wall && !h.small).length;
   };
 
   // ---------- rally stage: smoothed line, corridor, notes, bales ----------

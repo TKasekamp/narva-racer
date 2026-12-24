@@ -23,9 +23,11 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 |---|---|
 | Street lines, river, bridge, fortress outlines | Traced by eye from the 1929 plan, scaled from its own scale bar (1.83 m per pixel) |
 | Street names | Only names I could read on the plan; other streets are left unnamed |
-| Cathedral, St John's, Hermann Castle, Ivangorod | Right places, simplified shapes based on period photos |
+| Cathedral, St John's | Right places, simplified shapes based on period photos |
+| Hermann Castle | Outline from the plan. Four wings, courtyard with gallery, corner turret, privy tower and Great Stone Hall follow written descriptions and photos. Window positions, wall heights and yard buildings are **guessed** |
+| Ivangorod (Jaanilinn) | Outline from the plan. Round towers with low metal roofs, gun slits, inner wall, two churches and the wall down to the river follow photos taken before the war. Tower sizes and which tower stands where are **approximate** |
 | Eleven buildings and the churchyard front on Suur and Rüütli | Modelled from period photos, see the next section |
-| All other houses, including the rest of Suur and Rüütli | **Invented**, in a matching style. Individual houses are not accurate |
+| All other houses, including the rest of Suur and Rüütli | **Invented**, see "The invented houses". Individual houses are not accurate |
 | Heights | **Estimated**. The plan has no spot heights |
 | Street widths | Approximate and adjusted for driving |
 | Road surfaces | **Guessed**, street by street: granite setts on the main streets, fieldstones on the others, worn stones in the narrow lanes, gravel by the river. Patches, puddles and wear are random |
@@ -53,6 +55,12 @@ Window counts, portals, gables, oriels and signs follow the photos. **Colours ar
 
 Known on these streets but left out, because I found no usable photo or position: Rüütli 12, 13, 17, 19 and 26, Suur 4 (Eesti Pank) and Suur 20 (Kress house). The Peter I obelisk is not shown, since 1930s photos of the square don't have it.
 
+## The invented houses
+
+Seven types, mixed by street: steep-roofed merchant houses with stone portals, some with stepped or curved gables; classicist houses; three-floor tenements with balconies; mansard houses; low lane houses; red-brick warehouses; and wooden houses. The stone types follow photos of Narva. The wooden ones, mostly across the river and on the edges, borrow from other Estonian towns, such as Tartu's Karlova and Tallinn's Kalamaja. How many of each stood on a given street is a guess.
+
+The shops, their signs, the market, horse carts, parked cars, back yards and people are invented too. Along the rally route people stand at doors and shop fronts and step back when the car comes close. You cannot hit them.
+
 ## How it looks, drives and sounds
 
 - **Materials** are computed at start-up, with no photographs: stone, plaster, tiles, straw and grass each have colour, relief, gloss and shading. Loading takes roughly 5 to 12 seconds.
@@ -64,10 +72,12 @@ Known on these streets but left out, because I found no usable photo or position
 ## Code
 
 - `js/data.js`: traced streets, river, heights and stages, in pixel coordinates of the scan
-- `js/world.js`: terrain, houses, landmarks, stage corridor and pace notes
+- `js/world.js`: terrain, shared building parts, churches, stage corridor and pace notes
 - `js/keybuildings.js`: the real buildings on Suur and Rüütli
+- `js/town.js`: the invented houses, back yards and street life
+- `js/castles.js`: Hermann Castle and Ivangorod
 - `js/textures.js`: surface materials
-- `js/nature.js`: trees, grass, spectators, straw bales
+- `js/nature.js`: trees, grass, spectators, straw bales, horses, chimney smoke, birds
 - `js/post.js`: sky, reflections and camera effects
 - `js/car.js`: driving physics
 - `js/carmodel.js`: the car
@@ -82,4 +92,6 @@ Known on these streets but left out, because I found no usable photo or position
 - Looked at for style, not copied or included: Fjodor Šantsõn's model at [Narva Museum](https://narvamuuseum.ee/est/muuseum/vana-narva-makett/), [ERR's exhibition gallery](https://news.err.ee/1608985904), and period photos on [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Old_Town_(Narva))
 - Addresses: O. Burdakova and J. Nõmm in *Mäetagused* [92 (Suur street)](https://www.folklore.ee/tagused/nr92/burdakova_nomm.pdf) and 93 (the squares), and [Rüütli tänav](https://et.wikipedia.org/wiki/R%C3%BC%C3%BCtli_t%C3%A4nav_(Narva)) on Estonian Wikipedia
 - Building photos: Wikimedia Commons, [Rüütli tänav](https://commons.wikimedia.org/wiki/Category:R%C3%BC%C3%BCtli_t%C3%A4nav_(Narva)) and [Town Hall Square](https://commons.wikimedia.org/wiki/Category:Town_Hall_Square_(Narva)); University of Tartu: [Poorten façade drawing](https://dspace.ut.ee/handle/10062/35928), [Old Pharmacy](https://dspace.ut.ee/bitstreams/3b0946c4-eb4d-464c-a525-afa1d65d6287/download). None are included in the game
+- Castles: [Medieval Heritage on Hermann Castle](https://medievalheritage.eu/en/main-page/heritage/estonia/narva-hermann-castle/), Wikipedia on [Hermann Castle](https://en.wikipedia.org/wiki/Hermann_Castle) and [Ivangorod Fortress](https://en.wikipedia.org/wiki/Ivangorod_Fortress), [Northern Fortress on Ivangorod](https://www.nortfort.ru/ivangorod/index_e/), and the prewar photos RM Fn 1040-314, RM Fn 1040-315 and ERM Fk 214:6 on Wikimedia Commons. None are included in the game
+- Wooden houses: [study of Karlova's tenements](https://journals.vilniustech.lt/index.php/JAU/article/view/5620), [History Files on Estonian houses](https://www.historyfiles.co.uk/FeaturesEurope/HousesEstonia/HousesEstonia2022_01.html), [Kalamaja](https://www.arrivalguides.com/en/Travelguide/TALLINN/thecity/kalamaja-32309)
 - [three.js](https://threejs.org) r160, MIT licence (`vendor/`)

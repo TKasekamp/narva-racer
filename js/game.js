@@ -28,7 +28,7 @@
   function dress() {
     if (stageObj) { scene.remove(stageObj); stageObj.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } stageObj = new THREE.Group(); const rnd = U.rng(st.bales.length + 7);
     const ppl = []; st.bales.forEach(([x, z, a]) => { for (let k = 0; k < 3; k++) { const d = 1.2 + k * 1 + rnd() * .5, px = x + Math.cos(a) * d + (rnd() - .5) * 1.2, pz = z + Math.sin(a) * d + (rnd() - .5) * 1.2; if (rnd() < .72 && W.streetSD(px, pz) > .5 && st.sd(px, pz) < -.9 && ppl.length < 420) ppl.push([px, pz, a + Math.PI]); } });
-    NR.bales(stageObj, st.bales, W.height); NR.crowd(stageObj, ppl, W.height); crowd = ppl;
+    NR.bales(stageObj, st.bales, W.height); NR.crowd(stageObj, ppl, W.height); crowd = ppl; W.life(stageObj, st);
     stageObj.add(banner(st.at(st.start), 'START · NARVA 1939', '#6d1f1b'), banner(st.at(st.finish), 'FINIŠ · ' + st.def.name.toUpperCase(), '#23405a')); st.splits.forEach((s, i) => stageObj.add(banner(st.at(s), 'VAHEAEG ' + (i + 1), '#4d4a35')));
     { const v = [], cl = [], C3 = [[0x2a, 0x5c, 0x9c], [0x18, 0x17, 0x15], [0xf0, 0xea, 0xda]].map(a => a.map(u => (u / 255) ** 2.2)); // blue-black-white bunting
       for (let s = st.start + 55; s < st.finish; s += 92) { const p = st.at(s), w = W.streetSD(p.x, p.z); if (w < 3 || w > 7) continue; const y = W.height(p.x, p.z) + 6.6, n = 13, sx = -Math.sin(p.h), sz = Math.cos(p.h); for (let i = 0; i < n; i++) { const f = (u) => { const t = (u / n - .5) * 2; return [p.x + sx * t * w, y - .9 * (1 - t * t), p.z + sz * t * w]; }, a = f(i + .1), b = f(i + .9); v.push(...a, ...b, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - .75, (a[2] + b[2]) / 2); for (let k = 0; k < 3; k++) cl.push(...C3[i % 3]); } }
@@ -122,7 +122,7 @@
       if (car.speed > 4 && !car.air && Math.random() < (car.grav ? .8 : car.slip)) { const c = Math.cos(car.h), s = Math.sin(car.h); for (const k of [-.7, .7]) dust.puff(car.x - c * 1.4 - s * k, car.y, car.z - s * 1.4 + c * k, car.grav ? .3 : .12 + car.slip * .16); }
       if (ghost && state === 'run') { const u = time * HZ, i = u | 0, a = ghost[i], b = ghost[i + 1]; ghostMesh.visible = !!b; if (b) { const f = u - i, l = (q) => U.lerp(a[q], b[q], f); NR.poseCar(ghostMesh, { x: l(0), y: l(1), z: l(2), h: a[3] + U.wrap(b[3] - a[3]) * f, pitch: l(4), roll: l(5), spin: time * 40 }); } } }
     if (state !== 'menu') { NR.poseCar(mesh, car); for (const b of mesh.userData.brake) b.emissiveIntensity = car.braking ? 3 : .35; if (state !== 'pause') hud(dt); } mesh.visible = state !== 'menu'; dust.tick(dt); A.update(car, state === 'run' || state === 'count' || state === 'done');
-    if (state !== 'pause') camera(dt, t); sun.position.copy(sun.target.position).addScaledVector(SUN, 190); sky.mesh.position.copy(cam.position); W.water.offset.set(t * .004, t * .009); post.car.set(car.x, car.y + .7, car.z); post.render(scene, cam, t, state === 'run' || state === 'done');
+    if (state !== 'pause') camera(dt, t); sun.position.copy(sun.target.position).addScaledVector(SUN, 190); sky.mesh.position.copy(cam.position); NR.carAt.value.set(car.x, car.y, car.z); W.ambient(t, renderer.domElement.height); W.water.offset.set(t * .004, t * .009); post.car.set(car.x, car.y + .7, car.z); post.render(scene, cam, t, state === 'run' || state === 'done');
   }
 
   // Headless run for tuning: NR.sim(0) drives stage 1 with the autopilot as fast as it can compute.

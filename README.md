@@ -64,7 +64,7 @@ The shops, their signs, the market, horse carts, parked cars, back yards and peo
 ## How it looks, drives and sounds
 
 - **Materials** are computed at start-up, with no photographs: stone, plaster, tiles, straw and grass each have colour, relief, gloss and shading. Loading takes roughly 5 to 12 seconds.
-- **Light** comes from the sun and from the sky itself, which also shows up in paint, chrome, windows and puddles. If the frame rate drops, the game lowers its resolution by itself.
+- **Light** comes from the sun and from the sky itself, which also shows up in paint, chrome, windows and puddles. Sky light and light bounced off walls and ground are worked out at start-up for a grid of points 3 m apart, so lanes and courtyards are darker than open ground, and a sunlit wall warms the shade opposite. This works because the sun stands still. Shadow edges soften with distance from what casts them, and shadows reach across the whole town. People, bales, parked cars and the rally car are lit by this light but do not change it. If the frame rate drops, the game lowers its resolution by itself.
 - **Physics**: a sprung body on four wheels, each with its own load, spin and tyre slip. A V8 torque curve drives the rear wheels through a three-speed box. Each surface has its own grip and roughness. On level setts the model gives 0 to 100 km/h in 12.3 s and stops from 100 km/h in about 49 m.
 - **Keyboard help**: full steer means the front tyres at their peak grip, and the wheels follow a slide when you let go. The throttle eases off when the rear wheels spin.
 - **Sound**: the engine is a simulation of single exhaust pulses through a pipe. Road noise, sliding, gears, wind, crowd and echo are computed too. No recordings are used.
@@ -79,6 +79,7 @@ The shops, their signs, the market, horse carts, parked cars, back yards and peo
 - `js/textures.js`: surface materials
 - `js/nature.js`: trees, grass, spectators, straw bales, horses, chimney smoke, birds
 - `js/post.js`: sky, reflections and camera effects
+- `js/light.js`: baked sky and bounce light, sun shadows
 - `js/car.js`: driving physics
 - `js/carmodel.js`: the car
 - `js/game.js`: stages, timing, ghost, cameras, HUD

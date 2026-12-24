@@ -8,7 +8,7 @@
       vec2 p=v.xz/(y+.09)*.85;float w=F(p*.7+4.),k=F(p+w*1.3),lit=F(p+w*1.3+s.xz*.16);float cov=smoothstep(.47,.74,k)*smoothstep(.0,.16,y);
       vec3 cl=mix(vec3(.50,.53,.60),vec3(1.65,1.52,1.36),clamp(.62+(k-lit)*3.4-(k-.55)*.9,0.,1.));cl+=vec3(1.3,1.,.7)*pow(m,10.)*(1.-cov*.7)*.7;c=mix(c,cl,cov*.93);
       c+=vec3(1.,.82,.58)*(pow(m,90.)*.9+pow(m,900.)*3.)*(1.-cov*.75);c+=disc*vec3(1.,.9,.72)*smoothstep(.99985,.99995,m)*60.*(1.-cov*.9);return c;}`;
-  const SV = 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+  NR.SKY = SKY; const SV = 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
   NR.sky = (SUN) => {
     const mat = (disc, extra) => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { s: { value: SUN }, disc: { value: disc } }, vertexShader: SV, fragmentShader: SKY + (extra || 'void main(){gl_FragColor=vec4(sky(normalize(d)),1.);}') });
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(2500, 32, 20), mat(1)); mesh.renderOrder = -1;

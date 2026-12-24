@@ -323,7 +323,7 @@
     for (const k of ['plain', 'fac', 'roof', 'stone', 'fort', 'plast', 'art', 'wood']) bl[k] = new B();
     town = NR.town({ bl, rgb, frame, box, drum, wall, foot, claim, ground: sampleG, rnd, houses });
     const pic = tex(NR.keyAtlas(), true, false);
-    landmarks(); NR.keyBuildings({ bl, rgb, frame, claim, corners, fits, house, houses, spire, ground: sampleG }); placeHouses(); edges(); ground(scene); trees(scene); poles(scene);
+    landmarks(); NR.keyBuildings({ bl, rgb, frame, claim, corners, fits, house, houses, spire, ground: sampleG }); placeHouses(); edges(); const n0 = scene.children.length; ground(scene); const n1 = scene.children.length; trees(scene); const n2 = scene.children.length; poles(scene);
     const X = NR.tex, face = (t, o = {}) => { const c = t.image; return X.weather(new THREE.MeshStandardMaterial({ map: t, ...X.derive(t, c.width, c.height), vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: .8, ...o })); };
     const fac = face(tex(town.atlas(), true, false)), fc = fac.onBeforeCompile; // house colour only where the atlas says "wall"
     fac.onBeforeCompile = (s) => { fc(s); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb*=mix(vec3(1.),vColor,smoothstep(.6,.95,diffuseColor.a));diffuseColor.a=1.;'); };
@@ -332,9 +332,10 @@
       s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'float lime=smoothstep(.44,.60,wn(vWp*.17)*.45+wn(vWp*.6+9.)*.33+wn(vWp*2.7)*.22);diffuseColor.rgb=mix(diffuseColor.rgb*.92,vec3(.60,.565,.49)*(.86+.28*wn(vWp*5.)),lime*.82);\n#include <color_fragment>').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,.30+.55*lime));'); };
     town.mats = {
  plain: X.weather(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, envMapIntensity: .7 })), wood: X.std('wood') };
-    scene.add(bl.plain.mesh(town.mats.plain),
+    const n3 = scene.children.length; scene.add(bl.plain.mesh(town.mats.plain),
  bl.fac.mesh(fac), bl.roof.mesh(X.std('roof')), bl.stone.mesh(X.std('stone')), bl.fort.mesh(fort), bl.plast.mesh(X.std('plaster')), bl.wood.mesh(town.mats.wood),
       bl.art.mesh(X.weather(new THREE.MeshStandardMaterial({ map: pic, ...X.derive(pic, 2048, 1024), vertexColors: true, alphaTest: .5, roughness: 1, envMapIntensity: .8 }))));
+    W.solids = [...scene.children.slice(n0, n1), ...scene.children.slice(n3)]; W.treeMeshes = scene.children.slice(n1, n2); W.solidClaims = houses.filter(h => !h.res && !h.small); // for light.js
     NR.crowd(scene, town.people, sampleG); const st = town.stacks.filter((_, i) => i % 5 === 0), at = (x, y, h) => { const p = NR.toWorld([x, y]); return [p[0], sampleG(...p) + h, p[1]]; };
     W.ambient = NR.ambient(scene, st, [at(2529, 2216, 34), at(2569, 2223, 30), at(2491, 2394, 48), at(2743, 2400, 30)]); W.life = (g, s) => town.life(g, s, STREETS); W.town = town;
     W.houseAt = (x, z) => houses.find(q => !q.res && !q.small && Math.abs((x - q.x) * Math.cos(q.h) + (z - q.z) * Math.sin(q.h)) < q.w / 2 && Math.abs((z - q.z) * Math.cos(q.h) - (x - q.x) * Math.sin(q.h)) < q.d / 2);

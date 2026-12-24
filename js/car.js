@@ -1,102 +1,99 @@
-// 1930s rear-wheel-drive saloon: a two-axle slip model, tuned for simcade handling.
+// Driving physics: a sprung body on four independent wheels, combined-slip tyres, a side-valve V8 with a three-speed box.
+// Frame: x forward, z right, h = heading (clockwise from above). pitch + = nose up, roll + = right side down.
 (function () {
-  const U = NR.U, g = 9.81;
-  const P = { m: 1180, a: 1.28, b: 1.32, Iz: 1750, hcg: .62, power: 74000, maxDrive: 6900, brake: 9800, cda: .62, roll: 210 };
-  const GEARS = [0, 11, 21, 40]; // upper speed of each gear, m/s
-  const PTS = [[2.05, .78], [2.05, -.78], [-2.0, .8], [-2.0, -.8], [0, .84], [0, -.84]];
+  const U = NR.U, g = 9.81, RPM = 60 / (2 * Math.PI);
+  const P = NR.CAR = {
+    m: 1180, a: 1.28, b: 1.32, t: .70, hcg: .60, Iz: 2050, Ix: 420, Iy: 1650, // a, b: axle distances; t: half track
+    R: .36, Iw: 1.15, Ie: .17, cda: .62, roll: .017,
+    k: [29000, 27500], bump: 2100, reb: 3300, arb: [9000, 2500], // springs, dampers, anti-roll bars (front, rear)
+    gears: [2.82, 1.60, 1.0], rev: 3.4, final: 4.1, shift: .30, idle: 620, red: 4500,
+    brake: 2350, bias: .60, hand: 1900, C: 1.45, B: 1.885, load: .09, // C, B: tyre curve shape, peak at slip 1
+  };
+  NR.WHEELS = [[P.a, P.t], [P.a, -P.t], [-P.b, P.t], [-P.b, -P.t]];
+  const TQ = [[0, 90], [600, 165], [1200, 216], [2000, 234], [2800, 226], [3600, 196], [4200, 160], [4600, 100], [5200, 0]]; // Nm at full throttle
+  const torque = (r) => { for (let i = 1; i < TQ.length; i++) if (r < TQ[i][0]) return U.lerp(TQ[i - 1][1], TQ[i][1], (r - TQ[i - 1][0]) / (TQ[i][0] - TQ[i - 1][0])); return 0; };
+  const PTS = [[2.02, .78], [2.02, -.78], [-2.1, .78], [-2.1, -.78], [0, .84], [0, -.84]], N0 = P.m * g / 4;
+  // Unevenness of the paving itself, below what the height map resolves
+  const hs = (i, j) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967295; };
+  const vn = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (hs(i, j) * (1 - a) + hs(i + 1, j) * a) * (1 - b) + (hs(i, j + 1) * (1 - a) + hs(i + 1, j + 1) * a) * b - .5; };
+
   class Car {
     constructor() { this.reset(0, 0, 0); }
-    reset(x, z, h) { Object.assign(this, { x, z, h, vx: 0, vy: 0, r: 0, y: NR.world.height ? 0 : 0, vz: 0, steer: 0, ax: 0, ay: 0, air: false, pitch: 0, roll: 0, gear: 1, rpm: .2, slip: 0, hit: 0, thr: 0, spin: 0, grav: false }); if (NR.world.bounds) this.y = NR.world.height(x, z); }
+    reset(x, z, h) {
+      Object.assign(this, { x, z, h, vx: 0, vy: 0, r: 0, y: 0, vyb: 0, steer: 0, ax: 0, ay: 0, az: 0, air: false, pitch: 0, roll: 0, wp: 0, wr: 0, gear: 1, rpm: P.idle, slip: 0, spinning: 0, locked: 0, hit: 0, impact: 0, landed: 0, thr: 0, spin: 0, cut: 0, shifted: 0, clutch: 0, jolt: 0, tick: 0, load: 0, surf: null });
+      this.wheels = NR.WHEELS.map(() => ({ w: 0, spin: 0, up: 0, c: 0, N: N0, s: 0, surf: null, lock: false }));
+      if (NR.world.bounds) { const W = NR.world, c = Math.cos(h), s = Math.sin(h), H = (a, b) => W.height(x + a * c - b * s, z + a * s + b * c); this.y = W.height(x, z); this.pitch = Math.atan((H(1.3, 0) - H(-1.3, 0)) / 2.6); this.roll = -Math.atan((H(0, .7) - H(0, -.7)) / 1.4); this.surfaces(); }
+    }
     get speed() { return Math.hypot(this.vx, this.vy); }
+    surfaces() { const c = Math.cos(this.h), s = Math.sin(this.h); this.wheels.forEach((w, i) => { const [a, b] = NR.WHEELS[i]; w.surf = NR.world.surface(this.x + a * c - b * s, this.z + a * s + b * c); }); this.surf = this.wheels[2].surf; this.grav = this.surf.soft > .4; }
+
     step(dt, inp, sd) {
-      const W = NR.world, c = Math.cos(this.h), s = Math.sin(this.h);
-      const gx = (W.height(this.x + c * 1.3, this.z + s * 1.3) - W.height(this.x - c * 1.3, this.z - s * 1.3)) / 2.6;
-      const gy = (W.height(this.x - s * .7, this.z + c * .7) - W.height(this.x + s * .7, this.z - c * .7)) / 1.4;
-      const mu = this.grav ? .66 : .82, av = Math.abs(this.vx);
-      // Steering: slower and narrower at speed, with a little help catching slides
-      const beta = av > 4 && this.vx > 0 ? Math.atan2(this.vy, av) : 0, lim = U.lerp(.62, .16, U.smooth(3, 34, av));
-      const want = U.clamp(inp.steer * lim + beta * .55, -.68, .68), rate = (inp.steer ? 2.6 : 3.6) * dt;
+      const av = Math.abs(this.vx); if (this.tick++ % 6 === 0) this.surfaces();
+      // A key is all or nothing, a driver is not: full steer means "front tyres at their peak", and with no key
+      // the wheels point where the car is actually going, which is most of what counter-steering is.
+      const sf0 = this.surf, ap = U.lerp(.135, .215, sf0.soft), lim = U.lerp(.62, .30, U.smooth(3, 22, av)), dirF = av > 2.5 && this.vx > 0 ? Math.atan2(this.vy + this.r * P.a, this.vx) : 0, bl = U.smooth(4, 9, av) * (this.vx > 0 ? 1 : 0);
+      const want = U.clamp(U.lerp(inp.steer * lim, dirF * .9 + inp.steer * ap * 1.12, bl), -.64, .64), rate = (inp.steer ? 2.8 : 4) * dt;
       this.steer += U.clamp(want - this.steer, -rate, rate);
-      this.thr += U.clamp(inp.gas - this.thr, -6 * dt, 4 * dt);
-      const L = P.a + P.b, wt = U.clamp(P.m * this.ax * P.hcg / L, -3200, 3200);
-      const Nf = this.air ? 0 : P.m * g * P.b / L - wt, Nr = this.air ? 0 : P.m * g * P.a / L + wt;
-      // Longitudinal demand
-      let fr = 0, ff = 0; const sgn = Math.sign(this.vx) || 1;
-      if (inp.gas > 0) fr += this.thr * Math.min(P.maxDrive * (this.vx < 0 ? 1 : 1), P.power / Math.max(3, av)) ;
-      if (inp.brake > 0) { if (this.vx > .6) { ff -= inp.brake * P.brake * .6; fr -= inp.brake * P.brake * .4; } else if (inp.gas <= 0) fr -= inp.brake * (this.vx > -7 ? 3600 : 0); }
-      if (!inp.gas && !inp.brake && av > .3) fr -= sgn * 420;
-      const hb = inp.hand && av > .5; if (hb) fr = -sgn * mu * Nr * .75;
-      const capR = mu * Nr, capF = mu * Nf; let wheelspin = 0;
-      if (Math.abs(fr) > capR) { wheelspin = Math.abs(fr) - capR; fr = Math.sign(fr) * capR * .97; } ff = U.clamp(ff, -capF * .93, capF * .93);
-      // Lateral slip
-      const den = Math.max(av, 2.5), sf = Math.atan2(this.vy + P.a * this.r, den) - this.steer * sgn, sr = Math.atan2(this.vy - P.b * this.r, den);
-      const curve = (q, B) => Math.sin(1.45 * Math.atan(B * q));
-      let yf = -curve(sf, 8.5) * capF * Math.sqrt(Math.max(.12, 1 - (ff / (capF || 1)) ** 2));
-      let yr = -curve(sr, 10) * capR * 1.04 * Math.sqrt(Math.max(.2, 1 - (.85 * fr / (capR || 1)) ** 2)); if (hb) yr *= .5;
-      const cs = Math.cos(this.steer), ss = Math.sin(this.steer), sl = this.air ? 0 : 1;
-      const drag = P.cda * this.vx * av + (av > .2 ? sgn * P.roll * sl : 0);
-      const Fx = fr + ff * cs - yf * ss - drag - P.m * g * gx * sl * .9, Fy = yf * cs + ff * ss + yr - P.m * g * gy * sl * .55;
-      const ax = Fx / P.m, ay = Fy / P.m; this.ax += (ax - this.ax) * Math.min(1, dt * 9); this.ay += (ay - this.ay) * Math.min(1, dt * 9);
-      this.vx += (ax + this.vy * this.r) * dt; this.vy += (ay - this.vx * this.r) * dt;
-      this.r += (P.a * (yf * cs + ff * ss) - P.b * yr) / P.Iz * dt; this.r *= 1 - .55 * dt;
-      if (av < 3.2 && !this.air) { const k = Math.min(1, dt * 14) * (1 - av / 3.2); this.r += (this.vx * Math.tan(this.steer) / L - this.r) * k; this.vy += (-this.vy) * k; }
-      if (av < .35 && !inp.gas && !inp.brake) { this.vx *= .9; this.vy *= .9; this.r *= .9; }
+      const back = inp.brake > 0 && inp.gas <= 0 && this.vx < .6; const rs = Math.max(this.wheels[2].s, this.wheels[3].s), feather = inp.hand ? 1 : U.clamp(1.75 - rs * .55, .25, 1); this.thr += U.clamp((back ? inp.brake * .6 : inp.gas * feather) - this.thr, -7 * dt, 3.6 * dt); this.braking = back ? 0 : inp.brake;
+      // Automatic changes on a manual box: power is cut while the lever moves
+      if (this.cut > 0) this.cut -= dt; else if (back) this.gear = -1; else {
+        if (this.gear < 0) { if (inp.gas > 0 || this.vx > -.1) this.gear = 1; } else {
+          const r = av / P.R * P.final * RPM, up = r * P.gears[this.gear - 1], thr = U.lerp(2700, 4150, this.thr); if (this.gear < 3 && up > thr && !this.wheels.some(w => w.lock)) { this.gear++; this.cut = P.shift; this.shifted = 1; } else if (this.gear > 1 && r * P.gears[this.gear - 2] < U.lerp(1900, 3150, this.thr)) { this.gear--; this.cut = P.shift * .8; this.shifted = 1; }
+        }
+      }
+      for (let k = 0; k < 2; k++) this.sub(dt / 2, inp, back);
+      this.walls(sd);
+      const sr = Math.max(this.wheels[2].s, this.wheels[3].s), sf = Math.max(this.wheels[0].s, this.wheels[1].s); this.slip = this.air ? 0 : U.clamp((Math.max(sr, sf * .8) - .85) * .75, 0, 1) * Math.min(1, (av + Math.abs(this.vy) + Math.abs(this.wheels[2].w * P.R - this.vx)) / 5); this.spin = this.wheels[2].spin; this.hit *= 1 - 3 * dt;
+    }
+
+    sub(dt, inp, back) {
+      const W = NR.world, c = Math.cos(this.h), s = Math.sin(this.h), sp = Math.sin(this.pitch), sr = Math.sin(this.roll), WH = NR.WHEELS, w = this.wheels, gH = [], cs = [0, 0, 0, 0]; let Fx = 0, Fz = 0, My = 0, Tp = 0, Tr = 0, Ny = 0, down = 0;
+      // Springs and dampers
+      for (let i = 0; i < 4; i++) {
+        const [a, b] = WH[i], X = this.x + a * c - b * s, Z = this.z + a * s + b * c, q = w[i].surf || W.SURFACE.cobble, r = q.amp * (vn(X / q.len, Z / q.len) * 1.5 + vn(X / (q.len * 3.7) + 9, Z / (q.len * 3.7)) * 2.2); gH[i] = W.height(X, Z); const f = i < 2 ? 0 : 1, c0 = N0 * (i < 2 ? P.b : P.a) * 2 / (P.a + P.b) / P.k[f]; cs[i] = c0 + gH[i] + r - (this.y + a * sp - b * sr);
+      }
+      for (let i = 0; i < 4; i++) {
+        const [a, b] = WH[i], f = i < 2 ? 0 : 1, q = w[i], C = Math.max(0, cs[i]), cd = U.clamp((C - q.c) / dt, -4, 4); q.c = C; let N = 0;
+        if (C > 0) { N = P.k[f] * C + cd * (cd > 0 ? P.bump : P.reb) + P.arb[f] * (C - Math.max(0, cs[i ^ 1])); if (C > .19) N += (C - .19) * 160000; N = U.clamp(N, 0, 26000); down++; if (cd > 1.1) this.landed = Math.max(this.landed, Math.min(1, (cd - 1.1) / 2.6)); }
+        q.N = N; q.up = U.clamp(C, .0, .22) - N0 / P.k[f]; Ny += N; Tp += N * a; Tr -= N * b;
+      }
+      this.air = down === 0; const mean = Ny / (P.m * g);
+      // Drive: engine, clutch, gearbox, slightly limited differential
+      const G = (this.gear < 0 ? -P.rev : P.gears[this.gear - 1]) * P.final, wr = (w[2].w + w[3].w) / 2, er = Math.abs(wr * G) * RPM, open = this.cut > 0;
+      const launch = P.idle + this.thr * 1500, target = open ? Math.max(P.idle, er) : Math.max(er, launch); this.rpm += (target - this.rpm) * Math.min(1, dt * (open ? 9 : 16)); this.clutch = open ? 0 : er < launch ? .6 : 1;
+      let Te = this.thr * torque(this.rpm) - (1 - this.thr) * (er > P.idle ? 14 + this.rpm * .011 : 0); if (this.rpm > P.red) Te = Math.min(Te, -20); if (open) Te = 0; this.load += (this.thr * (open ? .25 : 1) - this.load) * Math.min(1, dt * 14);
+      const Td = Te * G * .9, lsd = U.clamp((w[2].w - w[3].w) * 40, -90, 90), hold = !inp.gas && !inp.brake && this.speed < .5;
+      // Tyres
+      for (let i = 0; i < 4; i++) {
+        const [a, b] = WH[i], q = w[i], S = q.surf || W.SURFACE.cobble, d = i < 2 ? this.steer : 0, cd = Math.cos(d), sd = Math.sin(d), vX = this.vx - this.r * b, vZ = this.vy + this.r * a, vl = vX * cd + vZ * sd, vt = -vX * sd + vZ * cd, N = q.N;
+        const mu = (i > 1 ? 1.05 : 1) * S.mu * Math.max(.6, 1 - P.load * (N / N0 - 1)), kp = U.lerp(.10, .20, S.soft), ap = U.lerp(.135, .215, S.soft), den = Math.max(Math.abs(vl), 3), kx = (q.w * P.R - vl) / den / kp, ky = vt / den / ap, sl = Math.hypot(kx, ky), D = mu * N * Math.sin(P.C * Math.atan(P.B * sl)), z = sl > 1e-5 ? 1 / sl : 0, fl = D * kx * z, ft = -D * ky * z; q.s = N > 0 ? sl : 0;
+        // Wheel spin. The tyre's own stiffness is taken implicitly, or light wheels would oscillate
+        const dr = i > 1, I = P.Iw + (dr && !open ? P.Ie * G * G / 2 : 0), stiff = P.R * P.R * mu * N * P.B * P.C / (kp * den); let bt = this.braking * P.brake * (dr ? 1 - P.bias : P.bias); bt = Math.min(bt, (N * mu * .97 + 60) * P.R + 40); if (dr && inp.hand) bt = P.hand; if (hold) bt = 300; bt += P.roll * N * P.R * (1 + S.soft * .7);
+        const T = (dr ? Td / 2 + (i === 2 ? -lsd : lsd) : 0) - fl * P.R; let nw = q.w + dt * T / I / (1 + dt * stiff / I); const br = dt * bt / I / (1 + dt * stiff / I); q.lock = Math.abs(nw) <= br && bt > 200; nw = Math.abs(nw) <= br ? 0 : nw - Math.sign(nw) * br; q.w = nw; q.spin += nw * dt;
+        const fx = fl * cd - ft * sd, fz = fl * sd + ft * cd; Fx += fx; Fz += fz; My += a * fz - b * fx;
+      }
+      // Slope of the ground under the car carries part of the weight sideways
+      const gx = ((gH[0] + gH[1]) - (gH[2] + gH[3])) / 2 / (P.a + P.b), gz = ((gH[0] + gH[2]) - (gH[1] + gH[3])) / 2 / (2 * P.t), sp2 = this.speed; Fx -= Ny * gx + P.cda * this.vx * sp2; Fz -= Ny * gz + P.cda * 1.6 * this.vy * sp2;
+      const ax = Fx / P.m, ay = Fz / P.m, f = Math.min(1, dt * 12); this.ax += (ax - this.ax) * f; this.ay += (ay - this.ay) * f;
+      this.vx += (ax + this.vy * this.r) * dt; this.vy += (ay - this.vx * this.r) * dt; this.r += My / P.Iz * dt; if (hold) { const k = 1 - Math.min(1, dt * 10); this.vx *= k; this.vy *= k; this.r *= k; }
+      const az = Ny / P.m - g; this.jolt = Math.max(this.jolt * (1 - 6 * dt), Math.min(3, Math.abs(az - this.az) * .4)); this.az = az; this.vyb += az * dt; this.y += this.vyb * dt;
+      this.wp += (Tp + (Fx + Ny * gx) * P.hcg) / P.Iy * dt; this.wr += (Tr - (Fz + Ny * gz) * P.hcg) / P.Ix * dt; this.pitch = U.clamp(this.pitch + this.wp * dt, -.5, .5); this.roll = U.clamp(this.roll + this.wr * dt, -.5, .5); this.wp *= 1 - .4 * dt; this.wr *= 1 - .4 * dt;
+      const gr = (gH[0] + gH[1] + gH[2] + gH[3]) / 4; if (this.y < gr - .16) { this.y = gr - .16; this.vyb = Math.max(this.vyb, 0); }
       this.h += this.r * dt; this.x += (this.vx * c - this.vy * s) * dt; this.z += (this.vx * s + this.vy * c) * dt;
-      // Vertical: leave the ground over sharp crests
-      const gr = W.height(this.x, this.z), vzG = (gr - (this.gl ?? gr)) / dt; this.gl = gr;
-      if (this.air) { this.vz -= g * dt; this.y += this.vz * dt; if (this.y <= gr) { this.landed = Math.min(1, -this.vz / 5); this.y = gr; this.air = false; this.vz = vzG; } }
-      else if (this.vz - g * dt > vzG + .55 && av > 9 && Math.abs(vzG) < 8) { this.air = true; this.vz = Math.min(this.vz, 4); this.y += this.vz * dt; }
-      else { this.vz += (U.clamp(vzG, -8, 8) - this.vz) * Math.min(1, dt * 25); this.y = gr; }
-      // Walls
-      const C = Math.cos(this.h), Q = Math.sin(this.h);
-      if (sd) for (const p of PTS) {
+    }
+
+    walls(sd) {
+      if (!sd) return; const C = Math.cos(this.h), Q = Math.sin(this.h);
+      for (const p of PTS) {
         const rx = p[0] * C - p[1] * Q, rz = p[0] * Q + p[1] * C, X = this.x + rx, Z = this.z + rz, d = sd(X, Z); if (d >= 0) continue;
         let nx = sd(X + .15, Z) - sd(X - .15, Z), nz = sd(X, Z + .15) - sd(X, Z - .15); const l = Math.hypot(nx, nz); if (l < 1e-6) continue; nx /= l; nz /= l;
         this.x += nx * -d * .8; this.z += nz * -d * .8;
         let wx = this.vx * C - this.vy * Q, wz = this.vx * Q + this.vy * C; const vX = wx - this.r * rz, vZ = wz + this.r * rx, vn = vX * nx + vZ * nz; if (vn >= 0) continue;
-        const cr = rx * nz - rz * nx, j = -1.22 * vn / (1 / P.m + cr * cr / P.Iz), tx = -nz, tz = nx, vt = vX * tx + vZ * tz, ct = rx * tz - rz * tx, jt = U.clamp(-vt / (1 / P.m + ct * ct / P.Iz), -.22 * j, .22 * j);
+        const cr = rx * nz - rz * nx, j = -1.15 * vn / (1 / P.m + cr * cr / P.Iz), tx = -nz, tz = nx, vt = vX * tx + vZ * tz, ct = rx * tz - rz * tx, jt = U.clamp(-vt / (1 / P.m + ct * ct / P.Iz), -.30 * j, .30 * j);
         wx += (nx * j + tx * jt) / P.m; wz += (nz * j + tz * jt) / P.m; this.r += (cr * j + ct * jt) / P.Iz; this.r = U.clamp(this.r, -3.5, 3.5);
-        this.vx = wx * C + wz * Q; this.vy = -wx * Q + wz * C; this.hit = Math.max(this.hit, Math.min(1, -vn / 9)); this.impact = Math.max(this.impact || 0, -vn);
+        this.vx = wx * C + wz * Q; this.vy = -wx * Q + wz * C; this.wr += U.clamp(-this.vy * .02, -.5, .5); this.hit = Math.max(this.hit, Math.min(1, -vn / 9)); this.scrape = Math.abs(vt); this.impact = Math.max(this.impact, -vn);
       }
-      // Gearbox and engine note
-      if (av > GEARS[this.gear] * .96 && this.gear < 3) this.gear++; else if (this.gear > 1 && av < GEARS[this.gear - 1] * .7) this.gear--;
-      const tr = U.clamp(.18 + .82 * av / GEARS[this.gear] + (wheelspin > 0 ? .15 : 0), .18, 1.05); this.rpm += (tr - this.rpm) * Math.min(1, dt * 9);
-      this.slip = this.air ? 0 : U.clamp((Math.abs(sr) - .1) * 3 * Math.min(1, av / 6) + (hb ? .5 : 0) + (wheelspin > 0 && av < 9 ? .3 : 0), 0, 1);
-      this.pitch += ((this.air ? Math.atan(this.vz / Math.max(8, av)) * .5 : Math.atan(gx)) + U.clamp(this.ax * .008, -.06, .05) - this.pitch) * Math.min(1, dt * 11);
-      this.roll += (Math.atan(gy) + U.clamp(-this.ay * .011, -.09, .09) - this.roll) * Math.min(1, dt * 9); // body leans out of the corner
-      this.spin += this.vx * dt / .36; this.hit *= 1 - 3 * dt;
     }
   }
   NR.Car = Car;
-
-  // ---------- model (forward = +x) ----------
-  NR.carModel = (ghost) => {
-    const G = new THREE.Group(), body = new THREE.Group(); G.add(body);
-    const mk = (c, o = {}) => ghost ? new THREE.MeshBasicMaterial({ color: 0xf3e6c4, transparent: true, opacity: .22, depthWrite: false }) : new THREE.MeshPhongMaterial({ color: c, shininess: 70, specular: 0x665544, ...o });
-    const paint = mk(0x9c2a22, { emissive: 0x240605 }), black = mk(0x17150f), chrome = mk(0xcfc7b2, { shininess: 120, specular: 0xffffff }), glass = mk(0x27302f, { shininess: 140, specular: 0xaaaaaa }), tyre = mk(0x1b1a18, { shininess: 5 }), cream = mk(0xe6d6ab);
-    const add = (geo, m, x, y, z, p = body) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = !ghost; p.add(q); return q; };
-    const ext = (pts, w, bev = .07) => { const s = new THREE.Shape(); s.moveTo(...pts[0]); for (const p of pts.slice(1)) p.length === 4 ? s.quadraticCurveTo(...p) : s.lineTo(...p); const e = new THREE.ExtrudeGeometry(s, { depth: w - bev * 2, bevelSize: bev, bevelThickness: bev, bevelSegments: 3, curveSegments: 10 }); e.translate(0, 0, -w / 2 + bev); return e; };
-    add(ext([[-1.75, .5], [1.55, .5], [1.6, 1.02], [.55, 1.12], [-1.55, 1.12], [-1.95, 1.0, -1.92, .5]], 1.12), paint, 0, 0, 0); // tub
-    add(ext([[-1.72, 1.08], [.52, 1.08], [.3, 1.6], [.18, 1.72, -.1, 1.73], [-1.0, 1.72], [-1.6, 1.66, -1.72, 1.08]], 1.2, .1), paint, 0, 0, 0); // cabin
-    add(ext([[.55, .62], [1.62, .62], [1.62, 1.04], [1.5, 1.12, 1.3, 1.13], [.55, 1.16]], .78, .1), paint, .02, 0, 0); // bonnet
-    const wn = (x, w) => { for (const s of [-1, 1]) add(new THREE.BoxGeometry(w, .32, .02), glass, x, 1.4, s * .607); }; wn(-.12, .52); wn(-.78, .58);
-    const ws = add(new THREE.BoxGeometry(.03, .38, .96), glass, .47, 1.37, 0); ws.rotation.z = .4; const rw = add(new THREE.BoxGeometry(.03, .24, .6), glass, -1.72, 1.4, 0); rw.rotation.z = -.2;
-    add(new THREE.BoxGeometry(.08, .56, .52), chrome, 1.7, .86, 0); add(new THREE.BoxGeometry(.09, .46, .4), black, 1.71, .85, 0); for (let i = -3; i <= 3; i++) add(new THREE.BoxGeometry(.1, .46, .012), chrome, 1.715, .85, i * .055);
-    for (const s of [-1, 1]) {
-      const L = add(new THREE.SphereGeometry(.15, 14, 10), chrome, 1.56, .95, s * .52); L.scale.x = .8; add(new THREE.CircleGeometry(.125, 16).rotateY(Math.PI / 2), ghost ? cream : new THREE.MeshBasicMaterial({ color: 0xfff0c0 }), 1.69, .95, s * .52);
-      const arc = (x, a0, a1) => { const sh = new THREE.Shape(); sh.absarc(0, 0, .54, a0, a1, false); sh.absarc(0, 0, .43, a1, a0, true); const e = new THREE.ExtrudeGeometry(sh, { depth: .28, bevelSize: .03, bevelThickness: .03, bevelSegments: 2, curveSegments: 14 }); add(e, black, x, .37, s * .7 - .14); };
-      arc(1.28, .15, 2.75); arc(-1.32, .3, 2.95); add(new THREE.BoxGeometry(1.75, .05, .26), black, -.03, .4, s * .72);
-      const n = document.createElement('canvas'); n.width = n.height = 128; const c = n.getContext('2d'); c.fillStyle = '#efe3c0'; c.beginPath(); c.arc(64, 64, 62, 0, 7); c.fill(); c.fillStyle = '#17150f'; c.font = 'bold 84px Georgia'; c.textAlign = 'center'; c.fillText('29', 64, 94); const t = new THREE.CanvasTexture(n); t.colorSpace = THREE.SRGBColorSpace;
-      if (!ghost) add(new THREE.CircleGeometry(.24, 24).rotateY(s > 0 ? 0 : Math.PI), new THREE.MeshLambertMaterial({ map: t }), -.45, .86, s * .572);
-      if (!ghost) add(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xb8180c }), -1.88, .78, s * .5);
-    }
-    add(new THREE.CylinderGeometry(.33, .33, .17, 20).rotateZ(Math.PI / 2), tyre, -1.98, .92, 0); add(new THREE.CylinderGeometry(.2, .2, .19, 16).rotateZ(Math.PI / 2), cream, -1.98, .92, 0);
-    for (const x of [1.92, -2.16]) add(new THREE.BoxGeometry(.06, .1, 1.5), chrome, x, .48, 0);
-    const wheels = []; for (const [x, z] of [[1.28, .7], [1.28, -.7], [-1.32, .7], [-1.32, -.7]]) { const piv = new THREE.Group(), w = new THREE.Group(); piv.position.set(x, .36, z); piv.add(w); G.add(piv); add(new THREE.CylinderGeometry(.36, .36, .16, 22).rotateX(Math.PI / 2), tyre, 0, 0, 0, w); add(new THREE.CylinderGeometry(.24, .24, .175, 18).rotateX(Math.PI / 2), cream, 0, 0, 0, w); for (let i = 0; i < 5; i++) { const b = add(new THREE.BoxGeometry(.42, .035, .185), black, 0, 0, 0, w); b.rotation.z = i * Math.PI / 5; } add(new THREE.CylinderGeometry(.075, .075, .2, 12).rotateX(Math.PI / 2), chrome, 0, 0, 0, w); wheels.push([piv, w]); }
-    G.userData = { body, wheels }; return G;
-  };
-  NR.poseCar = (G, o) => { // o: x y z h pitch roll steer spin
-    G.position.set(o.x, o.y, o.z); G.rotation.set(o.roll || 0, -o.h, o.pitch || 0, 'YZX');
-    const u = G.userData; u.wheels.forEach(([p, w], i) => { if (i < 2) p.rotation.y = -(o.steer || 0); w.rotation.z = -(o.spin || 0); });
-  };
 })();

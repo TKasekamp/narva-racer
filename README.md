@@ -11,6 +11,7 @@ A browser rally game on the streets of Narva's Old Town, most of which was destr
 | R | Reset to the road, +5 s |
 | Backspace | Restart the stage |
 | C | Camera |
+| G | Camera effects on / off (ambient shading, bloom, motion blur). Turn off on slow machines |
 | N / M | Co-driver voice / all sound |
 | Esc | Pause |
 
@@ -26,7 +27,9 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 | Eleven buildings and the churchyard front on Suur and Rüütli | Modelled from period photos, see the next section |
 | All other houses, including the rest of Suur and Rüütli | **Invented**, in a matching style. Individual houses are not accurate |
 | Heights | **Estimated**. The plan has no spot heights |
-| Street widths, road surfaces | Widths approximate and adjusted for driving; surfaces guessed |
+| Street widths | Approximate and adjusted for driving |
+| Road surfaces | **Guessed**, street by street: granite setts on the main streets, fieldstones on the others, worn stones in the narrow lanes, gravel by the river. Patches, puddles and wear are random |
+| The car | A late-1930s saloon in general. Not a copy of one make; weight, engine and gearing are typical values, not measured |
 | The rally | Fictional |
 
 ## The real buildings
@@ -50,12 +53,24 @@ Window counts, portals, gables, oriels and signs follow the photos. **Colours ar
 
 Known on these streets but left out, because I found no usable photo or position: Rüütli 12, 13, 17, 19 and 26, Suur 4 (Eesti Pank) and Suur 20 (Kress house). The Peter I obelisk is not shown, since 1930s photos of the square don't have it.
 
+## How it looks, drives and sounds
+
+- **Materials** are computed at start-up, with no photographs: stone, plaster, tiles, straw and grass each have colour, relief, gloss and shading. Loading takes roughly 5 to 12 seconds.
+- **Light** comes from the sun and from the sky itself, which also shows up in paint, chrome, windows and puddles. If the frame rate drops, the game lowers its resolution by itself.
+- **Physics**: a sprung body on four wheels, each with its own load, spin and tyre slip. A V8 torque curve drives the rear wheels through a three-speed box. Each surface has its own grip and roughness. On level setts the model gives 0 to 100 km/h in 12.3 s and stops from 100 km/h in about 49 m.
+- **Keyboard help**: full steer means the front tyres at their peak grip, and the wheels follow a slide when you let go. The throttle eases off when the rear wheels spin.
+- **Sound**: the engine is a simulation of single exhaust pulses through a pipe. Road noise, sliding, gears, wind, crowd and echo are computed too. No recordings are used.
+
 ## Code
 
 - `js/data.js`: traced streets, river, heights and stages, in pixel coordinates of the scan
 - `js/world.js`: terrain, houses, landmarks, stage corridor and pace notes
 - `js/keybuildings.js`: the real buildings on Suur and Rüütli
-- `js/car.js`: driving physics and car model
+- `js/textures.js`: surface materials
+- `js/nature.js`: trees, grass, spectators, straw bales
+- `js/post.js`: sky, reflections and camera effects
+- `js/car.js`: driving physics
+- `js/carmodel.js`: the car
 - `js/game.js`: stages, timing, ghost, cameras, HUD
 - `js/audio.js`: synthesised sound
 

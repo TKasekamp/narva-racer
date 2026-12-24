@@ -61,8 +61,8 @@ NR.HEIGHTS = [[2290,2146,20],[2396,2145,22.5],[2396,2057,22.5],[2434,1960,20.5],
 // Rally stages. route is a polyline on the streets above; it runs on past the finish line.
 const TWO = [[2822,2345],[2695,2349],[2676,2342],[2600,2326],[2603,2308],[2612,2273],[2630,2220],[2646,2185],[2650,2150],[2654,2110],[2657,2084],[2622,2086],[2621,2063],[2612,2036],[2594,2010],[2565,1981],[2534,1956],[2476,1955],[2434,1962],[2408,1992],[2405,2020],[2397,2050],[2395,2100],[2396,2145],[2450,2144],[2514,2146],[2509,2165],[2503,2209],[2503,2237],[2484,2239],[2440,2243],[2420,2250],[2427,2262],[2441,2300],[2456,2340],[2504,2329],[2544,2324],[2580,2325]];
 NR.STAGES = [
-  { id: 'two', name: 'Kaks Kindlust', en: 'Two Fortresses', blurb: 'Over the bridge from Ivangorod, along the river, then up through the whole Old Town.', route: TWO, gold: 138, silver: 152, bronze: 175 },
-  { id: 'old', name: 'Vanalinn', en: 'Old Town Sprint', blurb: 'Tight and cobbled: both squares, a blind hairpin and a flat-out dash across the river.', gold: 102, silver: 113, bronze: 130,
+  { id: 'two', name: 'Kaks Kindlust', en: 'Two Fortresses', blurb: 'Over the bridge from Ivangorod, along the river, then up through the whole Old Town.', route: TWO, gold: 152, silver: 168, bronze: 192 },
+  { id: 'old', name: 'Vanalinn', en: 'Old Town Sprint', blurb: 'Tight and cobbled: both squares, a blind hairpin and a flat-out dash across the river.', gold: 110, silver: 122, bronze: 140,
     route: [[2305,2146],[2396,2145],[2395,2100],[2396,2058],[2488,2044],[2490,2074],[2523,2076],[2524,2105],[2514,2146],[2509,2165],[2503,2209],[2503,2237],[2580,2239],[2579,2288],[2548,2299],[2530,2309],[2504,2319],[2508,2328],[2544,2324],[2600,2326],[2676,2342],[2695,2349],[2822,2345]] },
-  { id: 'rev', name: 'Tagasitee', en: 'The Way Back', blurb: 'Two Fortresses in reverse. The river road is now downhill.', route: TWO.slice().reverse(), gold: 138, silver: 152, bronze: 175 },
+  { id: 'rev', name: 'Tagasitee', en: 'The Way Back', blurb: 'Two Fortresses in reverse. The river road is now downhill.', route: TWO.slice().reverse(), gold: 152, silver: 168, bronze: 192 },
 ];

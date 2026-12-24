@@ -1,0 +1,1 @@
+{ "version": "0.0.1", "configurations": [ { "name": "narva", "runtimeExecutable": "C:\\Program Files\\Git\\usr\\bin\\perl.exe", "runtimeArgs": [".claude/serve.pl"], "port": 8129 } ] }

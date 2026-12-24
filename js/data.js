@@ -65,4 +65,12 @@ NR.STAGES = [
   { id: 'old', name: 'Vanalinn', en: 'Old Town Sprint', blurb: 'Tight and cobbled: both squares, a blind hairpin and a flat-out dash across the river.', gold: 110, silver: 122, bronze: 140,
     route: [[2305,2146],[2396,2145],[2395,2100],[2396,2058],[2488,2044],[2490,2074],[2523,2076],[2524,2105],[2514,2146],[2509,2165],[2503,2209],[2503,2237],[2580,2239],[2579,2288],[2548,2299],[2530,2309],[2504,2319],[2508,2328],[2544,2324],[2600,2326],[2676,2342],[2695,2349],[2822,2345]] },
   { id: 'rev', name: 'Tagasitee', en: 'The Way Back', blurb: 'Two Fortresses in reverse. The river road is now downhill.', route: TWO.slice().reverse(), gold: 152, silver: 168, bronze: 192 },
+  { id: 'sights', name: 'Kuulsad majad', en: 'Famous Houses', blurb: 'Past every building modelled from period photos, with the Town Hall square near the end.', gold: 86, silver: 95, bronze: 109, tour: true, reach: 24,
+    route: [[2420,2367],[2438,2357],[2458,2342],[2498,2330.5],[2505.5,2329.5],[2505.5,2320],[2506,2297],[2503,2250],[2503,2209],[2509,2165],[2514,2146],[2560,2152],[2600,2161],[2604,2163],[2602,2168],[2591,2205],[2581,2236],[2580,2240],[2576,2239.5],[2504,2237],[2488,2238.5],[2483.5,2240],[2483.5,2234],[2483,2200],[2482.5,2166],[2489,2152],[2506,2149],[2516,2140],[2524,2105],[2524,2080],[2522,2074],[2516,2074],[2490,2075],[2465,2081]] },
 ];
+// The real buildings, by the names used in keybuildings.js: Estonian name, English name, address
+NR.SIGHTS = {
+  'Raekoda': ['Raekoda', 'Town Hall', 'Rüütli 9'], 'Börs': ['Börs', 'Exchange', 'Suur 26'], 'Vaekoda': ['Vaekoda', 'Weigh House', 'Rüütli 16'], 'Vana apteek': ['Vana apteek', 'Old Pharmacy', 'Rüütli 18'],
+  'Suur 21': ['Nurgamaja', 'Corner house with oriel', 'probably Suur 21'], 'Suur 19': ['Valdmanni kohvik', 'Valdmann’s café', 'Suur 19'], 'Poorteni maja': ['Poorteni maja', 'Poorten house', 'Rüütli 24'], 'Peeter I maja': ['Peeter I maja', 'Peter I’s house', 'Rüütli 21'],
+  'Lavretsovi maja': ['Lavretsovi maja', 'Lavretsov house, town museum', 'Rüütli 28'], 'Hotell Peterburg': ['Hotell Peterburg', 'Hotel Peterburg', 'Suur 9 / Viru 13'], 'Suur 1': ['„Meie Elu“ maja', 'Meie Elu newspaper house', 'probably Suur 1'], 'Kiriku rida': ['Kiriku poerida', 'Cathedral shop row', 'Suur tänav'], 'Kiriku värav': ['Kiriku värav', 'Cathedral gate', 'Viru tänav'],
+};

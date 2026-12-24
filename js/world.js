@@ -343,8 +343,9 @@
   };
 
   // ---------- rally stage: smoothed line, corridor, notes, bales ----------
-  const R = 14;
+  const R0 = 14;
   W.stage = (def) => {
+    const R = def.reach || R0; // how far from the route the bales stand
     const raw = def.route.map(NR.toWorld), segs = raw.slice(1).map((b, i) => [raw[i], b]);
     let pts = U.resample(raw, 2).map(p => [p.x, p.z]);
     for (let k = 0; k < 22; k++) pts = pts.map((p, i) => i && i < pts.length - 1 ? [(pts[i - 1][0] + 2 * p[0] + pts[i + 1][0]) / 4, (pts[i - 1][1] + 2 * p[1] + pts[i + 1][1]) / 4] : p);
@@ -362,7 +363,7 @@
     }
     notes.forEach((q, i) => { const g = (i < notes.length - 1 ? notes[i + 1].s : finish) - q.e; q.gap = g < 25 ? 0 : Math.round(g / 10) * 10; });
     const b = [], X = raw.map(p => p[0]), Z = raw.map(p => p[1]);
-    for (let x = Math.min(...X) - 16; x < Math.max(...X) + 16; x += .7) for (let z = Math.min(...Z) - 16; z < Math.max(...Z) + 16; z += .7) { const d = routeDist(x, z); if (Math.abs(d - R - .5) < .36 && W.streetSD(x, z) > .3 && !b.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < 1.9)) { const e = .3; b.push([x, z, Math.atan2(routeDist(x, z + e) - routeDist(x, z - e), routeDist(x + e, z) - routeDist(x - e, z))]); } }
+    for (let x = Math.min(...X) - R - 2; x < Math.max(...X) + R + 2; x += .7) for (let z = Math.min(...Z) - R - 2; z < Math.max(...Z) + R + 2; z += .7) { const d = routeDist(x, z); if (Math.abs(d - R - .5) < .36 && W.streetSD(x, z) > .3 && !b.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < 1.9)) { const e = .3; b.push([x, z, Math.atan2(routeDist(x, z + e) - routeDist(x, z - e), routeDist(x + e, z) - routeDist(x - e, z))]); } }
     return { def, line, len, start, finish, notes, sd, bales: b, at: (s) => line[U.clamp(Math.round(s / 2), 0, n - 1)], splits: [1, 2, 3].map(q => start + (finish - start) * q / 4) };
   };
 })();

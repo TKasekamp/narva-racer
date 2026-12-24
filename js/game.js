@@ -57,19 +57,36 @@
     const c = $('#map'), n = 200, d = Math.min(devicePixelRatio, 2); c.width = c.height = n * d; const g = c.getContext('2d'); g.scale(d, d); const xs = st.line.map(p => p.x), zs = st.line.map(p => p.z), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), k = (n - 28) / Math.max(x1 - x0, z1 - z0), T = (x, z) => [n / 2 + (x - (x0 + x1) / 2) * k, n / 2 + (z - (z0 + z1) / 2) * k];
     const ln = (p, w, s) => { g.lineWidth = w; g.strokeStyle = s; g.lineCap = g.lineJoin = 'round'; g.beginPath(); p.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...T(...q))); g.stroke(); };
     ln(NR.RIVER.map(NR.toWorld).concat([NR.toWorld(NR.RIVER[0])]), 1, 'rgba(60,90,95,.6)'); W.streets.forEach(s => ln(s.pts, 1.2, 'rgba(70,55,35,.3)')); const L = st.line.map(p => [p.x, p.z]); ln(L, 5, '#3d2c1c'); ln(L, 2.6, '#f4e3b8'); for (const s of [st.start, ...st.splits, st.finish]) { const p = T(st.at(s).x, st.at(s).z); g.fillStyle = s === st.finish ? '#23405a' : '#7d231d'; g.beginPath(); g.arc(...p, s === st.start || s === st.finish ? 4.5 : 3, 0, 7); g.fill(); }
+    if (st.def.tour) for (const s of sights) { const p = T(s.fx, s.fz); g.fillStyle = '#c08a2b'; g.strokeStyle = '#3d2c1c'; g.lineWidth = 1; g.beginPath(); g.rect(p[0] - 3, p[1] - 3, 6, 6); g.fill(); g.stroke(); }
     mini = { img: g.getImageData(0, 0, c.width, c.height), g, T, d };
   }
   const dot = (o, col, r) => { const { g, T } = mini; g.fillStyle = col; g.beginPath(); g.arc(...T(o.x, o.z), r, 0, 7); g.fill(); };
 
+  // ---------- the real buildings: captions on the tour stage, and views for its title screen ----------
+  let sights = null, shown = null, viewI = -1, viewT = 0, since = 0;
+  function findSights() {
+    sights = W.keyList.filter(o => NR.SIGHTS[o.name]).map(o => { const nx = -Math.sin(o.h), nz = Math.cos(o.h), fx = o.x + nx * o.d / 2, fz = o.z + nz * o.d / 2, want = 9 + o.w * .62; let best = null, bs = -1e9;
+      for (let r = 7; r < 44; r += 1.5) for (let a = -1.3; a <= 1.3; a += .1) { // the best open spot in the street to see the front from
+        const c = Math.cos(a), q = Math.sin(a), dx = nx * c - nz * q, dz = nz * c + nx * q, x = fx + dx * r, z = fz + dz * r; if (W.streetSD(x, z) < 1.2) continue; const score = -Math.abs(r - want) * .06 - Math.abs(a) * 1.1; if (score <= bs) continue;
+        let clear = true; for (let u = 3; u < r && clear; u += .6) { const h = W.houseAt(fx + dx * u, fz + dz * u); if (h && h !== o || u > 7 && W.streetSD(fx + dx * u, fz + dz * u) < -.8) clear = false; } if (clear) { bs = score; best = [x, z]; } }
+      return { o, fx, fz, text: NR.SIGHTS[o.name], y: W.height(fx, fz), view: best }; });
+  }
+  const caption = (el, s) => { el.innerHTML = ''; const b = document.createElement('b'); b.textContent = s.text[0]; el.append(b, s.text[0] === s.text[1] ? s.text[2] : s.text[1] + ' · ' + s.text[2]); };
+  function nearSight() {
+    let b = null, bd = 26; for (const s of sights) { const dx = s.fx - car.x, dz = s.fz - car.z, ahead = dx * Math.cos(car.h) + dz * Math.sin(car.h), d = Math.hypot(dx, dz) - s.o.w * .25 + (ahead < -4 ? 14 : 0) - (s === shown ? 3 : 0); if (d < bd) { bd = d; b = s; } }
+    if (b === shown || shown && time - since < 1.4 && time >= since) return; shown = b; since = time; // long enough to read
+    const el = $('#sight'); if (b) caption(el, b); el.className = b ? 'on' : '';
+  }
+
   // ---------- flow ----------
-  function load(i) { sel = i; st = W.stage(NR.STAGES[i]); dress(); drawMini(); }
+  function load(i) { sel = i; viewI = -1; viewT = 0; $('#mcap').innerHTML = '';  st = W.stage(NR.STAGES[i]); dress(); drawMini(); }
   function begin() {
     A.start(); post.cut(); const p = st.at(9); car.reset(p.x, p.z, p.h); time = pen = acc = splitI = noteI = prog = wrong = offT = 0; splits = []; rec = []; inp.gas = inp.brake = inp.steer = 0; camH = car.h; prog = 9; cd = 4; state = 'count'; ghost = store.get('ghost:' + st.def.id); ghostMesh.visible = false;
-    document.body.className = 'race'; msg(''); $('#notes').innerHTML = ''; $('#delta').textContent = ''; best(); $('#street').textContent = '';
+    document.body.className = 'race'; msg(''); $('#notes').innerHTML = ''; $('#delta').textContent = ''; best(); $('#street').textContent = ''; shown = null; $('#sight').className = '';
   }
   const best = () => { const b = store.get('best:' + st.def.id); $('#best').textContent = b ? 'Best ' + U.fmt(b.t) : 'No time set'; return b; };
   function menu() {
-    state = 'menu'; document.body.className = 'menu'; ghostMesh.visible = false; if (window.speechSynthesis) speechSynthesis.cancel();
+    state = 'menu'; document.body.className = 'menu'; $('#mcap').innerHTML = ''; viewT = 0; viewI = -1; ghostMesh.visible = false; if (window.speechSynthesis) speechSynthesis.cancel();
     $('#stages').innerHTML = NR.STAGES.map((s, i) => { const b = store.get('best:' + s.id); return `<button class="card" data-i="${i}" aria-pressed="${i === sel}"><small>Katse ${i + 1}</small><b>${s.name}</b><i>${s.en}</i><p>${s.blurb}</p><span>${b ? 'Best ' + U.fmt(b.t) : 'Gold ' + U.fmt(s.gold)}</span></button>`; }).join('');
     $('#stages').querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.i !== sel) load(+b.dataset.i); menu(); }); $('#len').textContent = ((st.finish - st.start) / 1000).toFixed(2) + ' km, ' + st.notes.length + ' corners';
   }
@@ -87,9 +104,10 @@
     const k = e.code; if (e.repeat) { if (/Arrow|Space/.test(k)) e.preventDefault(); return; } keys[k] = 1; if (/Arrow|Space/.test(k)) e.preventDefault();
     if (k === 'KeyC') camMode = (camMode + 1) % 3; if (k === 'KeyM') msg(A.mute() ? 'Sound off' : 'Sound on', 1); if (k === 'KeyN') { A.voice = !A.voice; msg(A.voice ? 'Co-driver on' : 'Co-driver off', 1); }
     if (k === 'KeyG') { post.quality = post.quality ? 0 : 2; msg(post.quality ? 'Camera effects on' : 'Camera effects off', 1); } if (k === 'KeyR') recover(); if (k === 'Backspace' && state !== 'menu') begin(); if (k === 'Enter' && document.activeElement.tagName !== 'BUTTON') { if (state === 'menu' || state === 'done') begin(); }
-    if (k === 'Escape' || k === 'KeyP') { if (state === 'run' || state === 'count') { NR._was = state; state = 'pause'; document.body.className = 'pause'; } else if (state === 'pause') { state = NR._was; document.body.className = 'race'; } else if (state === 'done') menu(); }
+    if (k === 'Escape' || k === 'KeyP') { if (state === 'run' || state === 'count') { NR._was = state; state = 'pause'; document.body.className = 'pause'; A.hold(); } else if (state === 'pause') { state = NR._was; document.body.className = 'race'; } else if (state === 'done') menu(); }
   });
-  addEventListener('keyup', (e) => { keys[e.code] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; if (state === 'run' && !auto) { NR._was = 'run'; state = 'pause'; document.body.className = 'pause'; } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) A.hold(); }); // a hidden tab draws no frames, so the engine would drone on
+  addEventListener('keyup', (e) => { keys[e.code] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; if (state === 'run' && !auto) { NR._was = 'run'; state = 'pause'; document.body.className = 'pause'; A.hold(); } });
   $('#go').onclick = begin; $('#again').onclick = begin; $('#tomenu').onclick = $('#quit').onclick = menu; $('#resume').onclick = () => { state = NR._was; document.body.className = 'race'; }; $('#restart').onclick = begin;
 
   function readInput(dt) {
@@ -114,7 +132,7 @@
   }
   function hud(dt) {
     $('#time').textContent = U.fmt(time + pen); $('#kmh').textContent = Math.round(car.speed * 3.6); $('#gear').textContent = car.vx < -.5 ? 'R' : car.gear; $('#needle').style.transform = `rotate(${-120 + Math.min(140, car.speed * 3.6) / 140 * 240}deg)`; $('#bar').style.width = U.clamp((prog - st.start) / (st.finish - st.start), 0, 1) * 100 + '%';
-    const s = W.streetAt(car.x, car.z); if (s && $('#street').textContent !== s) $('#street').textContent = s; let cr = 0; for (const p of crowd) { const d = (p[0] - car.x) ** 2 + (p[1] - car.z) ** 2; if (d < 2500) cr += 1 / (1 + d * .02); } A.crowd = Math.min(1, cr / 6); A.inside = camMode === 2;
+    const s = W.streetAt(car.x, car.z); if (s && $('#street').textContent !== s) $('#street').textContent = s; let cr = 0; for (const p of crowd) { const d = (p[0] - car.x) ** 2 + (p[1] - car.z) ** 2; if (d < 2500) cr += 1 / (1 + d * .02); } if (st.def.tour) nearSight(); A.crowd = Math.min(1, cr / 6); A.inside = camMode === 2;
     const up = st.notes.filter(q => q.e > prog + 2).slice(0, 3); if (NR._n !== up[0] || !$('#notes').children.length) { NR._n = up[0]; $('#notes').innerHTML = up.map((q, i) => `<div class="note s${q.sev}${i ? '' : ' now'}"><svg viewBox="0 0 40 40" style="transform:scaleX(${q.dir === 'R' ? 1 : -1})"><path d="${q.sev === 0 ? 'M10 37V17a9 9 0 0 1 18 0v11' : q.sev < 3 ? 'M12 37V20q0-6 6-6h10' : q.sev < 5 ? 'M12 37V26q0-6 5-10l8-7' : 'M15 37V24q0-8 6-16'}"/><path d="${q.sev === 0 ? 'M22 24l6 7 6-7' : q.sev < 3 ? 'M24 7l7 7-7 7' : q.sev < 5 ? 'M17 8l9 0 0 9' : 'M14 11l8-5 3 9'}"/></svg><b>${q.sev || 'H'}</b></div>`).join(''); }
     const nx = st.notes[noteI]; if (nx && state === 'run' && prog > nx.s - Math.max(28, car.speed * 3.1)) { let t = (nx.dir === 'R' ? 'Right ' : 'Left ') + NAMES[nx.sev]; const n2 = st.notes[noteI + 1]; if (nx.gap === 0 && n2) { t += ' into ' + (n2.dir === 'R' ? 'right ' : 'left ') + NAMES[n2.sev]; noteI++; } else if (nx.gap >= 50) t += ', ' + nx.gap; A.say(t); noteI++; }
     const L = st.at(prog), back = Math.cos(car.h - L.h) < -.4 && car.vx > 3; wrong = back ? wrong + dt : 0; if (wrong > .8) msg('Wrong way', .3, 'bad'); if (state === 'run' && car.speed < 1 && time > 4) { offT += dt; if (offT > 3) msg('Press R to reset (+5 s)', .3); } else offT = 0;
@@ -122,12 +140,18 @@
   }
   const cp = new THREE.Vector3(), ct = new THREE.Vector3();
   function camera(dt, t) {
+    if (state === 'menu' && st.def.tour) return tourView(dt);
     if (state === 'menu') { const a = t * .035 + 2.2, c = NR.toWorld([2520, 2190]); cam.fov = 48; cam.updateProjectionMatrix(); cp.set(c[0] + Math.cos(a) * 270, 125, c[1] + Math.sin(a) * 270); cam.position.copy(cp); cam.lookAt(c[0], 18, c[1]); sun.target.position.set(c[0], 20, c[1]); return; }
     const v = car.speed, dir = v > 3 && car.vx > 0 ? car.h + Math.atan2(car.vy, car.vx) * .55 : car.h; camH += U.wrap(dir - camH) * Math.min(1, dt * 5.5); shake = Math.max(0, shake - dt * 2.2); const f = Math.min(92, Math.max(62, 2 * 57.3 * Math.atan(.72 / cam.aspect))) + Math.min(14, v * .4), sh = () => (Math.random() - .5) * (shake * .3 + (v > 5 && !car.air ? .012 : 0));
     if (Math.abs(cam.fov - f) > .1) { cam.fov += (f - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
     if (camMode === 2) { const c = Math.cos(car.h), s = Math.sin(car.h); cam.position.set(car.x + c * .75 + sh(), car.y + 1.42 + sh(), car.z + s * .75); cam.lookAt(car.x + c * 20, car.y + 1.2 + Math.tan(car.pitch) * 20, car.z + s * 20); }
     else { let D = camMode ? 9 : 6.6; const H = camMode ? 3.7 : 2.55, c = Math.cos(camH), s = Math.sin(camH); while (D > 2.6 && W.streetSD(car.x - c * D, car.z - s * D) < .35) D -= .3; NR._D = U.lerp(NR._D || D, D, Math.min(1, dt * (D < (NR._D || D) ? 14 : 3))); D = NR._D; const x = car.x - c * D, z = car.z - s * D; cam.position.set(x + sh(), Math.max(U.lerp(cam.position.y, car.y + H, Math.min(1, dt * 9)), W.height(x, z) + .9) + sh(), z + sh()); cam.lookAt(car.x + c * 3.5, car.y + 1.1, car.z + s * 3.5); }
     sun.target.position.set(car.x + Math.cos(car.h) * 32, car.y, car.z + Math.sin(car.h) * 32);
+  }
+  function tourView(dt) { // six seconds in front of each building, drifting slowly past it
+    viewT -= dt; const list = sights.filter(s => s.view); if (viewT <= 0) { viewT = 6; viewI = (viewI + 1) % list.length; caption($('#mcap'), list[viewI]); post.cut(); }
+    const s = list[viewI], [x, z] = s.view, k = (viewT / 6 - .5) * 1.6, l = Math.hypot(s.fx - x, s.fz - z), ux = (s.fx - x) / l, uz = (s.fz - z) / l, y = W.height(x, z), wide = innerWidth > 1000 ? l * .30 : 0; cam.fov = Math.min(74, 34 + s.o.w * 1.3); cam.updateProjectionMatrix();
+    cam.position.set(x - uz * k, y + 2.6, z + ux * k); cam.lookAt(s.fx + uz * wide, s.y + (s.o.ey ? (s.o.ey - s.y) * .52 : 3), s.fz - ux * wide); sun.target.position.set(s.fx, s.y, s.fz); // aims left of the building, clear of the menu
   }
   let last = 0, cdN = 0;
   function frame(now) { requestAnimationFrame(frame); const raw = (now - last) / 1000 || 0, dt = Math.min(.05, raw); last = now; adapt(raw); update(dt, now / 1000); }
@@ -148,5 +172,5 @@
   NR.sim = (i, grip = .5) => { load(i); const p = st.at(9); car.reset(p.x, p.z, p.h); prog = 9; let t = 0, hits = 0, air = 0, vmax = 0, slow = [], last = 0; const o = { gas: 0, brake: 0, steer: 0, hand: 0 }; while (t < 500 && prog < st.finish) { autopilot(o, grip); car.step(STEP, o, st.sd); track(); t += STEP; if (car.impact > 1.5) { hits++; slow.push([Math.round(prog), +car.impact.toFixed(1)]); } car.impact = 0; if (car.air) air += STEP; vmax = Math.max(vmax, car.speed); } const r = { stage: st.def.id, time: +t.toFixed(1), done: prog >= st.finish, prog, len: Math.round(st.len), hits, where: slow.slice(0, 12), air: +air.toFixed(2), vmax: Math.round(vmax * 3.6), notes: st.notes.length, bales: st.bales.length, minSD: +Math.min(...st.line.map(q => st.sd(q.x, q.z))).toFixed(2) }; menu(); return r; };
   NR.debug = { car, cam, scene, renderer, post, sun, sky, get mesh() { return mesh; }, get ratio() { return ratio; }, render: () => post.render(scene, cam, 0, false), get st() { return st; }, get state() { return state; }, auto: (v) => { auto = v; }, advance: (s) => { for (let i = 0; i < s * 60; i++) update(1 / 60, last / 1000); }, begin, load, menu, warp: (s) => { const p = st.at(s); car.reset(p.x, p.z, p.h); prog = s; camH = p.h; } };
 
-  setTimeout(() => { const t0 = performance.now(); W.build(scene); NR.bakeLight(renderer, W, SUN, new THREE.Vector3(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity)); mesh = NR.carModel(); ghostMesh = NR.carModel(true); ghostMesh.visible = false; scene.add(mesh, ghostMesh); resize(); load(0); auto = /[?&]auto/.test(location.search); menu(); A.prepare(); NR.loadMs = Math.round(performance.now() - t0); requestAnimationFrame(frame); }, 60);
+  setTimeout(() => { const t0 = performance.now(); W.build(scene); NR.bakeLight(renderer, W, SUN, new THREE.Vector3(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity)); mesh = NR.carModel(); ghostMesh = NR.carModel(true); ghostMesh.visible = false; scene.add(mesh, ghostMesh); resize(); findSights(); load(0); auto = /[?&]auto/.test(location.search); menu(); A.prepare(); NR.loadMs = Math.round(performance.now() - t0); requestAnimationFrame(frame); }, 60);
 })();

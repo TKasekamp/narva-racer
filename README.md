@@ -36,6 +36,8 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 
 ## The real buildings
 
+To see them, pick stage 4, **Kuulsad majad (Famous Houses)**. It passes every building in the table below, shows each one's name and address as you drive by, and marks them as yellow squares on the map. While the stage is selected, the title screen shows them one at a time.
+
 Window counts, portals, gables, oriels and signs follow the photos. **Colours are guesses**: the photos are black and white. Except for the Poorten house, sizes are estimated from the plan's lots and the photos. Sides and backs that no photo shows are guessed.
 
 | Building | Address | Position rests on | Shape rests on |

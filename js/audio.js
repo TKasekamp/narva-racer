@@ -37,7 +37,8 @@
   function build(c) {
     const sr = c.sampleRate, n = { c }, G = (v, to) => { const g = c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, F = (type, f, q, to) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; };
     const buf = (d) => { const b = c.createBuffer(1, d.length, sr); b.copyToChannel(d, 0); return b; }, loop = (b, to, at = 0) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.connect(to); s.start(at); return s; };
-    const lim = c.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 6; lim.attack.value = .004; lim.release.value = .18; n.master = G(A.muted ? 0 : .62, c.destination); lim.connect(n.master); n.bus = G(1, lim); const sh = F('highshelf', 900, .7, n.bus), mid = F('peaking', 620, .6, sh); sh.gain.value = 11; mid.gain.value = 7; n.cabin = F('lowpass', 16000, .5, mid);
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 6; lim.attack.value = .004; lim.release.value = .18; n.master = G(A.muted ? 0 : .62, c.destination); n.gate = G(1, n.master); lim.connect(n.gate); // the gate shuts everything, echoes included, when the game is paused
+    n.bus = G(1, lim); const sh = F('highshelf', 900, .7, n.bus), mid = F('peaking', 620, .6, sh); sh.gain.value = 11; mid.gain.value = 7; n.cabin = F('lowpass', 16000, .5, mid);
     // Sound thrown back by the house fronts
     const L = sr * 1.1 | 0, ir = c.createBuffer(2, L, sr), r = U.rng(9); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let lp = 0; for (let i = 0; i < L; i++) { const t = i / sr, e = Math.exp(-t * 6.5) * (t < .018 ? 0 : 1); lp += ((r() * 2 - 1) - lp) * U.lerp(.6, .12, Math.min(1, t * 1.6)); d[i] = lp * e * .5; } for (const t of [.021, .034, .047, .071, .096]) d[(t + k * .004) * sr | 0] += .55 - t * 3; }
     const cv = c.createConvolver(); cv.buffer = ir; n.wet = G(.25, lim); cv.connect(n.wet); n.send = G(1, cv);
@@ -62,7 +63,7 @@
     const wh = Math.abs(car.wheels ? (car.wheels[2].w + car.wheels[3].w) / 2 : v / .36); set(n.w1.frequency, 20 + wh * 9 * 4.1 / TAU * 1, .02); set(n.w2.frequency, 20 + rpm / 60 * 17, .02); set(n.whine.gain, on ? (car.gear < 3 ? .020 : .007) * Math.min(1, wh / 20) * (.5 + ld * .5) : 0);
     const id = { worn: 'cobble', macadam: 'gravel' }[car.surf && car.surf.id] || (car.surf ? car.surf.id : 'cobble'), soft = car.surf ? car.surf.soft : 0, lv = on && !car.air ? Math.min(1, Math.pow(v / 24, 1.15)) : 0; for (const k in n.road) { set(n.road[k].g.gain, k === id ? lv * (car.surf && car.surf.id === 'macadam' ? .5 : k === 'sett' ? .75 : 1) * (1 + (car.jolt || 0) * .25) : 0, .07); set(n.road[k].s.playbackRate, U.clamp(v / 10, .2, 3), .05); }
     const sl = on ? car.slip : 0; set(n.scr.gain, sl * (1 - soft) * .55, .04); set(n.s1.frequency, 620 + v * 9 + sl * 120, .08); set(n.dig.gain, sl * soft * .4, .04); set(n.digF.frequency, 600 + v * 22, .1);
-    set(n.wind.gain, on ? Math.min(.35, v * v * .00030) : 0, .1); set(n.windF.frequency, 240 + v * 16, .1); set(n.ppl.gain, on ? A.crowd * .5 : A.crowd * .1, .25);
+    set(n.wind.gain, on ? Math.min(.35, v * v * .00030) : 0, .1); set(n.windF.frequency, 240 + v * 16, .1); set(n.ppl.gain, on ? A.crowd * .5 : 0, .25); set(n.gate.gain, on ? 1 : 0, .05);
     set(n.cabin.frequency, A.inside ? 2600 : 16000, .1); set(n.wet.gain, car.surf && car.surf.id === 'plank' ? .06 : .24, .3);
   }
   const burst = (n, t, { f = 300, q = .8, type = 'lowpass', g = .5, l = .25, r = 1 }) => { const c = n.c, s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = n.white; s.playbackRate.value = r; b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0008, t + l); s.connect(b); b.connect(a); a.connect(n.bus); a.connect(n.send); s.start(t, Math.random()); s.stop(t + l); };
@@ -75,10 +76,11 @@
   A.prepare = () => { const AC = window.AudioContext || window.webkitAudioContext; if (ctx || !AC) return; ctx = new AC(); N = build(ctx); }; // silent until the first key or click
   A.start = () => { A.prepare(); if (ctx) ctx.resume(); };
   A.update = (car, on) => { if (!ctx) return; drive(N, car, on, ctx.currentTime); if (car.shifted) { car.shifted = 0; if (on) shift(N, ctx.currentTime); } };
+  A.hold = () => { if (ctx) N.gate.gain.setTargetAtTime(0, ctx.currentTime, .05); if (window.speechSynthesis) speechSynthesis.cancel(); }; // at once, without waiting for a frame; the next running frame opens it again
   A.beep = (f, l = .15) => { if (!ctx) return; const t = ctx.currentTime; for (const [k, g] of [[1, .25], [2.01, .06], [3.02, .03]]) { const o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.value = f * k; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .005); a.gain.exponentialRampToValueAtTime(.001, t + l); o.connect(a); a.connect(N.master); o.start(t); o.stop(t + l); } };
   A.crash = (v) => { if (ctx) crash(N, ctx.currentTime, v); }; A.bump = (v) => { if (ctx) bump(N, ctx.currentTime, v); };
   A.mute = () => { A.muted = !A.muted; if (N) N.master.gain.value = A.muted ? 0 : .62; return A.muted; };
   A.say = (t) => { if (!A.voice || A.muted || !window.speechSynthesis) return; if (speechSynthesis.pending) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; u.rate = 1.35; speechSynthesis.speak(u); };
   // Off-line rendering of a constant driving state, to measure level and spectrum without listening
-  A.render = async (car, sec = 1.5, ev) => { const c = new OfflineAudioContext(1, 44100 * sec, 44100), n = build(c); drive(n, car, true, 0); if (ev) ({ crash, bump, shift })[ev](n, .8, 1); return (await c.startRendering()).getChannelData(0); };
+  A.render = async (car, sec = 1.5, ev) => { const c = new OfflineAudioContext(1, 44100 * sec, 44100), n = build(c); drive(n, car, true, 0); if (ev === 'pause') drive(n, car, false, .8); else if (ev) ({ crash, bump, shift })[ev](n, .8, 1); return (await c.startRendering()).getChannelData(0); };
 })();

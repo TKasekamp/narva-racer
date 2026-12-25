@@ -233,7 +233,7 @@
         const y = sampleG(x, z), f = frame(x + nx * .2, z + nz * .2, p.h), town = s.sides.includes(k > 0 ? 'R' : 'L') && !s.from;
         if (east) { NR.suburb.edge({ box, bl }, x / S + M.OX, k, f, y, i); continue; }
         if (town) gap[k].push({ i, k, f, y, x, z });
-        else box(bl.stone, f, -1.3, 1.3, -.22, .22, y - 2, y + .75, [.8, .78, .72], 3);
+        else if (!NR.green.open(x, z)) box(bl.stone, f, -1.3, 1.3, -.22, .22, y - 2, y + .75, [.8, .78, .72], 3);
       }
       for (const k of [-1, 1]) for (let l = gap[k], a = 0, b = 1; a < l.length; b++) if (b === l.length || l[b].i > l[b - 1].i + 1) { NR.yards.wall(l.slice(a, b), s.w > 5); a = b; }
     }
@@ -245,8 +245,8 @@
   NR.TREEZ = [[[2622, 2012], [2645, 2000], [2692, 2016], [2655, 2070], [2630, 2076]], [[2355, 1922], [2412, 1926], [2428, 1962], [2400, 1988], [2388, 2048], [2352, 2052]], [[2305, 2100], [2345, 2070], [2385, 2070], [2385, 2136], [2320, 2136]], [[2540, 1905], [2560, 1890], [2590, 1960], [2600, 1998], [2545, 1955]], [[2350, 2262], [2405, 2245], [2430, 2300], [2380, 2318], [2352, 2300]], [[2799, 2355], [2826, 2354], [2828, 2376], [2812, 2372]], [[2776, 2284], [2800, 2274], [2816, 2280], [2802, 2294]], [[2290, 2345], [2420, 2385], [2415, 2460], [2290, 2460]], [[2509, 2204], [2522, 2203], [2543, 2207], [2543, 2212], [2512, 2208], [2513, 2230], [2538, 2227], [2538, 2233], [2516, 2233], [2509, 2228]]].map(z => z.map(NR.toWorld));
   function trees(scene) {
     const spots = [], yardT = []; town.yards(fits, spots, yardT); NR.yards.town(U.rng(1871)); NR.TREEZ.forEach((z, i) => { const xs = z.map(p => p[0]), zs = z.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), n = (x1 - x0) * (z1 - z0) / (i === 0 ? 45 : 110) | 0;
-      for (let k = 0; k < n; k++) { const x = U.lerp(x0, x1, rnd()), q = U.lerp(z0, z1, rnd()); if (!U.inside(x, q, z) || NR.squares.inMarket(x, q, 3) || W.streetSD(x, q) > -2.5 || U.inside(x, q, RIVER)) continue; const o = { x, z: q, h: 0, w: 3, d: 3 }; o.c = corners(o); if (houses.some(h => !h.res && overlap(o, h))) continue; spots.push([x, q]); } });
-    for (const [x, y, s] of NR.SUBURB.bushes) spots.push([...NR.toWorld([x, y]), s]);
+      for (let k = 0; k < n; k++) { const x = U.lerp(x0, x1, rnd()), q = U.lerp(z0, z1, rnd()); if (!U.inside(x, q, z) || NR.squares.inMarket(x, q, 3) || W.streetSD(x, q) > -2.5 || U.inside(x, q, RIVER)) continue; const o = { x, z: q, h: 0, w: 3, d: 3 }; o.c = corners(o); if (houses.some(h => !h.res && overlap(o, h))) continue; const u = rnd(); spots.push([x, q, i ? 1 : .9, u < .5 ? 'linden' : u < .9 ? 'maple' : 'birch']); } });
+    for (const [x, y, s] of NR.SUBURB.bushes) spots.push([...NR.toWorld([x, y]), s * 2.6, 'lilac']); const flowers = [];  for (const s of spots) if (!s[3]) s.splice(2, 2, .85 + rnd() * .3, rnd() < .7 ? 'apple' : 'lilac'); NR.green.town(spots, yardT, flowers, town.people); NR.tufts(scene, flowers, sampleG, 'flower');
     NR.trees(scene, spots, sampleG);
     const tf = yardT; for (const s of STREETS) if (!s.bridge) { const loose = PV.loose(s); for (const p of s.rs) for (const o of [-1, 1]) for (let k = 0; k < (loose ? 14 : 2); k++) { const d = s.w + (loose ? -.35 + rnd() * rnd() * 7 : -.05 + rnd() * .3), u = rnd() * 6, x = p.x - Math.sin(p.h) * d * o + Math.cos(p.h) * u, z = p.z + Math.cos(p.h) * d * o + Math.sin(p.h) * u; if (W.streetSD(x, z) < .5 && !(houses.some(h => (h.x - x) ** 2 + (h.z - z) ** 2 < 150 && Math.abs((x - h.x) * Math.cos(h.h) + (z - h.z) * Math.sin(h.h)) < h.w / 2 && Math.abs((z - h.z) * Math.cos(h.h) - (x - h.x) * Math.sin(h.h)) < h.d / 2))) tf.push([x, z, loose ? .5 + rnd() * .8 : .22 + rnd() * .3]); } } NR.tufts(scene, tf, sampleG); W.tufts = tf.length;
 
@@ -270,6 +270,7 @@
     if (o.under) o.under({ path, blob, g, k, e });
     const lay = (STREETS, rnd) => {
     for (const s of STREETS) if (s.sides && !s.from) path(e, s.pts, s.w * 2 + 30, 'rgb(0,200,0)'); // trodden yards
+    e.globalCompositeOperation = 'source-over'; e.fillStyle = '#000'; e.beginPath(); for (const p of NR.green.lawn) e.lineTo(...NR.toWorld(p)); e.fill(); // grass before Hermann Castle
     e.globalCompositeOperation = 'source-over'; for (const s of STREETS) path(e, s.pts, s.w * 2 + 1.2, '#000');
     const loose = PV.loose; for (const s of STREETS) path(k, s.pts, s.w * 2 + .8, loose(s) ? '#00f' : '#0f0');
     for (const s of STREETS) if (!loose(s) && !s.bridge) { const w = s.w > 5 ? s.w * 2 - 3 : s.w * 2 - 1.4; path(k, s.pts, w, '#f00'); path(g, s.pts, w + .5, 'rgba(60,56,48,.55)'); path(g, s.pts, w, '#808080'); }
@@ -331,6 +332,7 @@
     for (const k of ['plain', 'fac', 'roof', 'stone', 'fort', 'plast', 'art', 'wood']) bl[k] = new B();
     town = NR.town({ bl, rgb, frame, box, drum, wall, foot, claim, ground: sampleG, rnd, houses });
     NR.yards.kit({ bl, B, frame, box, drum, claim, fits, houses, ground: sampleG, face: town.face, town });
+    NR.green.setup({ B, box, frame, drum, claim, overlap, face: town.face, ground: sampleG, houses, river: RIVER, riverDist: (x, z) => U.polyDist(x, z, RIVER) });
     const pic = tex(NR.keyAtlas(), true, false);
     landmarks(); NR.squares.reserve(claim, houses); NR.keyBuildings({ bl, rgb, frame, claim, corners, fits, house, houses, spire, ground: sampleG, dormer: town.dormer }); NR.squares.build({ bl, B, frame, box, drum, claim, houses, ground: sampleG, town, W }); placeHouses(); NR.streetPlates({ bl, frame, houses, W }); { const keep = dice; dice = U.rng(81); NR.suburb.near({ bl, box, drum, frame, claim, fits, houses, town, ground: sampleG }); dice = U.rng(1884); NR.south.near({ bl, box, drum, lathe, spire, wall, rgb, frame, B, claim, corners, overlap, fits, houses, town, ground: sampleG }); dice = keep; } edges(); const LK = { ...LAND, bl, box, frame, B, face: town.face, streetSD: W.streetSD }, sh = NR.riverside({ ...LK, bounds: NR.south.whole }); PV.litter({ B: bl.plain, streets: STREETS, ground: sampleG, sd: W.streetSD, box, frame, tri: (b, p, q, t, c) => town.face(b, [p, q, t], [[0, 0], [1, 0], [0, 1]], c, [0, 1, 0]) }); const n0 = scene.children.length; ground(scene); const n1 = scene.children.length; trees(scene); const n2 = scene.children.length; poles(scene); poles(NR.south.box, SOUTH.filter(s => s.e && s.w > 4.5 && !s.trees), .75);
     const X = NR.tex, face = (t, o = {}) => { const c = t.image; return NR.wx.windows(X.weather(new THREE.MeshStandardNodeMaterial({ map: t, ...X.derive(t, c.width, c.height), vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: .8 }), o), o.panes); };
@@ -343,7 +345,7 @@
  plain: X.weather(new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: .88, envMapIntensity: .7 })), wood: X.std('wood') };
     NR.south.mats({ face: (c, o) => face(tex(c, true, true), o), fac, plain: town.mats.plain, wood: town.mats.wood }); const n3 = scene.children.length; for (const m of [bl.plain.mesh(town.mats.plain),
  bl.fac.mesh(fac), bl.roof.mesh(X.std('roof')), bl.stone.mesh(X.std('stone')), bl.fort.mesh(fort), bl.plast.mesh(X.std('plaster')), bl.wood.mesh(town.mats.wood),
-      bl.art.mesh(town.mats.art = NR.wx.windows(X.weather(new THREE.MeshStandardNodeMaterial({ map: pic, ...X.derive(pic, pic.image.width, pic.image.height), vertexColors: true, alphaTest: .5, roughness: 1, envMapIntensity: .8 }))))]) { if (m.material === town.mats.art) m.castShadow = false; scene.add(NR.chunk(m, 150)); } NR.squares.place(scene, town.mats); NR.yards.place(scene, town.mats);
+      bl.art.mesh(town.mats.art = NR.wx.windows(X.weather(new THREE.MeshStandardNodeMaterial({ map: pic, ...X.derive(pic, pic.image.width, pic.image.height), vertexColors: true, alphaTest: .5, roughness: 1, envMapIntensity: .8 }))))]) { if (m.material === town.mats.art) m.castShadow = false; scene.add(NR.chunk(m, 150)); } NR.squares.place(scene, town.mats); NR.yards.place(scene, town.mats); NR.green.place(scene, town.mats);
     LAND.town = NR.suburb.far(scene, { B, town, box, drum, lathe, frame, wall, claim, overlap, height: NR.landHeight(LAND), streetSD: W.streetSD, river: RIVER, houses: houses.filter(h => h.x > X0 + WX - 90 && !h.south), bounds: W.bounds, want: (x) => x > NR.toWorld([2826, 0])[0], mats: { plain: town.mats.plain, wood: town.mats.wood, fac, roof: X.std('roof') } }); NR.land(scene, LAND);
     W.solids = [...scene.children.slice(n0, n1), ...scene.children.slice(n3)]; W.treeMeshes = scene.children.slice(n1, n2); W.solidClaims = houses.filter(h => !h.res && !h.small && !h.south); W.southClaims = houses.filter(h => h.south && !h.res && !h.small); // for light.js
     NR.south.build(scene, { B, town, box, drum, lathe, frame, wall, claim, overlap, spire, rgb, streetSD: W.streetSD, river: RIVER, houses, height: LAND.height, ground: sampleG, paint: (o) => ground(NR.south.box, o) });

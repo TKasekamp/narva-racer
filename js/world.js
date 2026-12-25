@@ -43,7 +43,7 @@
   W.ground = sampleG;
   W.height = (x, z) => { // what a wheel stands on
     const t = (x - bA[0]) * bD[0] + (z - bA[1]) * bD[1], l = Math.abs(-(x - bA[0]) * bD[1] + (z - bA[1]) * bD[0]);
-    if (t > 0 && t < bL && l < BR.w + 1.5) return U.lerp(bY0, bY1, t / bL) + (l > BR.w + .1 ? .16 : 0); if (z > Z1) return NR.south.height(x, z);
+    if (t > 0 && t < bL && l < BR.w + 1.5) return U.lerp(bY0, bY1, t / bL) + (l > BR.w + .1 ? .16 * Math.min(1, t / 3, (bL - t) / 3) : 0); if (z > Z1) return NR.south.height(x, z);
     return sampleG(x, z);
   };
   function buildHeights() {
@@ -243,7 +243,7 @@
       for (const k of [-1, 1]) for (let l = gap[k], a = 0, b = 1; a < l.length; b++) if (b === l.length || l[b].i > l[b - 1].i + 1) { NR.yards.wall(l.slice(a, b), s.w > 5); a = b; }
     }
     // Round caps at open street ends get the same low wall
-    for (const s of STREETS) for (const e of [0, 1]) { const c = s.pts[e ? s.pts.length - 1 : 0]; for (let a = 0; a < 6.28; a += 2.2 / s.w) { const x = c[0] + Math.cos(a) * (s.w + .2), z = c[1] + Math.sin(a) * (s.w + .2); if (W.streetSD(x, z) > .02 || s.bridge) continue; const o = { x, z, h: 0, w: .6, d: .6 }; o.c = corners(o); if (houses.some(q => overlap(o, q))) continue; const y = sampleG(x, z); if (s.n === 'Ingeri tänav') NR.suburb.edge({ box, bl }, 2850, 1, frame(x, z, a + Math.PI / 2), y, Math.round(a * 9)); else box(bl.stone, frame(x, z, a + Math.PI / 2), -1.2, 1.2, -.2, .2, y - 1.5, y + 1, [.8, .78, .72], 3); } }
+    for (const s of STREETS) for (const e of [0, 1]) { const c = s.pts[e ? s.pts.length - 1 : 0]; for (let a = 0; a < 6.28; a += 2.2 / s.w) { const x = c[0] + Math.cos(a) * (s.w + .2), z = c[1] + Math.sin(a) * (s.w + .2); if (W.streetSD(x, z) > .02 || s.bridge) continue; const o = { x, z, h: 0, w: .6, d: .6 }; o.c = corners(o); if (houses.some(q => overlap(o, q))) continue; const y = sampleG(x, z); if (s.n === 'Ingeri tänav') NR.suburb.edge({ box, bl }, 2850, 1, frame(x, z, a + Math.PI / 2), y, Math.round(a * 9)); else { const f = frame(x, z, a + Math.PI / 2), end = (k) => { let u = 1.2; for (; u > .3; u -= .1) { const p = f(k * u, 0, 0); if (W.streetSD(p[0], p[2]) < .15) break; } return k * u; }; box(bl.stone, f, end(-1), end(1), -.2, .2, y - 1.5, y + 1, [.8, .78, .72], 3); } } }
     const span = W.bridge = NR.bridge({ bl, box, drum, frame, face: town.face, a: bA, b: bB, w: BR.w, y0: bY0, y1: bY1, sd: W.streetSD, ground: sampleG, houses, claim, water: 0 }); town.lanterns.push(...span.lamps);
   }
   // Tree zones: bastions and the Dark Garden

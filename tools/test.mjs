@@ -5,6 +5,7 @@
 //   --weather rain        --gfx low          conditions
 //   --car dkw                                which car
 //   --budget 140                             draw calls and triangles every so many metres
+//   --checks                                 quick checks: the drawn road is the driven road, nothing stands in the way, old saved times load, the tour's map answers the mouse
 //   --shots 2:1450,3:900  --out folder       pictures at stage:metres; add x,y>x,y,height views with --views "2618,2290>2640,2335,3;..."
 //   --steps file.json                       menus and pages: a list of ["code to run", milliseconds to wait, "picture name"]
 //   --texts                                  words: both languages complete, no English on the Estonian screens or the reverse, everything fits, on a wide screen and two of phone size; with --out also a picture of each
@@ -37,6 +38,13 @@ try {
   const n = await run(`NR.STAGES.length`), list = A.stages === 'none' ? [] : A.stages ? String(A.stages).split(',').map(Number) : [...Array(n).keys()]; await run(`NR.debug.setGfx('${A.gfx || 'high'}')`);
   for (const i of list) { const t1 = Date.now(), r = await run(`keep(()=>keyrun(${i},${A.care || 1}))`); say(r.join(" "), `(${((Date.now() - t1) / 1000).toFixed(0)} s)`); if (r[1] !== 'done') fail('stage', i, 'not finished'); }
   if (A.budget) for (const i of list.length ? list : [...Array(n).keys()]) { const r = await run(`keep(async()=>{NR.debug.load(${i});let c=[0,0],t=[0,0];for(let s=10;s<NR.debug.st.finish;s+=${+A.budget || 140}){await V.go(${i},s);const k=V.count();if(k[0]>c[0])c=[k[0],s];if(k[1]>t[0])t=[k[1],s]}return[c,t]})`); say(`stage ${i} worst: ${r[0][0]} draw calls at ${r[0][1]} m, ${(r[1][0] / 1e6).toFixed(2)} M triangles at ${r[1][1]} m`); if (r[0][0] > 900 || r[1][0] > 2.6e6) fail('over budget'); }
+  if (A.checks) {
+    await send('Runtime.evaluate', { expression: fs.readFileSync(path.join(root, 'tools/checks.js'), 'utf8') }); for (const i of list.length ? list : [...Array(n).keys()]) { const t1 = Date.now(), r = await run(`keep(()=>CHECKS.road(${i}))`); say('stage', i, r.points, 'points on the road,', r.bad.length ? 'faults:' : 'drawn as driven, nothing in the way', `(${((Date.now() - t1) / 1000).toFixed(0)} s)`); for (const b of r.bad) fail('road', i, b); }
+    { const b = await run(`keep(()=>CHECKS.saves())`); for (const x of b) fail('saves', x); if (!b.length) say('old saved times load'); }
+    { await run(`(NR.tour.start(),1)`); let n = 0; for (let i = 0; i < 60 && !await run(`!!document.querySelector('#tmap')?.clientWidth`); i++) await sleep(200); const names = await run(`NR.tour.text.AREAS.map(a=>[a[1][0],a[1].at(-1)])`), mouse = (type, x, y) => send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: type === 'mouseMoved' ? 0 : 1 });
+      for (const [a, b] of names) for (const to of [b, a]) { await run(`(NR.tour.to(${JSON.stringify(to === a ? b : a)}),1)`); await sleep(400); const [x, y] = await run(`NR.tour.spot(${JSON.stringify(to)})`); for (const t of ['mouseMoved', 'mousePressed', 'mouseReleased']) await mouse(t, x, y); await sleep(60); const at = await run(`NR.tour.now`); n++; if (at !== to) fail('tour map: a click on', to, 'led to', at, 'at', x | 0, y | 0, await run(`document.elementFromPoint(${x},${y})?.id`)); }
+      await run(`(NR.tour.stop(),1)`); say(n, 'clicks on the map of the tour'); }
+  }
   if (A.texts) {
     const t1 = Date.now(), told = new Set(); let n = 0; const tell = (at, l) => { for (const b of l) if (!told.has(b)) { told.add(b); fail('texts', at, b); } }; tell('tables:', await run(`TEXTS.tables()`)); { const b = await run(`TEXTS.boards()`); tell('town:', b.bad); say(b.n, 'texts on signs and banners'); }
     const was = await run(`NR.lang`), sights = await run(`Object.keys(NR.tour.views)`); for (const [w, h] of [[1500, 900], [390, 844], [844, 390]]) { await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await run(`(NR.debug.setGfx('low'),1)`);

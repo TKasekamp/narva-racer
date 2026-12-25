@@ -40,7 +40,7 @@
   const BELL = { 'Raekoda': [392, .5], 'Jaani kirik': [262, 1], 'Peakirik': [220, 1], 'Aleksandri kirik': [247, 1], 'Issanda Ülestõusmise peakirik': [196, 1], 'Kellatorn': [330, .7] };
   const T = () => TX[NR.lang] || TX.en, two = (a) => Array.isArray(a) ? a[NR.lang === 'et' ? 1 : 0] : a, story = (n) => NR.STORIES[n][NR.lang === 'et' ? 'et' : 'en'], areaOf = (n) => AREAS.findIndex(a => a[1].includes(n)), dwell = (n) => 6 + story(n).length / 15, hop = (a, b) => Math.hypot(V[a][0] - V[b][0], V[a][1] - V[b][1]);
   const minutes = () => Math.round(MAIN.reduce((s, n, i) => s + dwell(n) + (i ? 4 + .42 * Math.sqrt(hop(n, MAIN[i - 1])) : 6), 0) / 60);
-  const R = NR.tour = { on: false, main: MAIN, views: V, still: { quiet: true, speed: 0, rpm: 600, load: 0, slip: 0, gear: 1, air: false, surf: null } }; // still: a silent car for audio.js
+  const R = NR.tour = { on: false, get now() { return cur; }, main: MAIN, views: V, still: { quiet: true, speed: 0, rpm: 600, load: 0, slip: 0, gear: 1, air: false, surf: null } }; // still: a silent car for audio.js
   let K, box, q = {}, cur = null, main = 0, paused = false, wait = 0, fly = null, pose, look = [0, 0], area = 0, full = 1, thin = 0, tops = null, bells = [], maps = {}, drawn = '';
 
   // ---------- heights of everything seen from straight above, so that no flight goes through a roof, a tree or a spire ----------
@@ -164,7 +164,7 @@
   // ---------- after a stage or in the pause: the stories of the sights passed ----------
   let seen = [];
   R.words = () => { const s = seen; R.saw(null); for (const n of s) R.saw(n); if (R.on) { const shut = q.side.classList.contains('shut'); build(); q.side.classList.toggle('shut', shut); hold(paused); fill(); } }; // the language was changed
-  R.text = { TX, YEAR, AREAS }; // for the test
+  R.text = { TX, YEAR, AREAS }; R.spot = (n) => { const m = maps[area], b = q.map.getBoundingClientRect(), [x, y] = m.T(V[n][0], V[n][1]); return [b.left + x, b.top + y]; }; // for the test: where a sight is on the page
   R.saw = (n) => { // null: a new run
     if (n && (seen.includes(n) || !NR.STORIES[n])) return; seen = n ? [...seen, n] : []; for (const s of document.querySelectorAll('#pause .sheet,#done .sheet')) { let p = s.querySelector('.passed'); if (!p) { p = el('div', 'passed'); p.addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'Space') e.stopPropagation(); }); s.append(p); } if (!n) { p.textContent = ''; continue; }
       if (!p.firstChild) p.append(el('h3', '', T().passed), el('div')); const b = el('button'), m = names(n), txt = el('p', '', story(n)); b.type = 'button'; txt.hidden = true; b.setAttribute('aria-expanded', 'false'); b.append(m[0], el('i', '', ' · ' + two(YEAR[n]))); b.onclick = () => { txt.hidden = !txt.hidden; b.setAttribute('aria-expanded', !txt.hidden); }; p.lastChild.append(b, txt); }

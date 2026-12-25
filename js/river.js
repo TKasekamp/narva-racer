@@ -67,7 +67,7 @@
     const Q = [], I = [], id = new Map(), at = (x, z) => { const k = x + ',' + z; let i = id.get(k); if (i === undefined) { id.set(k, i = Q.length / 3); Q.push(x, 0, z); } return i; }, B = K.river, xs = B.map(p => p[0]), zs = B.map(p => p[1]), C = 40, near = (x, z) => U.inside(x, z, B) || U.polyDist(x, z, B) < C;
     for (let z = Math.floor(Math.min(...zs) / C) * C; z < Math.max(...zs); z += C) for (let x = Math.floor(Math.min(...xs) / C) * C; x < Math.max(...xs); x += C) if (near(x + C / 2, z + C / 2)) { const a = at(x, z), b = at(x + C, z), c = at(x, z + C), d = at(x + C, z + C); I.push(a, c, b, b, c, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Q.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(I); const w = new THREE.Mesh(g, m); w.userData.moves = w.userData.noBake = true; w.frustumCulled = false; K.scene.add(w);
-    NR.waterKit = { t, L, F }; return (time) => { t.value = time % 7200; L.value.set(...NR.air.now.lightColor).multiplyScalar(NR.air.now.light); };
+    NR.waterKit = { t, L, F, dist: map.dist }; return (time) => { t.value = time % 7200; L.value.set(...NR.air.now.lightColor).multiplyScalar(NR.air.now.light); };
   }
 
   // ---------- the banks: stones and reeds at the waterline, landing stages, rowing boats ----------

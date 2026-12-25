@@ -33,7 +33,7 @@ try {
   for (const i of list) { const t1 = Date.now(), r = await run(`keep(()=>keyrun(${i},${A.care || 1}))`); say(r.join(" "), `(${((Date.now() - t1) / 1000).toFixed(0)} s)`); if (r[1] !== 'done') fail('stage', i, 'not finished'); }
   if (A.budget) for (const i of list.length ? list : [...Array(n).keys()]) { const r = await run(`keep(async()=>{NR.debug.load(${i});let c=[0,0],t=[0,0];for(let s=10;s<NR.debug.st.finish;s+=${+A.budget || 140}){await V.go(${i},s);const k=V.count();if(k[0]>c[0])c=[k[0],s];if(k[1]>t[0])t=[k[1],s]}return[c,t]})`); say(`stage ${i} worst: ${r[0][0]} draw calls at ${r[0][1]} m, ${(r[1][0] / 1e6).toFixed(2)} M triangles at ${r[1][1]} m`); if (r[0][0] > 900 || r[1][0] > 2.6e6) fail('over budget'); }
   for (const s of A.shots ? String(A.shots).split(',') : []) { const [i, m] = s.split(':'); await run(`keep(()=>V.go(${i},${m}))`); await run(`(document.querySelector('#msg').textContent='',1)`); await shot(`s${i}-${m}`); }
-  let v = 0; for (const s of A.views ? String(A.views).split(';') : []) { const [a, b] = s.split('>'), q = b.split(','); await run(`(V.at([${a}],[${q[0]},${q[1]}],${q[2] || 3}),1)`); await shot('view' + v++); }
+  let v = 0; if (A.views) await run(`(V.clean(),1)`); for (const s of A.views ? String(A.views).split(';') : []) { const [a, b] = s.split('>'), q = b.split(','); await run(`(V.at([${a}],[${q[0]},${q[1]}],${q[2] || 3}),1)`); await shot('view' + v++); }
   if (A.eval) say(JSON.stringify(await run(A.eval))); for (const e of await run(`V.errs`)) errs.add(String(e).slice(0, 400));
 } catch (e) { fail(e.message); }
 for (const e of [...errs].slice(0, 6)) fail('page:', e); say(bad ? bad + ' problem(s)' : 'all good'); await stop(bad ? 1 : 0);

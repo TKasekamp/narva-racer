@@ -1,12 +1,13 @@
 // Light in the streets. The sun stands still, so sky light and light bounced off walls and ground are worked out
 // once at start-up, on the graphics card, for a grid of points through the whole town. Materials then read the grid.
+// NR.bakeLight may be called again for another sun or sky.
 // Sun shadows: a sharp map near the car whose edges soften with distance, and one map of "how high does the shade
 // reach here" for everything further away.
 (function () {
   const DX = 3, DY = 2.3, HR = .5; // grid spacing across and up, height map cell; metres
   const { vec2, vec3, vec4, float, uniform, uv, texture, texture3D, positionWorld, normalWorld, normalWorldGeometry, faceDirection, mix, smoothstep, min, max, clamp, If, Fn, Loop, select } = TSL;
   const dummy = () => { const e = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); e.needsUpdate = true; return e; }, V = (...a) => new THREE.Vector3(...a);
-  const O = uniform(V()), I = uniform(V(1, 1, 1)), H4 = uniform(new THREE.Vector4()), SUNU = uniform(V(0, 1, 0)); let on = false;
+  const O = uniform(V()), I = uniform(V(1, 1, 1)), H4 = uniform(new THREE.Vector4()), SUNU = uniform(V(0, 1, 0)); let on = false; const mem = {};
 
   // Grid: A = mean radiance + "is this point in open air"; B, C = its direction, per colour (blue of z is rebuilt from red and green)
   const grid = (t) => {
@@ -66,7 +67,7 @@
     const Hs = heights(W.solids), Ht = heights([...W.solids, ...W.treeMeshes]);
     NR.mark(" heights");
     // 2. How high the shade reaches above every spot
-    const flat = Math.hypot(SUN.x, SUN.z), S = rt(hw, hh), k = uniform(V(SUN.x / flat, SUN.z / flat, SUN.y / flat));
+    const flat = Math.hypot(SUN.x, SUN.z), S = mem.S = mem.S || rt(hw, hh), k = uniform(V(SUN.x / flat, SUN.z / flat, SUN.y / flat));
     NR.fill(vec4(NR.glsl('float reach(vec2 v){float m=-60.,t=1.;for(int i=0;i<190;i++){vec2 c=v+k.xy*t*box.zw;if(min(min(c.x,c.y),min(1.-c.x,1.-c.y))<0.){break;}m=max(m,textureLod(H,c,0.).r-t*k.z);if(t<25.){t+=.45;}else{t+=.8;}}return m;}', { H: texture(Ht.texture), box: H4, k }).reach(uv()), 0, 0, 1), S);
     NR.mark(" shade");
     // 3. Wall and ground colours, for tinting the bounced light
@@ -77,13 +78,13 @@
     NR.mark(" colours");
     // 4. From every grid point look in 60 directions: sky, or a wall or ground lit by the sun and by the previous round
     const vol = () => { const t = new THREE.RenderTarget3D(nx, nz, ny, { type: HF, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, count: 3 }); return t; };
-    const old = [0, 1, 2].map(() => texture3D(dummy())), g2 = grid(old), y = uniform(0), sunU = uniform(sunE), SK = NR.skyFn(uniform(SUN));
+    const old = [0, 1, 2].map(() => texture3D(dummy())), g2 = grid(old), y = uniform(0), sunU = uniform(sunE);
     const look = (second) => { const F = NR.glsl(`vec2 uvOf(vec3 p){return (p.xz-box.xy)*box.zw;}float ht(vec3 p){return textureLod(H,uvOf(p),0.).r;}
         vec4 trace(vec3 p,vec3 d){float t0=0.,t=.7,hit=0.;for(int k=0;k<20;k++){vec3 q=p+d*t;vec2 c=uvOf(q);if(min(min(c.x,c.y),min(1.-c.x,1.-c.y))<0.||q.y>75.){break;}if(q.y<ht(q)){hit=1.;break;}t0=t;t*=1.31;}
           if(hit>.5){for(int k=0;k<5;k++){float m=.5*(t0+t);vec3 q=p+d*m;if(q.y<ht(q)){t=m;}else{t0=m;}}}return vec4(t0,t,hit,0.);}
         vec3 nrm(vec3 b){vec2 g=vec2(ht(b-vec3(.8,0.,0.))-ht(b+vec3(.8,0.,0.)),ht(b-vec3(0.,0.,.8))-ht(b+vec3(0.,0.,.8)))/1.6;return normalize(vec3(g.x,1.,g.y));}
         float sunlit(vec3 q,vec3 n){return smoothstep(-.3,.5,q.y-textureLod(S,uvOf(q+vec3(n.x,0.,n.z)*.7),0.).r);}`, { H: texture(Hs.texture), S: texture(S.texture), box: H4 }), K = texture(col);
-      const skyOf = (d) => { const c = min(SK.sky(vec3(d.x, max(d.y, .02), d.z).normalize(), float(0)), vec3(3)); return mix(vec3(c.dot(vec3(.33))), c, .6).mul(1.2); };
+      const skyOf = (d) => { const c = min(NR.skyAt(vec3(d.x, max(d.y, .02), d.z).normalize()).rgb, vec3(3)); return mix(vec3(c.dot(vec3(.33))), c, .6).mul(1.2); };
       const all = Fn(() => { const p = vec3(O.x.add(uv().x.mul(nx * DX)), y, O.z.add(uv().y.mul(nz * DX))).toVar(), A = vec3(0).toVar(), X = vec3(0).toVar(), Y = vec3(0).toVar(), Z = vec3(0).toVar(), open = float(0).toVar();
         If(p.y.greaterThanEqual(F.ht(p).add(.12)), () => { open.assign(1);
           [[-.70, .30], [-.20, .20], [.15, .15], [.45, .15], [.80, .20]].forEach(([e, w], j) => Loop(12, ({ i }) => { const r = Math.sqrt(1 - e * e), a = float(i).add(.5 * (j % 2) + .25).mul(.5235988), d = vec3(a.cos().mul(r), e, a.sin().mul(r)).toVar(), L = vec3(.20, .19, .16).toVar(), h = F.trace(p, d).toVar();
@@ -91,7 +92,7 @@
               E.addAssign(second ? g2.rad(g2.get(q, n), n) : vec3(.34, .37, .42).mul(n.y.mul(.45).add(.55))); L.assign(K.sample(F.uvOf(b)).level(0).rgb.mul(E)); }).Else(() => { if (e > 0) L.assign(skyOf(d)); });
             const c = L.mul(w / 12).toVar(); A.addAssign(c); X.addAssign(c.mul(d.x)); Y.addAssign(c.mul(d.y)); Z.addAssign(c.mul(d.z)); })); });
         return TSL.mat4(vec4(A, open), vec4(X, Z.r), vec4(Y, Z.g), vec4(0)); })().toVar(); return TSL.outputStruct(all.element(0), all.element(1), all.element(2)); };
-    let prev = null; for (let round = 0; round < 2; round++) { const now = vol(), mt = NR.filler(look(round)); if (prev) old.forEach((t, i) => { t.value = prev.textures[i]; });
+    let prev = null; for (let round = 0; round < 2; round++) { const now = round ? mem.G = mem.G || vol() : vol(), mt = NR.filler(look(round)); if (prev) old.forEach((t, i) => { t.value = prev.textures[i]; });
       for (let j = 0; j < ny; j++) { y.value = lo + (j + .5) * DY; NR.fill(mt, now, j); } mt.dispose(); if (prev) prev.dispose(); prev = now; }
     live.forEach((t, i) => { t.value = prev.textures[i]; }); shade.value = S.texture; on = true; NR.grid = prev; NR.shade = S; Hs.dispose(); Ht.dispose(); col.dispose(); R.shadowMap.enabled = sh;
   };

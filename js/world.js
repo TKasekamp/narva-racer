@@ -315,11 +315,11 @@
         return mat3(c,vec3(clamp(mix(mix(nr.b,nr.b*.62,damp),.035,wet),.03,1.),mix(nr.a,1.,wet),0.),vec3(nx.x,0.,nx.y));}`, { tMap: texture(map), tMask: texture(mask), tM2: texture(mask2), tA: layer(tA), tN: layer(tN) }).gnd(TSL.uv(), TSL.positionWorld.xz).toVar();
     mat.colorNode = vec4(G3.element(0), 1); mat.roughnessNode = G3.element(1).x; mat.aoNode = G3.element(1).y; mat.normalNode = TSL.cameraViewMatrix.mul(vec4(TSL.normalWorldGeometry.add(G3.element(2).mul(1.15)), 0)).xyz.normalize();
     const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; scene.add(NR.chunk(m, 190));
-    const far = new THREE.Mesh(new THREE.RingGeometry(300, 5000, 48, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4a4c2c, roughness: 1 })); far.position.set(X0 + WX / 2, -3.2, Z0 + WZ / 2); scene.add(far);
+    NR.land(scene, { ground: sampleG, bounds: W.bounds, river: RIVER });
     const wm = new THREE.MeshStandardMaterial({ color: 0x10201f, roughness: .09, metalness: 0, envMapIntensity: 1.1 }), nc = canvas(256, 256), ng = nc.getContext('2d'), im = ng.createImageData(256, 256);
     const wv = []; for (let i = 0; i < 26; i++) wv.push([Math.round((rnd() - .5) * 26), Math.round((rnd() - .3) * 22), rnd() * 6.28]);
     for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { let nx = 0, ny = 0; for (const [a, b, p] of wv) { const c = Math.cos((a * x + b * y) / 256 * 6.2832 + p) / Math.max(3, Math.hypot(a, b)); nx += a * c; ny += b * c; } const o = (y * 256 + x) * 4; im.data[o] = 128 + 9 * nx; im.data[o + 1] = 128 + 9 * ny; im.data[o + 2] = 240; im.data[o + 3] = 255; } ng.putImageData(im, 0, 0);
-    wm.normalMap = tex(nc, false); wm.normalMap.repeat.set(38, 38); wm.normalScale.set(.5, .5); W.water = wm.normalMap; const wt = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), wm); wt.position.set(X0 + WX / 2, 0, Z0 + WZ / 2); wt.userData.moves = true; scene.add(wt);
+    wm.normalMap = tex(nc, false); wm.normalMap.repeat.set(136, 176); wm.normalScale.set(.5, .5); W.water = wm.normalMap; const wt = new THREE.Mesh(new THREE.PlaneGeometry(5000, 6500).rotateX(-Math.PI / 2), wm); wt.position.set(X0 + WX / 2, 0, Z0 + WZ / 2); wt.userData.moves = true; scene.add(wt);
   }
 
   W.build = (scene) => {

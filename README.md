@@ -30,6 +30,7 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 | Ivangorod (Jaanilinn) | Outline from the plan. Round towers with low metal roofs, gun slits, inner wall, two churches and the wall down to the river follow photos taken before the war. Tower sizes and which tower stands where are **approximate** |
 | Eleven buildings and the churchyard front on Suur and Rüütli | Modelled from period photos, see the next section |
 | All other houses, including the rest of Suur and Rüütli | **Invented**, see "The invented houses". Individual houses are not accurate |
+| Land outside the town | The river's course is traced from the plan. Fields, forests and heights are **invented** |
 | Heights | **Estimated**. The plan has no spot heights |
 | Street widths | Approximate and adjusted for driving |
 | Road surfaces | **Guessed**, street by street: granite setts on the main streets, fieldstones on the others, worn stones in the narrow lanes, gravel by the river. Patches, puddles and wear are random |
@@ -68,7 +69,8 @@ The shops, their signs, the market, horse carts, parked cars, back yards and peo
 ## How it looks, drives and sounds
 
 - **Materials** are computed at start-up, with no photographs: stone, plaster, tiles, straw and grass each have colour, relief, gloss and shading. Loading took about 7 seconds on the development computer, and about 20 the first time a browser opens the game.
-- **Light** comes from the sun and from the sky itself, which also shows up in paint, chrome, windows and puddles. Sky light and light bounced off walls and ground are worked out at start-up for a grid of points 3 m apart, so lanes and courtyards are darker than open ground, and a sunlit wall warms the shade opposite. This works because the sun stands still. Shadow edges soften with distance from what casts them, and shadows reach across the whole town. People, bales, parked cars and the rally car are lit by this light but do not change it.
+- **Light** comes from the sun and from the sky itself, which also shows up in paint, chrome, windows and puddles. Sky light and light bounced off walls and ground are worked out at start-up for a grid of points 3 m apart, so lanes and courtyards are darker than open ground, and a sunlit wall warms the shade opposite. This works because the sun stands still during a stage. Shadow edges soften with distance from what casts them, and shadows reach across the whole town. People, bales, parked cars and the rally car are lit by this light but do not change it.
+- **Sky**: air, sun and two layers of cloud are computed into one panorama picture, redrawn strip by strip as the clouds drift. The dome, reflections, haze and baked light all follow from it, so they agree with each other. All settings for sun, cloud and haze stand together at the top of `js/sky.js`; `NR.debug.setAir({ ... })` in the console tries others, for example `{ sun: [-.9, .1, .3], light: 2.2, lightColor: [1, .45, .18] }`.
 - **Physics**: a sprung body on four wheels, each with its own load, spin and tyre slip. A V8 torque curve drives the rear wheels through a three-speed box. Each surface has its own grip and roughness. On level setts the model gives 0 to 100 km/h in 12.3 s and stops from 100 km/h in about 49 m.
 - **Collisions**: the Jolt physics engine handles straw bales, crates, barrels and milk churns, which the car can knock about, and takes over the car itself if it tips too far. A car left lying is put back on the road after a moment, +5 s. If Jolt cannot start, the game runs without it and loose things stay put.
 - **Speed**: buildings are drawn in blocks so that those out of view are skipped, distant trees and people use simple shapes, and things that never move are not updated every frame.
@@ -84,7 +86,9 @@ The shops, their signs, the market, horse carts, parked cars, back yards and peo
 - `js/castles.js`: Hermann Castle and Ivangorod
 - `js/textures.js`: surface materials
 - `js/nature.js`: trees, grass, spectators, straw bales, horses, chimney smoke, birds
-- `js/post.js`: sky, reflections and camera effects
+- `js/sky.js`: sun, sky, clouds and haze, with all weather settings in one place
+- `js/land.js`: the country round the town, out to the horizon
+- `js/post.js`: camera effects
 - `js/gpu.js`: starts the renderer, turns the shader code into three.js node materials
 - `js/lod.js`: joining, cutting up and simplifying meshes for speed
 - `js/light.js`: baked sky and bounce light, sun shadows

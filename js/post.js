@@ -1,23 +1,6 @@
-// Sky, image-based lighting and the camera effects: ambient occlusion, bloom, motion blur, film tone curve.
+// Camera effects: ambient occlusion, bloom, motion blur, film tone curve.
 (function () {
-  const { vec2, vec3, vec4, float, uniform, uv, texture, positionWorld, positionLocal, cameraPosition, Fn } = TSL;
-  NR.skyFn = (s) => NR.glsl(`float h(vec2 a){vec2 p=fract(a*vec2(.1031,.1030)+.37);p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.y*17.17);}
-    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
-    float F(vec2 a){float w=.5,r=0.;vec2 p=a;for(int i=0;i<7;i++){r+=w*n(p);p=vec2(1.6*p.x-1.2*p.y,1.2*p.x+1.6*p.y)+3.7;w*=.5;}return r;}
-    vec3 sky(vec3 v,float disc){float y=max(v.y,0.),m=max(dot(v,s),0.);vec3 c=mix(vec3(.78,.80,.82),vec3(.13,.27,.56),pow(y,.42));c=mix(c,vec3(1.35,1.02,.68),pow(m,5.)*(1.-y)*.55);
-      vec2 p=v.xz/(y+.09)*.85;float w=F(p*.7+4.),k=F(p+w*1.3),lit=F(p+w*1.3+s.xz*.16);float cov=smoothstep(.47,.74,k)*smoothstep(.0,.16,y);
-      vec3 cl=mix(vec3(.50,.53,.60),vec3(1.65,1.52,1.36),clamp(.62+(k-lit)*3.4-(k-.55)*.9,0.,1.));cl+=vec3(1.3,1.,.7)*pow(m,10.)*(1.-cov*.7)*.7;c=mix(c,cl,cov*.93);
-      c+=vec3(1.,.82,.58)*(pow(m,90.)*.9+pow(m,900.)*3.)*(1.-cov*.75);c+=disc*vec3(1.,.9,.72)*smoothstep(.99985,.99995,m)*60.*(1.-cov*.9);return c;}
-    vec3 street(vec3 v){float a=atan(v.z,v.x),i=floor(a*5.5),top=.10+.16*h(vec2(i,3.)),k=h(vec2(i,8.));vec3 c=min(sky(v,0.),vec3(3.));c=mix(vec3(dot(c,vec3(.33))),c,.55);float sun=.45+.75*max(0.,-dot(normalize(vec2(v.x,v.z)),normalize(s.xz)));
-      vec3 w=mix(vec3(.40,.34,.25),vec3(.50,.46,.40),k)*sun;vec2 g=fract(vec2(a*22.,v.y*17.));w*=1.-.6*step(.3,g.x)*step(g.x,.62)*step(.25,g.y)*step(g.y,.75);if(v.y>top*.72){w=vec3(.24,.115,.07)*sun;}c=mix(c,w,1.-smoothstep(top-.012,top+.012,v.y));vec3 gr=vec3(.17,.155,.135)*(.7+.6*n(v.xz/max(.02,-v.y)*3.));c=mix(c,gr,1.-smoothstep(-.03,.0,v.y));return c*1.2;}`, { s });
-  NR.sky = (SUN) => {
-    const F = NR.skyFn(uniform(SUN)), mat = (node) => { const m = new THREE.NodeMaterial(); m.side = THREE.BackSide; m.depthWrite = false; m.fog = false; m.fragmentNode = vec4(node, 1); return m; };
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(2500, 32, 20), mat(F.sky(positionWorld.sub(cameraPosition).normalize(), float(1)))); mesh.renderOrder = -1; mesh.frustumCulled = false; mesh.userData.noBake = mesh.userData.moves = true;
-    // What paint, chrome and window glass reflect: sky above a skyline of house fronts and wet stone
-    const env = new THREE.Scene(); env.add(new THREE.Mesh(new THREE.SphereGeometry(50, 48, 32), mat(F.street(positionLocal.normalize()))));
-    return { mesh, env: (r) => { const p = new THREE.PMREMGenerator(r), t = p.fromScene(env, 0, .1, 100).texture; return t; } };
-  };
-
+  const { vec2, vec3, vec4, float, uniform, uv, texture } = TSL;
   NR.Post = function (R) {
     const V2 = () => uniform(new THREE.Vector2()), M4 = () => uniform(new THREE.Matrix4()), blank = new THREE.DataTexture(new Uint8Array(4), 1, 1), tx = () => texture(blank); blank.needsUpdate = true;
     const nf = V2(), px = V2(), px2 = V2(), pk = V2(), dt = tx(), LIN = 'float lin(vec2 p){float z=textureLod(dt,p,0.).r;return nf.x*nf.y/(nf.y-z*(nf.y-nf.x));}'; // metres from the depth buffer

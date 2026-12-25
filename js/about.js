@@ -3,9 +3,8 @@
 (function () {
   window.NR = window.NR || {};
 
-  // LICENCE OF THE GAME ITSELF (code and traced map data): NOT DECIDED YET, the owner's choice.
-  // While this is null the page says nothing about it. When it is decided, put the text here, for example: { text: ['…', '…'], url: 'https://…' }
-  const GAME_LICENCE = null;
+  // Licence of the game itself, chosen by its owner; the full texts are in LICENSE and LICENSE-MAP.md.
+  const GAME_LICENCE = [['Programmikood on {a|MIT litsentsiga}: seda võib vabalt kasutada, kui autoriõiguse märge alles jääb. 1929. aasta plaanilt joonistatud kaardiandmed on litsentsiga {b|CC BY-SA 3.0}.', 'The code is under the {a|MIT licence}: free to use as long as the copyright notice stays. The map data traced from the 1929 plan is under {b|CC BY-SA 3.0}.'], { a: 'LICENSE', b: 'https://creativecommons.org/licenses/by-sa/3.0/' }];
 
   const UI = { button: ['Mängust, allikad ja litsentsid', 'About, sources and licences'], title: ['Sellest mängust', 'About this game'], close: ['Sulge', 'Close'], newTab: ['Lingid avanevad uuel vahelehel.', 'Links open in a new tab.'] };
 
@@ -108,7 +107,7 @@
       + h3(WHAT.head) + WHAT.text.map(p => `<p>${t(p)}</p>`).join('')
       + h3(KNOWN.head) + `<table><thead><tr>${cols.map(c => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${KNOWN.rows.map(([a, b, c]) => `<tr><th scope="row">${t(a)}</th><td data-h="${cols[1]}">${t(b)}</td><td data-h="${cols[2]}">${t(c)}</td></tr>`).join('')}</tbody></table>`
       + h3(SOURCES.head) + `<p>${t(SOURCES.text)} ${t(UI.newTab)}</p><dl>${SOURCES.groups.map(([name, list]) => `<dt>${t(name)}</dt><dd><ul>${list.map(item).join('')}</ul></dd>`).join('')}</dl>`
-      + h3(CREDITS.head) + `<dl>${CREDITS.items.map(([name, text, urls]) => `<dt>${t(name)}</dt><dd>${t(text).replace(/\{(\w)\|([^}]+)\}/g, (_, k, s) => link(urls[k], s))}</dd>`).join('')}${GAME_LICENCE ? `<dt>${t(CREDITS.own)}</dt><dd>${link(GAME_LICENCE.url, t(GAME_LICENCE.text))}</dd>` : ''}</dl></div>`;
+      + h3(CREDITS.head) + `<dl>${(GAME_LICENCE ? [...CREDITS.items, [CREDITS.own, ...GAME_LICENCE]] : CREDITS.items).map(([name, text, urls]) => `<dt>${t(name)}</dt><dd>${t(text).replace(/\{(\w)\|([^}]+)\}/g, (_, k, s) => link(urls[k], s))}</dd>`).join('')}</dl></div>`;
   }
   // The language switch only has to set <html lang> and call NR.about.refresh().
   function refresh() { btn.textContent = t(UI.button); if (box.open) { const y = box.lastChild ? box.lastChild.scrollTop : 0; box.innerHTML = html(); box.querySelector('button').onclick = () => box.close(); box.lastChild.focus(); box.lastChild.scrollTop = y; } }

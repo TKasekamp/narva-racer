@@ -211,3 +211,7 @@ The horse carts waiting beside the routes and the free boats on the river are **
 - Places and sizes of buildings that still stand in Kreenholm and Joaorg were checked against [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, ODbL
 - Wooden houses: [study of Karlova's tenements](https://journals.vilniustech.lt/index.php/JAU/article/view/5620), [History Files on Estonian houses](https://www.historyfiles.co.uk/FeaturesEurope/HousesEstonia/HousesEstonia2022_01.html), [Kalamaja](https://www.arrivalguides.com/en/Travelguide/TALLINN/thecity/kalamaja-32309)
 - [three.js](https://threejs.org) r188 and [Jolt Physics](https://github.com/jrouwe/JoltPhysics.js) 1.1.2, both MIT licence (`vendor/`)
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The map data traced from the 1929 plan is under [CC BY-SA 3.0](LICENSE-MAP.md).

@@ -121,8 +121,8 @@ I suggest building overcast and rain as a trial and comparing them with today's 
 
 ## Before it goes online
 
-- **Map licence.** The 1929 plan is listed on Wikimedia Commons as CC BY-SA 3.0. The game doesn't load the scan, but the streets are traced from it. The simplest safe route is probably to credit it clearly and publish the map data under the same licence. This isn't legal advice.
-- **Your code** has no licence yet, so others may look at it but not reuse it. You need to choose one.
+- **Map licence: decided.** The data traced from the 1929 plan is under CC BY-SA 3.0, like the plan on Wikimedia Commons (`LICENSE-MAP.md`).
+- **Code licence: decided.** MIT (`LICENSE`).
 - **Photos.** None are in the game today. Building cards should link to them until permission is confirmed for each picture.
 - **Wording.** Say plainly that the rally is fictional, most houses are invented and colours are guesses.
 - **Where to host.** Any static host works. GitHub Pages fits because the project is already in git, and itch.io would bring in players. Both can be used.

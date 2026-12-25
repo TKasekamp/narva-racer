@@ -59,6 +59,7 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 | Jaanilinn suburb | Streets, the cemetery and the larger buildings are traced from the plan, as are the main sheds of the Silva sawmill (no. 81). The look of the sawmill, its boiler house, chimney and timber stacks, the wooden houses on the lots, fences, gardens and hay are **invented**. The church of the Sign (Snamenia, no. 32) stands in its place on the plan, but its shape is **guessed** |
 | Ivangorod moat | The plan marks a slope before the walls. A shallow dry ditch is a **guess**, and the path to the gate is only partly after the plan |
 | Heights | **Estimated**. The plan has no spot heights |
+| Back yards | Coped yard walls with small doors and wide gates, arched openings and pale board fences are seen in photos of Narva. Which house has a gateway, gate or alley is **guessed**. No source was found for what stood in the yards: sheds, firewood, dry toilets, wells, pumps, coops and vegetable beds are **inferred** from how such houses were usually kept. Documented houses got no gateway that is not in their sources |
 | Street widths | Approximate and adjusted for driving |
 | Road surfaces | Most streets were cobbles or split stone with potholes, and 46.5 x 5 m on Joala street were set in cement in 1934 (engineering paper of 1935; the spot on the street is **guessed**). Photos of the 1920s and 30s give the small even cobbles on Suur, Turu and the Town Hall square, the coarse cobbles with a gutter down the middle and big flags on Koidu, cobbles on Rahu and Hermanni, and a pale road without stones east of the bridge. **Guessed**: setts on Rüütli and Viru, split stone, macadam, gravel, sand and earth on all other streets and where they change, stone colours, crossings, rows along the kerbs, gutter on Mäe, repairs, potholes, dung, straw and gratings. No source mentions asphalt, so there is none |
 | The car | A late-1930s saloon in general. Not a copy of one make; weight, engine and gearing are typical values, not measured |
@@ -139,7 +140,8 @@ The other shops and signs, horse carts, parked cars, back yards and people are i
 - `js/squares.js`: Peetri market, Town Hall square, bastion walls, Pimeaed, Hahn's staircase
 - `js/paving.js`: what every street is paved with, its grip, roughness and sound
 - `js/bridge.js`: the road bridge
-- `js/town.js`: the invented houses, back yards and street life
+- `js/town.js`: the invented houses and street life
+- `js/yards.js`: gateways, yard walls, gates and alleys, and what stands in the back yards
 - `js/castles.js`: Hermann Castle and Ivangorod
 - `js/textures.js`: surface materials
 - `js/nature.js`: trees, grass, spectators, straw bales, horses, chimney smoke, birds

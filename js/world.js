@@ -78,6 +78,12 @@
       }
       G[k] = NR.squares.raise(x, z, NR.suburb.dig(x, z, h));
     }
+    // Streets that meet bring slightly different heights, which made ramps and tilts at the corners. Let the height spread along the
+    // paved ground only (so that a road below a slope is not mixed with one above), then ease the change into the ground beside it.
+    const mask = new Uint8Array(NX * NZ), on = [], H0 = G.slice(), D = new Float32Array(NX * NZ); for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) if (W.streetSD(X0 + i * C, Z0 + j * C) > -1.5 && !U.inside(X0 + i * C, Z0 + j * C, RIVER)) { mask[j * NX + i] = 1; on.push(j * NX + i); }
+    const next = new Float32Array(on.length), SIDE = [1, -1, NX, -NX]; for (let n = 0; n < 34; n++) { on.forEach((k, q) => { let s = 0; for (const o of SIDE) if (mask[k + o]) s += G[k + o] - G[k]; next[q] = G[k] + .22 * s; }); on.forEach((k, q) => { G[k] = next[q]; }); }
+    for (const k of on) { const x = X0 + k % NX * C, z = Z0 + Math.floor(k / NX) * C, f = U.smooth(7, 24, Math.min(Math.hypot(x - bA[0], z - bA[1]), Math.hypot(x - bB[0], z - bB[1]))); D[k] = (G[k] - H0[k]) * f; G[k] = H0[k] + D[k]; } // the ends of the bridge stay where they are
+    let rim = on; for (let n = 1; n <= 4; n++) { const more = []; for (const k of rim) for (const o of SIDE) { const e = k + o; if (e < 0 || e >= G.length || mask[e]) continue; mask[e] = 2; let s = 0, c = 0; for (const p of SIDE) if (mask[e + p] === 1 || mask[e + p] === 2 && D[e + p]) { s += D[e + p]; c++; } D[e] = c ? s / c * (1 - n / 6) : 0; more.push(e); } rim = more; for (const e of more) G[e] += D[e]; }
     NR.south.shape({ G, NX, NZ, X0, Z0, C, base, wall: W.streetSD }); bY0 = sampleG(...bA); bY1 = sampleG(...bB);
   }
 

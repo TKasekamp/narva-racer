@@ -30,7 +30,7 @@
     big: { id: 'big', key: '', drive: NR.V8, make: NR.carModel, eye: [.75, 1.42] }, // its times keep the names they always had
     dkw: { id: 'dkw', key: ':dkw', drive: DKW, make: NR.dkw, eye: [.36, 1.30],
       // Medal times against those of the first car on a dry road. A proposal: silver lies a few per cent above the test driver's time; no person has driven for them yet
-      medal: { dry: { forts: 1.43, town: 1.45, joad: 1.37, station: 1.43 }, wet: { forts: 1.52, town: 1.59, joad: 1.48, station: 1.52 }, snow: { forts: 1.51, town: 1.63, joad: 1.57, station: 1.57 } } },
+      medal: { dry: { forts: 1.43, town: 1.50, joad: 1.37, station: 1.43 }, wet: { forts: 1.52, town: 1.59, joad: 1.48, station: 1.52 }, snow: { forts: 1.51, town: 1.63, joad: 1.57, station: 1.57 } } },
   };
   let smoke = null, puff = 0;
   const C = NR.cars = {

@@ -160,7 +160,7 @@
     cam.position.set(x - uz * k, y + 2.6, z + ux * k); cam.lookAt(s.fx + uz * wide, s.y + (s.o.ey ? (s.o.ey - s.y) * .52 : 3), s.fz - ux * wide); sun.target.position.set(s.fx, s.y, s.fz); // aims left of the building, clear of the menu
   }
   let last = 0, cdN = 0;
-  function frame(now) { requestAnimationFrame(frame); const raw = (now - last) / 1000 || 0, dt = Math.min(.05, raw); last = now; adapt(raw); update(dt, now / 1000); }
+  function frame(now) { requestAnimationFrame(frame); if (NR.freeze) return; const raw = (now - last) / 1000 || 0, dt = Math.min(.05, raw); last = now; adapt(raw); update(dt, now / 1000); }
   function adapt(raw) { if (gfx !== 'auto' || raw > .25 || document.hidden) { slowT = slowN = 0; return; } slowT += raw; if (++slowN < 100) return; if (slowT / slowN > .0225) { if (level) setLevel(level - 1); else if (ratio > .5) { ratio = Math.max(.5, ratio * .82); resize(); } } slowT = slowN = 0; }
   function update(dt, t) {
     if (state === 'count') { const n = Math.ceil(cd - 1); cd -= dt; const m = Math.ceil(cd - 1); if (m !== cdN) { cdN = m; if (m > 0) { msg(String(m), 1.1, 'big'); A.beep(440); } else { msg('Läks!', 1, 'big'); A.beep(880, .5); state = 'run'; } } }

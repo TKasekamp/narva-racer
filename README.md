@@ -131,7 +131,7 @@ Twelve houses carry signs with a joke. All twelve are invented; TAPA VORSTID on 
 | J. TANG · hambaarst | Mr Pliers, dentist |
 | P. PALJASJALG · kingsepp | Mr Barefoot, shoemaker |
 | L. KÜLM · ahjud ja pliidid | Mr Cold, stoves and ranges |
-| MUSTLA PESUMAJA · pesu ja triikimine | Laundry named after the town of Mustla, which sounds like "dirty place" |
+| K. MUST · pesumaja | Laundry; the surname Must means "black" and also "dirty" |
 | A. MAGUS · silgud ja soolakala | Mr Sweet sells salted fish |
 | KOERU VORSTID · suitsuvorst ja sült | Sausages from the town of Koeru, which starts with "dog" (koer) |
 

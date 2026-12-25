@@ -3,6 +3,7 @@
 //   --webgl  --file                          use WebGL 2; open from disk instead of a local server
 //   --stages 0,2 | none   --care .7          which stages to drive, and how carefully (rain .7, snow .6)
 //   --weather rain        --gfx low          conditions
+//   --car dkw                                which car
 //   --budget 140                             draw calls and triangles every so many metres
 //   --shots 2:1450,3:900  --out folder       pictures at stage:metres; add x,y>x,y,height views with --views "2618,2290>2640,2335,3;..."
 //   --eval "expression"                      run something in the page and print the result; with --out also take a picture after it
@@ -12,7 +13,7 @@ let bad = 0; const say = (...a) => console.log(...a), fail = (...a) => { bad++; 
 for (const d of ['js', 'vendor']) for (const f of fs.readdirSync(path.join(root, d))) if (f.endsWith('.js')) try { new vm.Script(fs.readFileSync(path.join(root, d, f), 'utf8'), { filename: d + '/' + f }); } catch (e) { fail('syntax', e.stack.split('\n').slice(0, 3).join(' | ').slice(0, 300)); } if (bad) process.exit(1);
 
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }, srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(root) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(r); });
-await new Promise(r => srv.listen(0, '127.0.0.1', r)); const qs = new URLSearchParams(); if (A.webgl) qs.set('webgl', ''); if (A.weather) qs.set('weather', A.weather);
+await new Promise(r => srv.listen(0, '127.0.0.1', r)); const qs = new URLSearchParams(); if (A.webgl) qs.set('webgl', ''); if (A.weather) qs.set('weather', A.weather); if (A.car) qs.set('car', A.car);
 const url = (A.file ? pathToFileURL(path.join(root, 'index.html')).href : `http://127.0.0.1:${srv.address().port}/index.html`) + '?' + qs.toString().replace('webgl=', 'webgl');
 const exe = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(f => fs.existsSync(f)); if (!exe) { fail('no Edge or Chrome found'); process.exit(1); }
 // A kept profile keeps compiled shaders, so only the first run is slow. A second test at the same time gets a profile of its own.

@@ -6,6 +6,8 @@ A browser rally game on the streets of Narva's Old Town, most of which was destr
 
 The **Graphics** menu on the title and pause screens has Low, Medium and High. Auto starts at High and steps down, then lowers the resolution, if the game runs below about 45 frames a second.
 
+The **Car** menu has two: a heavy eight-cylinder saloon, and a small DKW F8 with 20 hp. The choice is remembered, and each car has its own times, ghosts and medals. Add `?car=dkw` (or `big`) to the address to start with one.
+
 The **Weather** menu beside it has a clear day, overcast, rain, morning mist, evening, a summer night and winter. There are three sets of times, ghosts and medals: dry road, wet road (rain) and snow (winter). Everything except rain and winter counts as dry and has the same grip. Add `?weather=rain` (or `clear`, `overcast`, `mist`, `evening`, `night`, `winter`) to the address to start with one.
 
 | Key | Action |
@@ -64,7 +66,9 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 | Back yards | Coped yard walls with small doors and wide gates, arched openings and pale board fences are seen in photos of Narva. Which house has a gateway, gate or alley is **guessed**. No source was found for what stood in the yards: sheds, firewood, dry toilets, wells, pumps, coops and vegetable beds are **inferred** from how such houses were usually kept. Documented houses got no gateway that is not in their sources |
 | Street widths | Approximate and adjusted for driving |
 | Road surfaces | Most streets were cobbles or split stone with potholes, and 46.5 x 5 m on Joala street were set in cement in 1934 (engineering paper of 1935; the spot on the street is **guessed**). Photos of the 1920s and 30s give the small even cobbles on Suur, Turu and the Town Hall square, the coarse cobbles with a gutter down the middle and big flags on Koidu, cobbles on Rahu and Hermanni, and a pale road without stones east of the bridge. **Guessed**: setts on Rüütli and Viru, split stone, macadam, gravel, sand and earth on all other streets and where they change, stone colours, crossings, rows along the kerbs, gutter on Mäe, repairs, potholes, dung, straw and gratings. No source mentions asphalt, so there is none |
-| The car | A late-1930s saloon in general. Not a copy of one make; weight, engine and gearing are typical values, not measured |
+| The first car | A late-1930s saloon in general. Not a copy of one make; weight, engine and gearing are typical values, not measured |
+| The DKW F8 | **Documented** for the Meisterklasse: 3.99 x 1.49 x 1.48 m, wheelbase 2.60 m, track 1.19 and 1.25 m, 750 kg, water-cooled two-cylinder two-stroke of 692 cc with 20 PS at 3500 rpm, three gears worked by a crooked lever, front-wheel drive, 85 km/h, wooden body covered in artificial leather, and a freewheel with a lock for icy roads (German Wikipedia). 49 Nm at 2500 rpm is given too, but not clearly for this version. DKW was the fifth most common make in Estonia on 1 January 1940, 178 of 3618 cars. That an F8 was in Narva in the summer of 1939 is a **guess**. The shape was drawn by eye after photos of surviving cars; the maker's badge is left off. **Guessed**: gear ratios, the rest of the torque curve, weight on the front wheels, springs, brakes, tyre size, 140 kg of crew, a little more grip than the heavy car, chains on the front wheels in winter, exhaust haze, interior and crew. Its medal times are a first proposal from test-driver runs |
+| Number plates | From April 1939 to March 1940 Estonian plates were white on black: letter, hyphen, number, with a small 39 above the hyphen. E stood for Narva (E-34, E-42, E-43 and E-45 are known). E-29 and E-31, the lettering and the plate size are **invented** |
 | The rally | Fictional |
 
 ## The real buildings
@@ -126,11 +130,11 @@ The other shops and signs, horse carts, parked cars, back yards and people are i
 - **Sky**: air, sun and two layers of cloud are computed into one panorama picture, redrawn strip by strip as the clouds drift. The dome, reflections, haze and baked light all follow from it, so they agree with each other. All settings for sun, cloud and haze stand together at the top of `js/sky.js`; `NR.debug.setAir({ ... })` in the console tries others, for example `{ sun: [-.9, .1, .3], light: 2.2, lightColor: [1, .45, .18] }`.
 - **Weather** is a table of settings in `js/weather.js`. All materials read the same few levels, such as wetness, snow and lamp light, so nothing is rebuilt; choosing another kind bakes the light again, which takes about a second with WebGPU and three to four with WebGL. Lamp light is one picture of the whole town from above. `NR.debug.weather('rain')` in the console changes it at once.
 - **River**: a map of depth and current is worked out from the traced banks and midline in `js/data.js`, so a longer river only needs more points. Ripples travel with the current, eddies trail behind the bridge piers, and the far bank and bridge are mirrored by a small second picture, drawn only while water is in view and not on Low. The river above the falls is a separate, higher sheet of water. The falls are curtains over a stair of rock blocks, a ribbon of waves carried off by the current below each, and drifting spray; all of it is computed.
-- **Physics**: a sprung body on four wheels, each with its own load, spin and tyre slip. A V8 torque curve drives the rear wheels through a three-speed box. Each surface has its own grip and roughness. On level setts the model gives 0 to 100 km/h in 12.3 s and stops from 100 km/h in about 49 m.
+- **Physics**: a sprung body on four wheels, each with its own load, spin and tyre slip. A V8 torque curve drives the rear wheels through a three-speed box. The DKW drives its front wheels: it runs wide under power, tightens its line when you lift, and rolls on without engine braking because of the freewheel. In the model it needs 20 s to 60 km/h and tops out at 84. Each surface has its own grip and roughness. On level setts the model gives 0 to 100 km/h in 12.3 s and stops from 100 km/h in about 49 m.
 - **Collisions**: the Jolt physics engine handles straw bales, crates, barrels and milk churns, which the car can knock about, and takes over the car itself if it tips too far. A car left lying is put back on the road after a moment, +5 s. If Jolt cannot start, the game runs without it and loose things stay put.
 - **Speed**: buildings are drawn in blocks so that those out of view are skipped, distant trees and people use simple shapes, and things that never move are not updated every frame. The ground, houses and trees south of the Old Town are joined into large pieces and left out where they cannot be seen.
 - **Keyboard help**: full steer means the front tyres at their peak grip, and the wheels follow a slide when you let go. The throttle eases off when the rear wheels spin.
-- **Sound**: the engine is a simulation of single exhaust pulses through a pipe. Road noise, sliding, gears, wind, crowd, waterfalls, the train and echo are computed too. No recordings are used.
+- **Sound**: the engines are simulations of single exhaust pulses through a pipe. The two-stroke of the DKW has only been measured (level and spectrum); nobody has listened to it yet. Road noise, sliding, gears, wind, crowd, waterfalls, the train and echo are computed too. No recordings are used.
 
 ## Code
 
@@ -164,7 +168,10 @@ The other shops and signs, horse carts, parked cars, back yards and people are i
 - `js/light.js`: baked sky and bounce light, sun shadows
 - `js/car.js`: driving physics
 - `js/physics.js`: Jolt: loose objects and rollovers
-- `js/carmodel.js`: the car
+- `js/carmodel.js`: the first car
+- `js/dkw.js`: the DKW F8
+- `js/twostroke.js`: its engine sound
+- `js/cars.js`: figures of the DKW, choice of car, its texts in English and Estonian, medal factors
 - `js/game.js`: stages, timing, ghost, cameras, HUD
 - `js/audio.js`: synthesised sound
 
@@ -186,4 +193,5 @@ The other shops and signs, horse carts, parked cars, back yards and people are i
 - Kreenholm and the railway: Estonian Wikipedia on the [Narva falls](https://et.wikipedia.org/wiki/Narva_juga) and [Narva station](https://et.wikipedia.org/wiki/Narva_raudteejaam), Wikipedia on the [Kreenholm company](https://en.wikipedia.org/wiki/Kreenholm_Manufacturing_Company), [Visit Narva](https://qr.visitnarva.ee) on the single buildings, an undated history of the works and a book of 1957 in the University of Tartu repository ([1](https://dspace.ut.ee/bitstreams/8c53c7a1-c689-4f93-ad6e-1303233bdeaf/download), [2](https://dspace.ut.ee/bitstreams/de1a5a1b-2bc8-4b22-b7c6-d5d5922424b1/download)), an [aerial photo of the 1930s](https://tellis.ucoz.ru/2021/keenh.jpg), modern photos of the buildings on [Wikimedia Commons](https://commons.wikimedia.org/w/index.php?search=Kreenholmi&ns6=1), a [photo of 1922/24](https://hdl.handle.net/10062/69299) and postcards of the railway bridge in [DIGAR](https://digar.ee/arhiiv/en/graphics/1482). None are included in the game
 - Places and sizes of buildings that still stand in Kreenholm and Joaorg were checked against [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, ODbL
 - Wooden houses: [study of Karlova's tenements](https://journals.vilniustech.lt/index.php/JAU/article/view/5620), [History Files on Estonian houses](https://www.historyfiles.co.uk/FeaturesEurope/HousesEstonia/HousesEstonia2022_01.html), [Kalamaja](https://www.arrivalguides.com/en/Travelguide/TALLINN/thecity/kalamaja-32309)
+- The DKW F8 and number plates: German Wikipedia on the [DKW F 8](https://de.wikipedia.org/wiki/DKW_F_8), photos on [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:DKW_F8) (looked at, not copied), and [Eesti vanatehnika](http://eag.vanatehnika.ee/) for cars registered in Estonia and plate letters
 - [three.js](https://threejs.org) r188 and [Jolt Physics](https://github.com/jrouwe/JoltPhysics.js) 1.1.2, both MIT licence (`vendor/`)

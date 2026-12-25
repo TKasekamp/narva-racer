@@ -5,7 +5,7 @@
 //   --weather rain        --gfx low          conditions
 //   --budget 140                             draw calls and triangles every so many metres
 //   --shots 2:1450,3:900  --out folder       pictures at stage:metres; add x,y>x,y,height views with --views "2618,2290>2640,2335,3;..."
-//   --eval "expression"                      run something in the page and print the result
+//   --eval "expression"                      run something in the page and print the result; with --out also take a picture after it
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path'; import vm from 'node:vm'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), A = {}, av = process.argv.slice(2); for (let i = 0; i < av.length; i++) if (av[i].startsWith('--')) A[av[i].slice(2)] = av[i + 1] && !av[i + 1].startsWith('--') ? av[++i] : true;
 let bad = 0; const say = (...a) => console.log(...a), fail = (...a) => { bad++; say('FAIL', ...a); }, sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -34,6 +34,6 @@ try {
   if (A.budget) for (const i of list.length ? list : [...Array(n).keys()]) { const r = await run(`keep(async()=>{NR.debug.load(${i});let c=[0,0],t=[0,0];for(let s=10;s<NR.debug.st.finish;s+=${+A.budget || 140}){await V.go(${i},s);const k=V.count();if(k[0]>c[0])c=[k[0],s];if(k[1]>t[0])t=[k[1],s]}return[c,t]})`); say(`stage ${i} worst: ${r[0][0]} draw calls at ${r[0][1]} m, ${(r[1][0] / 1e6).toFixed(2)} M triangles at ${r[1][1]} m`); if (r[0][0] > 900 || r[1][0] > 2.6e6) fail('over budget'); }
   for (const s of A.shots ? String(A.shots).split(',') : []) { const [i, m] = s.split(':'); await run(`keep(()=>V.go(${i},${m}))`); await run(`(document.querySelector('#msg').textContent='',1)`); await shot(`s${i}-${m}`); }
   let v = 0; if (A.views) await run(`(V.clean(),1)`); for (const s of A.views ? String(A.views).split(';') : []) { const [a, b] = s.split('>'), q = b.split(','); await run(`(V.at([${a}],[${q[0]},${q[1]}],${q[2] || 3}),1)`); await shot('view' + v++); }
-  if (A.eval) say(JSON.stringify(await run(A.eval))); for (const e of await run(`V.errs`)) errs.add(String(e).slice(0, 400));
+  if (A.eval) { say(JSON.stringify(await run(A.eval))); if (A.out) await shot('eval'); } for (const e of await run(`V.errs`)) errs.add(String(e).slice(0, 400));
 } catch (e) { fail(e.message); }
 for (const e of [...errs].slice(0, 6)) fail('page:', e); say(bad ? bad + ' problem(s)' : 'all good'); await stop(bad ? 1 : 0);

@@ -52,8 +52,8 @@
       ['Kirikud, kust kellad kostavad, on plaanil.', 'The churches the bells ring from are on the plan.'],
       ['Kõik helid on arvutatud, salvestusi pole. Kellade toonid ja ajad, sepikoda, turuhääled ja publik on oletus.', 'All sounds are computed; there are no recordings. The notes and times of the bells, the smithy, the market and the crowd are guesses.']],
     [['Auto ja ralli', 'The car and the rally'],
-      ['Auto on üldjoontes 1930. aastate lõpu suur sedaan, mitte ükski kindel mudel.', 'The car is a big saloon of the late 1930s in general, not one particular model.'],
-      ['Ralli on välja mõeldud. Auto kaal, mootor ja käigud on tüüpilised väärtused, mitte mõõdetud.', 'The rally is fictional. The car’s weight, engine and gears are typical values, not measured ones.']],
+      ['Sedaan on üldjoontes 1930. aastate lõpu suur auto, mitte ükski kindel mudel. Lahtise võidusõiduauto eeskuju on BMW 328, mille mootorit on oletuslikult võimsamaks tehtud.', 'The saloon is a big car of the late 1930s in general, not one particular model. The open racing roadster is modelled on the BMW 328, with its engine tuned further by our guess.'],
+      ['Ralli on välja mõeldud. Autode kaal, mootor ja käigud on tüüpilised väärtused, mitte mõõdetud.', 'The rally is fictional. The cars’ weights, engines and gears are typical values, not measured ones.']],
     [['Ilm ja valgus', 'Weather and light'],
       ['', ''],
       ['Ilm ei järgi ühtki kindlat päeva. Talv on lisatud lõbu pärast. Tänavalaternate kohad ja kuju on oletus.', 'The weather is of no particular day. Winter is an extra. The places and shape of the street lamps are guesses.']]] };

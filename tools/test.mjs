@@ -8,6 +8,7 @@
 //   --shots 2:1450,3:900  --out folder       pictures at stage:metres; add x,y>x,y,height views with --views "2618,2290>2640,2335,3;..."
 //   --steps file.json                       menus and pages: a list of ["code to run", milliseconds to wait, "picture name"]
 //   --texts                                  words: both languages complete, no English on the Estonian screens or the reverse, everything fits, on a wide screen and two of phone size; with --out also a picture of each
+//   --car racer                              which car: big or racer
 //   --lang en                                language to start in
 //   --eval "expression"                      run something in the page and print the result; with --out also take a picture after it
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path'; import vm from 'node:vm'; import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -16,7 +17,7 @@ let bad = 0; const say = (...a) => console.log(...a), fail = (...a) => { bad++; 
 for (const d of ['js', 'vendor']) for (const f of fs.readdirSync(path.join(root, d), { recursive: true })) if (f.endsWith('.js')) try { new vm.Script(fs.readFileSync(path.join(root, d, f), 'utf8'), { filename: d + '/' + f }); } catch (e) { fail('syntax', e.stack.split('\n').slice(0, 3).join(' | ').slice(0, 300)); } if (bad) process.exit(1);
 
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }, srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(root) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(r); });
-await new Promise(r => srv.listen(0, '127.0.0.1', r)); const qs = new URLSearchParams(); if (A.webgl) qs.set('webgl', ''); if (A.weather) qs.set('weather', A.weather); if (A.lang) qs.set('lang', A.lang);
+await new Promise(r => srv.listen(0, '127.0.0.1', r)); const qs = new URLSearchParams(); if (A.webgl) qs.set('webgl', ''); if (A.weather) qs.set('weather', A.weather); if (A.lang) qs.set('lang', A.lang); if (A.car) qs.set('car', A.car);
 const url = (A.file ? pathToFileURL(path.join(root, 'index.html')).href : `http://127.0.0.1:${srv.address().port}/index.html`) + '?' + qs.toString().replace('webgl=', 'webgl');
 const exe = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(f => fs.existsSync(f)); if (!exe) { fail('no Edge or Chrome found'); process.exit(1); }
 setTimeout(() => { say("FAIL stopped after ten minutes"); process.exit(1); }, 6e5).unref();

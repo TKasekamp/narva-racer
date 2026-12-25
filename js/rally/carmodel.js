@@ -1,4 +1,4 @@
-// Late-1930s saloon. The body is one smooth lofted surface; glass, seams and trim are laid on that same surface.
+// Late-1930s saloon, and the tools for shaping cars that roadster.js shares. The body is one smooth lofted surface; glass, seams and trim are laid on that same surface.
 // Forward = +x, up = +y, right = +z. Not a replica of one make.
 (function () {
   const U = NR.U, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -9,12 +9,12 @@
     yt: [.84, .98, 1.16, 1.39, 1.60, 1.685, 1.68, 1.61, 1.42, 1.175, 1.135, 1.11, 1.08, 1.06], yr: [.76, .88, 1.04, 1.26, 1.46, 1.545, 1.54, 1.48, 1.32, 1.10, 1.05, 1.02, .99, .97],
     hr: [.12, .30, .43, .50, .55, .575, .575, .56, .53, .47, .40, .33, .265, .25], yb: [.66, .74, .86, .98, 1.06, 1.08, 1.08, 1.07, 1.05, 1.02, .97, .92, .88, .87], hb: [.16, .40, .56, .66, .715, .735, .735, .71, .67, .60, .51, .41, .31, .29],
     ys: [.56, .47, .42, .38, .36, .35, .35, .35, .36, .38, .42, .48, .54, .55], hs: [.15, .36, .50, .56, .61, .68, .68, .65, .59, .50, .42, .36, .29, .27] };
-  const K = {}; for (const k in C) K[k] = curve(X, C[k]);
   // Point on the body: x along the car, a = -1..1 around it (0 roof centre, +-1 sill)
-  function S(x, a, off = 0) {
+  const skin = (X, C, x0, x1) => { const K = {}; for (const k in C) K[k] = curve(X, C[k]); return function S(x, a, off = 0) {
     const f = (a) => { const s = Math.sign(a) || 1, q = Math.min(5.999, Math.abs(a) * 6), yt = K.yt(x), yr = K.yr(x), hr = K.hr(x), yb = K.yb(x), hb = K.hb(x), ys = K.ys(x), hs = K.hs(x), P = [[-hr * .62, yt - .006], [0, yt], [hr * .62, yt - .006], [hr, yr], [U.lerp(hr, hb, .72), U.lerp(yr, yb, .62)], [hb, yb], [U.lerp(hb, hs, .4) + .012, U.lerp(yb, ys, .5)], [hs, ys], [hs - .02, ys - .02]], i = q | 0, t = q - i, b = [(1 - t) ** 3, 3 * t ** 3 - 6 * t * t + 4, -3 * t ** 3 + 3 * t * t + 3 * t + 1, t ** 3]; let z = 0, y = 0; for (let k = 0; k < 4; k++) { z += P[i + k][0] * b[k] / 6; y += P[i + k][1] * b[k] / 6; } return V(x, y, z * s); };
-    const p = f(a); if (off) { const e = .012, q = f(U.clamp(a + e, -1, 1)).sub(f(U.clamp(a - e, -1, 1))), o = S(Math.min(1.63, x + e), a).sub(S(Math.max(-1.99, x - e), a)); p.addScaledVector(q.cross(o).normalize(), off); } return p;
-  }
+    const p = f(a); if (off) { const e = .012, q = f(U.clamp(a + e, -1, 1)).sub(f(U.clamp(a - e, -1, 1))), o = S(Math.min(x1, x + e), a).sub(S(Math.max(x0, x - e), a)); p.addScaledVector(q.cross(o).normalize(), off); } return p;
+  }; };
+  const S = skin(X, C, -1.99, 1.63);
   let detail = 1; const cut = (n) => Math.max(3, Math.round(n * detail));
   function grid(nu, nv, fn, flip) {
     if (nu > 3) nu = cut(nu); if (nv > 3) nv = cut(nv);
@@ -45,6 +45,8 @@
   // Rally number on a pale disc, and the number plate. Estonian plates from April 1939 to March 1940: white on black, letter, hyphen, number, a small 39 above the hyphen. E stood for Narva.
   const roundel = (n) => canvasTex(256, 256, (g) => { g.clearRect(0, 0, 256, 256); g.fillStyle = '#ddd4bb'; g.beginPath(); g.arc(128, 128, 122, 0, 7); g.fill(); g.strokeStyle = '#1a1815'; g.lineWidth = 7; g.beginPath(); g.arc(128, 128, 113, 0, 7); g.stroke(); g.fillStyle = '#1a1815'; g.font = 'bold 150px Georgia'; g.textAlign = 'center'; g.fillText(n, 128, 180); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(110,90,60,${Math.random() * .16})`; g.beginPath(); g.arc(Math.random() * 256, 90 + Math.random() * 166, 1 + Math.random() * 5, 0, 7); g.fill(); } });
   const plate = (n) => canvasTex(512, 128, (g) => { g.fillStyle = '#121212'; g.fillRect(0, 0, 512, 128); g.fillStyle = '#f6f3e8'; g.textAlign = 'center'; g.font = 'bold 104px Arial Narrow, Arial'; const w = g.measureText('E').width, v = g.measureText(n).width, h = 104, x = 256 - (w + h + v) / 2; g.fillText('E', x + w / 2, 102); g.fillText(n, x + w + h + v / 2, 102); g.fillRect(x + w + 14, 70, h - 28, 13); g.font = 'bold 42px Arial Narrow, Arial'; g.fillText('39', x + w + h / 2, 54); });
+
+  NR.carKit = { V, skin, grid, tube, wing, dirty, roundel, plate, cut, detail: (v) => { detail = v; } }; // for roadster.js
 
   NR.carModel = (ghost, simple) => { // simple: for parked cars and the ghost
     detail = ghost || simple ? .36 : 1;
@@ -101,7 +103,7 @@
     const lat = (p, n = 44) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), cut(n)).rotateX(Math.PI / 2), tyre = lat([[.232, -.055], [.246, -.068], [.285, -.080], [.322, -.078], [.346, -.066], [.3535, -.054], [.3535, -.047], [.347, -.046], [.347, -.040], [.3575, -.039], [.359, -.022], [.352, -.021], [.352, -.014], [.36, -.013], [.36, .013], [.352, .014], [.352, .021], [.359, .022], [.3575, .039], [.347, .040], [.347, .046], [.3535, .047], [.3535, .054], [.346, .066], [.322, .078], [.285, .080], [.246, .068], [.232, .055]], 56);
     const disc = lat([[.236, .060], [.240, .068], [.232, .070], [.222, .052], [.205, .034], [.185, .030], [.150, .046], [.115, .054], [.09, .052]], 48), cap = lat([[.094, .050], [.092, .068], [.075, .084], [.045, .093], [0, .096]], 32), back = lat([[.23, -.05], [.2, -.03], [.0, -.03]], 28), drum = lat([[.15, -.075], [.155, -.02], [.0, -.018]], 28);
     const wheel = (w, s) => { const q = new THREE.Group(); if (s < 0) q.rotation.y = Math.PI; w.add(q); add(tyre, rubber, q); add(disc, cream, q); add(cap, chrome, q); if (!ghost) { add(back, dark, q); add(drum, dark, q); const blocks = []; for (let i = 0; i < 60; i++) { const a = i / 60 * 6.2832; for (const z of [-.058, .058]) blocks.push([new THREE.BoxGeometry(.010, .022, .016), new THREE.Matrix4().makeRotationZ(a).multiply(new THREE.Matrix4().makeTranslation(.349, 0, z))]); } add(NR.merge(blocks), rubber, q); const sl = []; for (let i = 0; i < 10; i++) sl.push([new THREE.CylinderGeometry(.013, .013, .006, 12).rotateX(Math.PI / 2).scale(1, 2.1, 1), new THREE.Matrix4().makeRotationZ(i * .6283).multiply(new THREE.Matrix4().makeTranslation(.186, 0, .0325))]); add(NR.merge(sl), dark, q); for (let i = 0; i < 5; i++) add(new THREE.CylinderGeometry(.009, .009, .012, 6).rotateX(Math.PI / 2), chrome, q, Math.cos(i * 1.2566) * .118, Math.sin(i * 1.2566) * .118, .058); } };
-    const wheels = []; for (const [x, z] of NR.CAR.wheels) { const piv = new THREE.Group(), w = new THREE.Group(); piv.position.set(x, .36, z); piv.add(w); G.add(piv); wheel(w, Math.sign(z)); wheels.push([piv, w]); }
+    const wheels = []; for (const [x, z] of NR.SALOON.wheels) { const piv = new THREE.Group(), w = new THREE.Group(); piv.position.set(x, .36, z); piv.add(w); G.add(piv); wheel(w, Math.sign(z)); wheels.push([piv, w]); }
     { const sp = new THREE.Group(); sp.position.set(-1.93, 1.13, 0); sp.rotation.set(0, -Math.PI / 2, 0, 'YXZ'); sp.rotation.x = -.62; const h = new THREE.Group(); sp.add(h); body.add(sp); add(tyre, rubber, h); add(disc, cream, h); add(cap, chrome, h); } // spare
     const big = (k) => k === paint || k === rubber || k === cream || k === black || k === dark || k === chrome; for (const [, w] of wheels) NR.join(w, (k) => k === rubber || k === cream); NR.join(body, big); // some 220 parts become about 40
     Object.assign(G.userData, { body, wheels }); return G;

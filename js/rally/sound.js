@@ -1,23 +1,26 @@
-// All sound is computed, no recordings. The engine is a simulated side-valve V8: single exhaust pulses sent through
+// All sound is computed, no recordings. The engines are a simulated side-valve V8 and, for the roadster, a straight six: single exhaust pulses sent through
 // a pipe and silencer, rendered at six speeds with and without load, then blended by revs and throttle.
 // The co-driver uses the browser's speech voice.
 (function () {
   const U = NR.U; let ctx, N = null; const A = NR.audio = { muted: false, voice: true, falls: 0, river: 0, train: 0, trainV: 0, inside: false, rain: 0, snow: 0 };
-  const BANDS = [650, 1100, 1700, 2500, 3500, 4600], TAU = 2 * Math.PI;
+  const ENGINES = { // speeds rendered, firing order over the two banks, length of the pipe in seconds, its tones
+    v8: { bands: [650, 1100, 1700, 2500, 3500, 4600], bank: [0, 1, 0, 1, 1, 0, 1, 0], pipe: .0172, tones: [92, 178, 410, 980, 2100], odd: 1, low: 600, span: 3900 },
+    six: { bands: [850, 1500, 2400, 3400, 4600, 6000], bank: [0, 0, 0, 0, 0, 0], pipe: .0112, tones: [128, 262, 590, 1320, 2700], odd: .55, low: 800, span: 5200, gain: .55 } };
+  const TAU = 2 * Math.PI;
   // Two-pole resonator
   const reso = (f, r, sr) => { const w = TAU * f / sr, a = 2 * r * Math.cos(w), b = -r * r, g = (1 - r * r) * Math.sin(w) + 1e-4; let p = 0, q = 0; return (x) => { const y = g * x + a * p + b * q; q = p; p = y; return y; }; };
   const norm = (d, v) => { let s = 0; for (const x of d) s += x * x; const k = v / Math.sqrt(s / d.length + 1e-12); for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] * k * 1.2) / 1.2; return d; };
 
-  function engine(rpm, load, sr, seed) { // one seamless loop of whole engine cycles
+  function engine(E, rpm, load, sr, seed) { // one seamless loop of whole engine cycles
     const cyc = Math.round(sr * 120 / rpm), n = Math.max(6, Math.round(rpm / 60 * .8)), len = cyc * n, d = new Float32Array(len), r = U.rng(seed), noise = new Float32Array(len); for (let i = 0; i < len; i++) noise[i] = r() * 2 - 1;
-    const bank = [0, 1, 0, 1, 1, 0, 1, 0], cyl = bank.map(() => .84 + r() * .32), src = new Float32Array(len), mech = new Float32Array(len), add = (a, i, v) => { a[((i % len) + len) % len] += v; };
-    for (let c = 0; c < n; c++) for (let k = 0; k < 8; k++) { // each firing: a pressure pulse, rough with turbulence
-      const miss = !load && r() < .16 ? 1.9 : 1, a = cyl[k] * (.9 + r() * .2) * miss * (bank[k] ? .74 : 1), t0 = Math.round((c + k / 8) * cyc + (bank[k] ? sr * .0032 : 0) + (r() - .5) * cyc * .004), w = cyc * (load ? .012 : .022), L = Math.round(w * 9);
+    const bank = E.bank, Z = bank.length, cyl = bank.map(() => 1 + (r() * .32 - .16) * E.odd), src = new Float32Array(len), mech = new Float32Array(len), add = (a, i, v) => { a[((i % len) + len) % len] += v; };
+    for (let c = 0; c < n; c++) for (let k = 0; k < Z; k++) { // each firing: a pressure pulse, rough with turbulence
+      const miss = !load && r() < .16 ? 1.9 : 1, a = cyl[k] * (.9 + r() * .2) * miss * (bank[k] ? .74 : 1), t0 = Math.round((c + k / Z) * cyc + (bank[k] ? sr * .0032 : 0) + (r() - .5) * cyc * .004), w = cyc * (load ? .012 : .022), L = Math.round(w * 9);
       for (let i = 0; i < L; i++) { const x = i / w, e = x * Math.exp(1 - x); add(src, t0 + i, a * e * (1 + noise[(t0 + i + len) % len] * (load ? .55 : .25))); }
-      for (const o of [.03, .07]) { const s = Math.round((c + (k + o * 8) / 8) * cyc), v = .5 + r() * .5; for (let i = 0; i < 90; i++) add(mech, s + i, v * noise[(s + i * 3 + len) % len] * Math.exp(-i / 16)); } // tappets
+      for (const o of [.03, .07]) { const s = Math.round((c + (k + o * 8) / Z) * cyc), v = .5 + r() * .5; for (let i = 0; i < 90; i++) add(mech, s + i, v * noise[(s + i * 3 + len) % len] * Math.exp(-i / 16)); } // tappets
     }
     let mean = 0; for (const x of src) mean += x / len;
-    const pipe = new Float32Array(Math.round(sr * .0172)), f = [reso(92, .985, sr), reso(178, .982, sr), reso(410, .965, sr), reso(980, .92, sr), reso(2100, .86, sr)], m = [reso(2300, .90, sr), reso(4100, .86, sr)]; let pi = 0, lp = 0, l2 = 0, px = 0; const kL = 1 - Math.exp(-TAU * (load ? 5200 : 2000) / sr);
+    const pipe = new Float32Array(Math.round(sr * E.pipe)), f = [.985, .982, .965, .92, .86].map((q, i) => reso(E.tones[i], q, sr)), m = [reso(2300, .90, sr), reso(4100, .86, sr)]; let pi = 0, lp = 0, l2 = 0, px = 0; const kL = 1 - Math.exp(-TAU * (load ? 5200 : 2000) / sr);
     for (let pass = 0; pass < 3; pass++) for (let i = 0; i < len; i++) { // extra passes settle the filters so the loop has no seam
       const back = pipe[pi]; lp += (back - lp) * .35; const x = src[i] - mean - lp * .52; pipe[pi] = x; pi = (pi + 1) % pipe.length;
       const hs = x - px; px = x; const y = x * .10 + f[0](x) * .42 + f[1](x) * .75 + (f[2](x) * (load ? 1.5 : .9) + f[3](x) * (load ? 2.0 : .8)) + f[4](hs) * (load ? 5 : 2) + hs * (load ? 1.6 : .7); l2 += (y - l2) * kL; if (pass === 2) d[i] = l2 + (m[0](mech[i]) * .5 + m[1](mech[i]) * .35) * 1.3 + noise[i] * .020 * (load ? 1 + rpm / 2500 : .5);
@@ -87,7 +90,8 @@
     const cv = c.createConvolver(); cv.buffer = ir; n.wet = G(.25, lim); cv.connect(n.wet); n.send = G(1, cv);
     const white = new Float32Array(sr * 2 | 0); for (let i = 0; i < white.length; i++) white[i] = r() * 2 - 1; n.white = buf(white);
     // Engine
-    n.kit = { G, F, buf, loop, sr, reso, norm }; n.eng = G(0, n.cabin); n.eng.connect(n.send); const hp = F('highpass', 48, .6, n.eng); n.tone = F('lowpass', 3000, .4, hp); n.eb = BANDS.map((b, i) => [0, 1].map(k => { const g = G(0, n.tone); return { g, s: loop(buf(engine(b, k, sr, 40 + i * 2 + k)), g, .02) }; }));
+    n.kit = { G, F, buf, loop, sr, reso, norm }; n.eng = G(0, n.cabin); n.eng.connect(n.send); const hp = F('highpass', 48, .6, n.eng); n.tone = F('lowpass', 3000, .4, hp); n.eb = {}; // rendered when the car is first used
+    n.addEngine = (id) => n.eb[id] = ENGINES[id].bands.map((b, i) => [0, 1].map(k => { const g = G(0, n.tone); return { g, s: loop(buf(engine(ENGINES[id], b, k, sr, 40 + i * 2 + k)), g, c.currentTime + .02) }; }));
     n.air = G(0, n.cabin); n.airF = F('bandpass', 420, 1.1, n.air); loop(n.white, n.airF); // carburettor intake
     n.whine = G(0, n.cabin); n.w1 = c.createOscillator(); n.w2 = c.createOscillator(); n.w1.type = n.w2.type = 'triangle'; const wg = G(.4, n.whine); n.w1.connect(n.whine); n.w2.connect(wg); n.w1.start(); n.w2.start(); // straight-cut gears and axle
     // Road, sliding, wind, people
@@ -108,11 +112,11 @@
   }
   function drive(n, car, on, t) {
     if (t === n.heard) return; n.heard = t; // once per moment, or changes pile up while the audio clock stands still
-    const set = (p, v, k = .04) => p.setTargetAtTime(v, t, k), v = car.speed, rpm = U.clamp(car.rpm, 450, 5000), ld = U.clamp(car.load || 0, 0, 1), rn = (rpm - 600) / 3900;
+    const set = (p, v, k = .04) => p.setTargetAtTime(v, t, k), v = car.speed, id0 = NR.CAR.engine || 'v8', E = ENGINES[id0], BANDS = E.bands, rpm = U.clamp(car.rpm, 450, E.low + E.span + 500), ld = U.clamp(car.load || 0, 0, 1), rn = (rpm - E.low) / E.span; if (!n.eb[id0]) n.addEngine(id0); for (const k in n.eb) if (k !== id0) n.eb[k].forEach(b => b.forEach(q => set(q.g.gain, 0)));
     let i = 0; while (i < BANDS.length - 2 && rpm > BANDS[i + 1]) i++; const f = U.clamp((rpm - BANDS[i]) / (BANDS[i + 1] - BANDS[i]), 0, 1);
-    n.eb.forEach((b, j) => { const w = j === i ? Math.cos(f * Math.PI / 2) : j === i + 1 ? Math.sin(f * Math.PI / 2) : 0; b.forEach((q, k) => { set(q.g.gain, w * Math.sqrt(k ? ld : 1 - ld), .03); set(q.s.playbackRate, rpm / BANDS[j], .02); }); });
-    set(n.eng.gain, on && !car.quiet ? .40 + .26 * ld + .12 * rn : 0, .05); set(n.tone.frequency, 1700 + 3000 * rn + 5000 * ld, .05); set(n.air.gain, on ? ld * (.05 + .16 * rn) : 0, .05); set(n.airF.frequency, 260 + rpm * .14, .05);
-    const wh = Math.abs(car.wheels ? (car.wheels[2].w + car.wheels[3].w) / 2 : v / .36); set(n.w1.frequency, 20 + wh * 9 * 4.1 / TAU * 1, .02); set(n.w2.frequency, 20 + rpm / 60 * 17, .02); set(n.whine.gain, on ? (car.gear < 3 ? .020 : .007) * Math.min(1, wh / 20) * (.5 + ld * .5) : 0);
+    n.eb[id0].forEach((b, j) => { const w = j === i ? Math.cos(f * Math.PI / 2) : j === i + 1 ? Math.sin(f * Math.PI / 2) : 0; b.forEach((q, k) => { set(q.g.gain, w * Math.sqrt(k ? ld : 1 - ld), .03); set(q.s.playbackRate, rpm / BANDS[j], .02); }); });
+    set(n.eng.gain, on && !car.quiet ? (.40 + .26 * ld + .12 * rn) * (E.gain || 1) : 0, .05); set(n.tone.frequency, 1700 + 3000 * rn + 5000 * ld, .05); set(n.air.gain, on ? ld * (.05 + .16 * rn) : 0, .05); set(n.airF.frequency, 260 + rpm * .14, .05);
+    const wh = Math.abs(car.wheels ? (car.wheels[2].w + car.wheels[3].w) / 2 : v / NR.CAR.R); set(n.w1.frequency, 20 + wh * 9 * NR.CAR.final / TAU * 1, .02); set(n.w2.frequency, 20 + rpm / 60 * 17, .02); set(n.whine.gain, on ? (car.gear < NR.CAR.gears.length ? .020 : .007) * Math.min(1, wh / 20) * (.5 + ld * .5) : 0);
     const SF = car.surf ? car.surf.id : 'cobble', [id, loud, fast] = NR.PV.SOUND[SF] || [SF, 1, 1], soft = car.surf ? car.surf.soft : 0, lv = on && !car.air ? Math.min(1, Math.pow(v / 24, 1.15)) : 0; for (const k in n.road) { set(n.road[k].g.gain, k === id ? lv * loud * (k === 'sett' ? .75 : 1) * (1 + (car.jolt || 0) * .25) : 0, .07); set(n.road[k].s.playbackRate, U.clamp(v / 10 * (k === id ? fast : 1), .2, 3), .05); }
     const sl = on ? car.slip : 0; set(n.scr.gain, sl * (1 - soft) * .55, .04); set(n.s1.frequency, 620 + v * 9 + sl * 120, .08); set(n.dig.gain, sl * soft * .4, .04); set(n.digF.frequency, 600 + v * 22, .1);
     set(n.wind.gain, on ? Math.min(.35, v * v * .00030) : 0, .1); set(n.windF.frequency, 240 + v * 16, .1); set(n.folk.gain, on ? (A.inside ? .9 : 1.7) : 0, .1); set(n.gate.gain, on ? (performance.now() < A.talk ? .38 : 1) : 0, .05);

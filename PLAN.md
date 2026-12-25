@@ -2,11 +2,23 @@
 
 Goal: publish the game as a showcase of historic Narva.
 
-Today there are four stages, 13 buildings modelled from period photos, one car and one kind of weather. The interface is in English, with some Estonian names. The game itself is about 1 MB and needs no server.
+Today there are four stages, two cars, seven kinds of weather in three sets of times, a guided tour, and the interface in Estonian and English. The tables below the first list are the older plan; much of it is done. The game needs no server.
 
 **Size** is the amount of work: S is one small change, M is a feature, L is several connected features.
 
 ## Must implement
+
+**All 18 are done** and ticked (25 December 2026). The list is kept as it was asked for.
+
+Left out at the owner's wish: the extras for people in item 7 (better figures and movement). The people are simple figures.
+
+Still open:
+
+- Listening to the DKW's engine, the crowd and the town sounds
+- A native speaker reading the Estonian texts, above all the rally terms
+- Other browsers, phones, a weaker laptop and a gamepad; touch controls for driving
+- Medal times tried by people instead of the test driver
+- Choosing where to host it, and the link preview (title, description, picture)
 
 Asked for on 25 December 2026. The numbers are names, not the order. **Build order:**
 
@@ -15,24 +27,24 @@ Asked for on 25 December 2026. The numbers are names, not the order. **Build ord
 - **Then:** 7 with 15, 17 and 18 (look and sound), 8 (second car), 9 (tour), 10 (Estonian), 11 (about page), 12 (loose ends, final medal times).
 
 
-1. **Road at the start of Kreenholmi tee.** The road drops and looks broken. Find the cause and fix it, and check every other stage for the same fault.
-2. **Kreenholm from modern pictures.** Work out how the mills, gate, barracks, hospital and villas looked from present-day photos of the surviving buildings, and rebuild ours to match. Leave out later changes. The Georgi mill standing today is a replacement, so it can't be used.
-3. **Waterfalls.** Real falling white water, and the eastern fall must be visible too.
-4. **Road surfaces.** More variety. Research which streets had asphalt, setts, cobbles, macadam, gravel, flagstones or bare earth in the 1930s, then add wear, repairs, tracks, gutters and crossings.
-5. **More trees.** Overall, and above all by the entrance to Hermann castle, which looks barren.
-6. **Stages.** Review all five and condense or rebuild them so that together they show the city at its best. This changes routes, so new medal times are needed and old best times no longer apply.
-7. **Look and sound.** People, rooms behind windows, river life, town sounds.
-8. **Second car.** DKW F8, and E- number plates (Narva's letter) in place of N-.
-9. **Guided tour.** Uses the stories in `js/stories.js`, which nothing shows yet.
-10. **Estonian language.** With an ET / EN switch, Estonian as default.
-11. **About page.** Licence, sources, what is guessed.
-12. **Loose ends from the weather.** Slow switching on WebGL 2, too many draw calls in the evening, rough medal times.
-13. **Narva bridge deck.** Was it really wooden planks? Our timber deck is only inferred: photo captions call the bridge wooden, the museum calls it concrete. Research the 1920s-30s bridge (deck, structure, railings, name) and rebuild it to match. Do this together with the road surfaces (4). If the deck changes, its grip and sound change too.
-14. **Times by road condition, not by weather.** Keep only three sets of times, ghosts and medals: dry (clear, overcast, mist, evening, night), wet (rain) and snow (winter). Every dry condition must then have the same grip, so mist loses its small grip penalty. Clear-day times carry over; for other dry conditions the best time is kept. Do this with the stages (6).
-15. **Crowd sound.** The murmur sounds too strange. Replace it with something that reads as people: separate voices, calls, clapping and cheers as the car passes, quiet otherwise. If it can't be made convincing, keep only the clapping and cheers. Do this with look and sound (7).
-16. **Back yards.** Houses had yards with firewood sheds and outhouses, reached through a gate or passage. Check how many of ours have a yard and a way into it, research how it was in Narva, and add carriage gateways through the front, side gates, alleys, sheds, woodpiles and outhouses where missing. Do this before the trees (5).
-17. **Announcement columns and news stands.** Round poster columns (kuulutustetulp) at squares and wide corners, where they don't narrow the road. Research first whether Narva had them: look at period photos of the Town Hall square, Peetri plats and the station. If there is no evidence, add only a few and list them as guessed. Posters: cinema programmes, concerts in Pimeaed, the rally, a circus, a market day. News stands: the kiosk on the Town Hall square is documented (1928) and exists; add others only at likely places such as the station and Peetri plats. Do this with look and sound (7).
-18. **Funny shop signs.** Like "Tapa vorstid", a documented shop that can also be read as "kill the sausages". Look for more real ones first, then add a few invented ones on invented houses only, for example a shoemaker called Paljasjalg (Barefoot), a barber called Karu (Bear), J. Kukk (Rooster) selling chickens and eggs, a tailor called Nööp (Button). Keep them believable for the period and list them as invented. Do this with look and sound (7).
+1. ✅ **Road at the start of Kreenholmi tee.** The road drops and looks broken. Find the cause and fix it, and check every other stage for the same fault.
+2. ✅ **Kreenholm from modern pictures.** Work out how the mills, gate, barracks, hospital and villas looked from present-day photos of the surviving buildings, and rebuild ours to match. Leave out later changes. The Georgi mill standing today is a replacement, so it can't be used.
+3. ✅ **Waterfalls.** Real falling white water, and the eastern fall must be visible too.
+4. ✅ **Road surfaces.** More variety. Research which streets had asphalt, setts, cobbles, macadam, gravel, flagstones or bare earth in the 1930s, then add wear, repairs, tracks, gutters and crossings.
+5. ✅ **More trees.** Overall, and above all by the entrance to Hermann castle, which looks barren.
+6. ✅ **Stages.** Review all five and condense or rebuild them so that together they show the city at its best. This changes routes, so new medal times are needed and old best times no longer apply.
+7. ✅ **Look and sound.** People, rooms behind windows, river life, town sounds.
+8. ✅ **Second car.** DKW F8, and E- number plates (Narva's letter) in place of N-.
+9. ✅ **Guided tour.** Uses the stories in `js/stories.js`, which nothing shows yet.
+10. ✅ **Estonian language.** With an ET / EN switch, Estonian as default.
+11. ✅ **About page.** Licence, sources, what is guessed.
+12. ✅ **Loose ends from the weather.** Slow switching on WebGL 2, too many draw calls in the evening, rough medal times.
+13. ✅ **Narva bridge deck.** Was it really wooden planks? Our timber deck is only inferred: photo captions call the bridge wooden, the museum calls it concrete. Research the 1920s-30s bridge (deck, structure, railings, name) and rebuild it to match. Do this together with the road surfaces (4). If the deck changes, its grip and sound change too.
+14. ✅ **Times by road condition, not by weather.** Keep only three sets of times, ghosts and medals: dry (clear, overcast, mist, evening, night), wet (rain) and snow (winter). Every dry condition must then have the same grip, so mist loses its small grip penalty. Clear-day times carry over; for other dry conditions the best time is kept. Do this with the stages (6).
+15. ✅ **Crowd sound.** The murmur sounds too strange. Replace it with something that reads as people: separate voices, calls, clapping and cheers as the car passes, quiet otherwise. If it can't be made convincing, keep only the clapping and cheers. Do this with look and sound (7).
+16. ✅ **Back yards.** Houses had yards with firewood sheds and outhouses, reached through a gate or passage. Check how many of ours have a yard and a way into it, research how it was in Narva, and add carriage gateways through the front, side gates, alleys, sheds, woodpiles and outhouses where missing. Do this before the trees (5).
+17. ✅ **Announcement columns and news stands.** Round poster columns (kuulutustetulp) at squares and wide corners, where they don't narrow the road. Research first whether Narva had them: look at period photos of the Town Hall square, Peetri plats and the station. If there is no evidence, add only a few and list them as guessed. Posters: cinema programmes, concerts in Pimeaed, the rally, a circus, a market day. News stands: the kiosk on the Town Hall square is documented (1928) and exists; add others only at likely places such as the station and Peetri plats. Do this with look and sound (7).
+18. ✅ **Funny shop signs.** Like "Tapa vorstid", a documented shop that can also be read as "kill the sausages". Look for more real ones first, then add a few invented ones on invented houses only, for example a shoemaker called Paljasjalg (Barefoot), a barber called Karu (Bear), J. Kukk (Rooster) selling chickens and eggs, a tailor called Nööp (Button). Keep them believable for the period and list them as invented. Do this with look and sound (7).
 
 Not wanted: comparisons with 1944 or today.
 

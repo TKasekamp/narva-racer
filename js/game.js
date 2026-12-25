@@ -96,7 +96,17 @@
   }
 
   // ---------- flow ----------
-  function load(i) { sel = i; seen = false; viewI = -1; viewT = 0; $('#mcap').innerHTML = '';  st = W.stage(NR.STAGES[i]); { const [a, b] = NR.rail.crossing; let m = 1e9; for (const p of st.line) { const d = Math.hypot(p.x - a, p.z - b); if (d < m) { m = d; xProg = p.s; } } } dress(); drawMini(); }
+  // The first time a surface is drawn, the browser prepares it for the graphics card, which can stop the picture for a second or more.
+  // So one object of every kind is drawn here, out of sight or not, before anybody drives.
+  const warmed = new Set(); let warmLevel = -1;
+  function warm() {
+    if (warmLevel !== level) { warmed.clear(); warmLevel = level; } const back = [], rest = []; let n = 0;
+    scene.traverse(o => { if (o.isLight) return; if (!o.visible) { back.push([o, 'visible', false]); } if (!o.geometry || !o.material) return; const k = [].concat(o.material).map(m => m.uuid).join() + o.type + Object.keys(o.geometry.attributes) + !!o.instanceColor + o.castShadow + o.receiveShadow; if (warmed.has(k)) rest.push([o, o.layers.mask]); else { warmed.add(k); back.push([o, 'frustumCulled', o.frustumCulled]); n++; } });
+    if (!n) return; for (const [o, k] of back) o[k] = k === 'visible'; for (const [o] of rest) o.layers.mask = 0;
+    try { renderer._nodes.nodeFrame.update(); post.render(scene, cam, 0, false); } finally { for (const [o, k, v] of back) o[k] = v; for (const [o, m] of rest) o.layers.mask = m; }
+    post.cut(); NR.lodTick(cam); renderer._nodes.nodeFrame.update(); post.render(scene, cam, 0, false);
+  }
+  function load(i) { sel = i; seen = false; viewI = -1; viewT = 0; $('#mcap').innerHTML = '';  st = W.stage(NR.STAGES[i]); { const [a, b] = NR.rail.crossing; let m = 1e9; for (const p of st.line) { const d = Math.hypot(p.x - a, p.z - b); if (d < m) { m = d; xProg = p.s; } } } dress(); drawMini(); warm(); }
   function begin() {
     if (busy) return; A.start(); A.reset(); post.cut(); const p = st.at(9); car.reset(p.x, p.z, p.h); NR.phys.reset(); NR.rail.reset(); time = pen = acc = splitI = noteI = prog = wrong = offT = 0; splits = []; rec = []; warped = false; inp.gas = inp.brake = inp.steer = 0; camH = car.h; prog = 9; intro = !!st.def.intro && !seen; seen = true; cd = intro ? 4 + INTRO : 4; cdN = 0; state = 'count'; ghost = store.get(KEY('ghost')); ghostMesh.visible = false;
     document.body.className = 'race'; msg(''); $('#notes').innerHTML = ''; split = null; delta(); best(); NR.tour.saw(null); $('#street').textContent = ''; shown = null; $('#sight').className = '';

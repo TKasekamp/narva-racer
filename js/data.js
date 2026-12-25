@@ -69,7 +69,10 @@ NR.FLOW = [[2390,3405],[2412,3345],[2440,3295],[2470,3262],[2600,3165],[2690,309
 NR.FLOW2 = [[2541,3468],[2522,3400],[2505,3330],[2490,3280],[2470,3262]]; // the branch from the eastern fall
 // Landing stages: [on the bank, out in the water, boats tied to it]. The first is at the steamer harbour (Laevasadam, no. 98 on the plan); the rest are invented.
 NR.JETTIES = [[[2701,2026],[2714,2034],4],[[2657,2136],[2667,2138],3],[[2630,2245],[2639,2249],2],[[2744,2273],[2741,2261],3],[[2832,2246],[2826,2235],2],[[2694,2298],[2684,2294],2],[[2886,2130],[2875,2131],2]];
-NR.BOATS = [[[2712,2248],-1.2],[[2690,2130],1.9],[[2655,2372],-1.4]]; // boats out on the water: position, heading
+NR.BOATS = [[[2712,2248],-1.2],[[2690,2130],1.9],[[2655,2372],-1.4],[[2672,2196],1.4],[[2660,2300],-1.7],[[2682,2076],2.2],[[2640,2345],1.2]]; // boats out on the water: position, heading
+
+// Horse carts standing beside the four routes, set down on the nearest free ground: position, heading. Guesses
+NR.CARTS = [[[2420,2379],.4],[[2496,2773],1.2],[[2404,2752],2.6],[[2498,2090],.2],[[2608,2306],-1.3],[[2391,3190],1.6],[[2700,2356],3.0],[[2436,2466],1.5]];
 
 // Jaanilinn, the suburb on the east bank. Positions are pixels of the plan. Streets: [half width in metres, points...]
 NR.SUBURB = {

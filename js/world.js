@@ -126,6 +126,11 @@
 
   const bl = {}; // builders by material
   const houses = []; // oriented boxes, for overlap tests
+  // Boxes that may touch a circle, in the order they were added. A grid, since start-up asks this many thousand times.
+  const GRID = new Map(), WIDE = []; let seen = 0; houses.near = (x, z, r) => {
+    for (; seen < houses.length; seen++) { const o = houses[seen]; if (Math.hypot(o.w, o.d) > 56) { WIDE.push(seen); continue; } const k = Math.floor(o.x / 30) * 8192 + Math.floor(o.z / 30), l = GRID.get(k); l ? l.push(seen) : GRID.set(k, [seen]); }
+    const out = WIDE.slice(), R = r + 28.2; for (let i = Math.floor((x - R) / 30); i <= Math.floor((x + R) / 30); i++) for (let j = Math.floor((z - R) / 30); j <= Math.floor((z + R) / 30); j++) { const l = GRID.get(i * 8192 + j); if (l) for (const n of l) out.push(n); }
+    return out.sort((a, b) => a - b).map(n => houses[n]); };
   const WALLS = ['#efe6d2', '#f3ecdc', '#e8d6ac', '#e6c98a', '#d9b98e', '#e3c3ad', '#d8d6c4', '#c9cdb8', '#eee4cb', '#dcc7a0', '#cfb9a4'].map(rgb);
   const ROOFS = ['#a05b41', '#935340', '#ab6a4c', '#804a38', '#6b4538', '#5d4b40', '#565453', '#8f5745', '#a4654a'].map(rgb);
   const corners = (o) => { const f = frame(o.x, o.z, o.h), w = o.w / 2, d = o.d / 2; return [f(-w, 0, -d), f(w, 0, -d), f(w, 0, d), f(-w, 0, d)]; };
@@ -142,7 +147,7 @@
   const fits = (o, m = .1) => {
     const f = frame(o.x, o.z, o.h);
     for (const u of [-.5, -.25, 0, .25, .5]) for (const v of [-.5, 0, .5]) { const p = f(u * o.w, 0, v * o.d); if (W.streetSD(p[0], p[2]) > -m + (v === .5 ? .25 : 0)) return false; if (U.inside(p[0], p[2], RIVER)) return false; }
-    return !houses.some(q => overlap(o, q));
+    return !houses.near(o.x, o.z, Math.hypot(o.w, o.d) / 2).some(q => overlap(o, q));
   };
 
   // A house: local +z faces the street, eaves along x (or gable to the street if o.gable).
@@ -228,7 +233,7 @@
       for (const [i, p] of pr.entries()) for (const k of [-1, 1]) {
         const nx = -Math.sin(p.h) * k, nz = Math.cos(p.h) * k, x = p.x + nx * (s.w + .2), z = p.z + nz * (s.w + .2);
         if (W.streetSD(x, z) > .12 || U.inside(x, z, RIVER) && s.surf !== 'g' || s.n === 'Peetri plats' && NR.squares.inMarket(x + nx * 4, z + nz * 4, 2)) continue;
-        const probe = { x: x + nx * .7, z: z + nz * .7, h: p.h, w: .8, d: .8 }; probe.c = corners(probe); if (houses.some(q => !q.res && overlap(probe, q))) continue;
+        const probe = { x: x + nx * .7, z: z + nz * .7, h: p.h, w: .8, d: .8 }; probe.c = corners(probe); if (houses.near(probe.x, probe.z, 1).some(q => !q.res && overlap(probe, q))) continue;
         const wide = claim(x + nx * 1.5, z + nz * 1.5, p.h, .6, 3); if (W.keyList.some(q => !q.spot && overlap(wide, q))) continue;
         const y = sampleG(x, z), f = frame(x + nx * .2, z + nz * .2, p.h), town = s.sides.includes(k > 0 ? 'R' : 'L') && !s.from;
         if (east) { NR.suburb.edge({ box, bl }, x / S + M.OX, k, f, y, i); continue; }
@@ -351,7 +356,7 @@
     NR.south.build(scene, { B, town, box, drum, lathe, frame, wall, claim, overlap, spire, rgb, streetSD: W.streetSD, river: RIVER, houses, height: LAND.height, ground: sampleG, paint: (o) => ground(NR.south.box, o) });
     NR.crowd(scene, town.people, sampleG); const st = town.stacks.filter((_, i) => i % 5 === 0), at = (x, y, h) => { const p = NR.toWorld([x, y]); return [p[0], sampleG(...p) + h, p[1]]; };
     W.ambient = NR.ambient(scene, st, [at(2529, 2216, 34), at(2569, 2223, 30), at(2491, 2394, 48), at(2743, 2400, 30)], [[2690, 2200], [2660, 2320], [2720, 2060], [2790, 2200], [2640, 2440]].map(p => { const q = NR.toWorld(p); return [q[0], 11, q[1]]; }), town.stacks.filter((_, i) => i % 5 === 2 || i % 5 === 4)); W.life = (g, s) => town.life(g, s, s.def.south ? [...STREETS, ...SOUTH] : STREETS); W.streets = [...STREETS, ...SOUTH]; W.town = town;
-    W.houseAt = (x, z) => houses.find(q => !q.res && !q.small && Math.abs((x - q.x) * Math.cos(q.h) + (z - q.z) * Math.sin(q.h)) < q.w / 2 && Math.abs((z - q.z) * Math.cos(q.h) - (x - q.x) * Math.sin(q.h)) < q.d / 2);
+    W.houseAt = (x, z) => houses.near(x, z, 0).find(q => !q.res && !q.small && Math.abs((x - q.x) * Math.cos(q.h) + (z - q.z) * Math.sin(q.h)) < q.w / 2 && Math.abs((z - q.z) * Math.cos(q.h) - (x - q.x) * Math.sin(q.h)) < q.d / 2);
     // tops of ground and houses on a coarse grid, to tell quickly whether the river is in view
     const TC = 4, tx = Math.ceil(WX / TC), tz = Math.ceil(WZ / TC), tops = new Float32Array(tx * tz); for (let j = 0; j < tz; j++) for (let i = 0; i < tx; i++) tops[j * tx + i] = sampleG(X0 + (i + .5) * TC, Z0 + (j + .5) * TC); for (const h of W.solidClaims) { const c = Math.cos(h.h), s = Math.sin(h.h), y = h.ey || sampleG(h.x, h.z) + 7; for (let a = -h.w / 2 + 1; a <= h.w / 2; a += 3) for (let b = -h.d / 2 + 1; b <= h.d / 2; b += 3) { const i = (h.x + a * c - b * s - X0) / TC | 0, j = (h.z + a * s + b * c - Z0) / TC | 0; if (i >= 0 && j >= 0 && i < tx && j < tz) tops[j * tx + i] = Math.max(tops[j * tx + i], y); } }
     const cr = (a, b, t) => [U.lerp(bA[0], bB[0], t) + bD[1] * a, U.lerp(bA[1], bB[1], t) - bD[0] * a], piers = W.bridge.piers.map(t => [...cr(BR.w + 2, 0, t), bD[1], -bD[0], 2.3]);

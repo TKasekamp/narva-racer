@@ -63,6 +63,7 @@
     return n;
   }
   function drive(n, car, on, t) {
+    if (t === n.heard) return; n.heard = t; // once per moment, or changes pile up while the audio clock stands still
     const set = (p, v, k = .04) => p.setTargetAtTime(v, t, k), v = car.speed, rpm = U.clamp(car.rpm, 450, 5000), ld = U.clamp(car.load || 0, 0, 1), rn = (rpm - 600) / 3900;
     let i = 0; while (i < BANDS.length - 2 && rpm > BANDS[i + 1]) i++; const f = U.clamp((rpm - BANDS[i]) / (BANDS[i + 1] - BANDS[i]), 0, 1);
     n.eb.forEach((b, j) => { const w = j === i ? Math.cos(f * Math.PI / 2) : j === i + 1 ? Math.sin(f * Math.PI / 2) : 0; b.forEach((q, k) => { set(q.g.gain, w * Math.sqrt(k ? ld : 1 - ld), .03); set(q.s.playbackRate, rpm / BANDS[j], .02); }); });

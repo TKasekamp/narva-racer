@@ -45,6 +45,9 @@
     return U.cell(G[k], G[k + 1], G[k + NX], G[k + NX + 1], u, v);
   };
   W.ground = sampleG;
+  W.cut = (x0, z0, x1, z1, top) => { // lower the ground to top(x, z), but never under a street
+    for (let j = Math.max(0, Math.ceil((z0 - Z0) / C)); j <= Math.min(NZ - 1, (z1 - Z0) / C); j++) for (let i = Math.max(0, Math.ceil((x0 - X0) / C)); i <= Math.min(NX - 1, (x1 - X0) / C); i++) { const x = X0 + i * C, z = Z0 + j * C; if (W.streetSD(x, z) < .5) G[j * NX + i] = Math.min(G[j * NX + i], top(x, z)); }
+  };
   W.height = (x, z) => { // what a wheel stands on
     const t = (x - bA[0]) * bD[0] + (z - bA[1]) * bD[1], l = Math.abs(-(x - bA[0]) * bD[1] + (z - bA[1]) * bD[0]);
     if (t > 0 && t < bL && l < BR.w + 1.5) return U.lerp(bY0, bY1, t / bL) + (l > BR.w + .1 ? .16 * Math.min(1, t / 3, (bL - t) / 3) : 0); if (z > Z1) return NR.south.height(x, z);
@@ -161,9 +164,11 @@
 
   // A house: local +z faces the street, eaves along x (or gable to the street if o.gable).
   let town; // the invented houses, see town.js
+  // Floors follow the street (corners 2 and 3), not the highest corner: where the yard behind is higher, the house stands up to a metre into the slope.
+  NR.floorY = (gy) => { const front = Math.max(gy[2], gy[3]), back = Math.max(gy[0], gy[1]); return front + Math.max(0, back - front - 1) + .15; };
   function house(o) { // real buildings and churches
     const f = frame(o.x, o.z, o.h), w = o.w / 2, d = o.d / 2, gy = o.c.map(p => sampleG(p[0], p[2]));
-    const y0 = Math.min(...gy) - .6, y1 = Math.max(...gy) + .15, F = 3.15, fl = o.floors, ey = y1 + (o.H || fl * F), col = o.col || WALLS[rnd() * WALLS.length | 0], rc = o.roof || ROOFS[rnd() * ROOFS.length | 0];
+    const y0 = Math.min(...gy) - .6, y1 = NR.floorY(gy), F = 3.15, fl = o.floors, ey = y1 + (o.H || fl * F), col = o.col || WALLS[rnd() * WALLS.length | 0], rc = o.roof || ROOFS[rnd() * ROOFS.length | 0];
     const P = [f(-w, 0, -d), f(w, 0, -d), f(w, 0, d), f(-w, 0, d)], L = [o.w, o.d, o.w, o.d];
     box(bl.plain, f, -w - .06, w + .06, -d - .06, d + .06, y0, y1 + .45, [.42, .4, .37], 4, false);
     for (let i = 0; i < 4; i++) wall(bl.plast, P[i], P[(i + 1) % 4], y1 - .5, ey, [0, L[i] / 4, (y1 - .5) / 4, ey / 4], col), foot(bl.plast, .74);

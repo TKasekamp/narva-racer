@@ -29,7 +29,7 @@
   let busy = false; function setWeather(id) { X.use(id); setAir(X.airOf(X.id)); $('#wx').value = X.id; }
   X.follow('sound', (c) => { A.rain = c.rain; A.snow = c.snow; });
   $('#wx').innerHTML = Object.values(X.list).map(c => `<option value="${c.id}">${T('wx_' + c.id)}</option>`).join(''); $('#wx').value = X.id;
-  $('#wx').onchange = (e) => { const id = e.target.value; e.target.blur(); store.set('wx', id); if (busy) return; busy = true; $('#busy').className = 'on'; setTimeout(() => { setWeather($('#wx').value); post.cut(); menu(); setTimeout(() => { $('#busy').className = ''; busy = false; }, 60); }, 60); };
+  $('#wx').onchange = (e) => { const id = e.target.value; e.target.blur(); store.set('wx', id); if (busy) return; busy = true; $('#busy').className = 'on'; const drawn = (f) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(f, 0))); drawn(() => { setWeather($('#wx').value); post.cut(); menu(); drawn(() => { $('#busy').className = ''; busy = false; }); }); }; // the notice is on the screen before the work starts, and stays until the new picture is there
 
   // The car, picked on the title screen. Its model is built when it is first needed.
   function setCar(id) { NR.cars.use(id); if (mesh) mesh.visible = ghostMesh.visible = false; [mesh, ghostMesh] = NR.cars.meshes(scene); NR.phys.car(); car.reset(car.x, car.z, car.h); $('#car').value = NR.cars.now.id; }

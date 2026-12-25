@@ -42,7 +42,7 @@
   const Z1 = Z0 + (NZ - 1) * C, sampleG = (x, z) => {
     if (z > Z1) return NR.south.ground(x, z);
     const fx = U.clamp((x - X0) / C, 0, NX - 1.001), fz = U.clamp((z - Z0) / C, 0, NZ - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * NX + i;
-    return (G[k] * (1 - u) + G[k + 1] * u) * (1 - v) + (G[k + NX] * (1 - u) + G[k + NX + 1] * u) * v;
+    return U.cell(G[k], G[k + 1], G[k + NX], G[k + NX + 1], u, v);
   };
   W.ground = sampleG;
   W.height = (x, z) => { // what a wheel stands on

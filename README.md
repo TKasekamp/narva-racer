@@ -21,6 +21,20 @@ The **Weather** menu beside it has a clear day, overcast, rain, morning mist, ev
 
 Best times, splits and the ghost of your best run are stored in your browser (localStorage).
 
+## The guided tour
+
+**Ringkäik**, beside the stages on the title screen, needs no driving. The camera flies past 25 sights in about 13 minutes, moves slowly round each one, and goes on by itself when there has been time to read. Twenty-one more sights can be picked from the map or the list, by district. Every card says what the look of the sight rests on and links to the sources. The tour runs in the weather chosen on the title screen and starts over after the last stop.
+
+| Key | Action |
+|---|---|
+| Right / left arrow | Next / previous sight |
+| Space | Pause and go on |
+| L | Map and list |
+| M | Sound |
+| Esc | Leave |
+
+Drag the picture to look around. Buttons do the same with a mouse or a finger. Church bells and their pitches are **invented**.
+
 ## The stages
 
 | Stage | Length | What it shows |
@@ -73,7 +87,7 @@ To see them, pick stage 2, **Vanalinn (Old Town)**. It passes most of the buildi
 
 The other stages show names too: the mills, the falls and the settlement on stage 3, the churches of Joaorg and the station on stage 4, and the castles on stages 1 and 4. Those are simpler shapes, and the table does not cover them.
 
-The last column says what the shape rests on: **photo** means a whole front was seen, **partial** only a part, such as the portal, with the rest invented, and **description** that there was only text. `NR.SIGHTS` in `js/data.js` holds the same grade for every sight, and `js/stories.js` has a short story with its sources for each, in English and Estonian. The game does not show the stories yet.
+The last column says what the shape rests on: **photo** means a whole front was seen, **partial** only a part, such as the portal, with the rest invented, and **description** that there was only text. `NR.SIGHTS` in `js/data.js` holds the same grade for every sight, and `js/stories.js` has a short story with its sources for each, in English and Estonian. The guided tour shows both, and the stories of the sights you passed are listed after a stage and in the pause menu.
 
 Window counts, portals, gables, oriels and signs follow the photos. **Colours are guesses**: the photos are black and white. Except for the Poorten house, sizes are estimated from the plan's lots and the photos. Sides and backs that no photo shows are guessed.
 
@@ -165,6 +179,7 @@ The other shops and signs, horse carts, parked cars, back yards and people are i
 - `js/car.js`: driving physics
 - `js/physics.js`: Jolt: loose objects and rollovers
 - `js/carmodel.js`: the car
+- `js/tour.js`: the guided tour: camera, cards, map and list, in English and Estonian
 - `js/game.js`: stages, timing, ghost, cameras, HUD
 - `js/audio.js`: synthesised sound
 

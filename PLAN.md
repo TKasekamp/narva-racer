@@ -6,6 +6,25 @@ Today there are four stages, 13 buildings modelled from period photos, one car a
 
 **Size** is the amount of work: S is one small change, M is a feature, L is several connected features.
 
+## Must implement
+
+Asked for on 25 December 2026. In the order they will be built.
+
+1. **Road at the start of Kreenholmi tee.** The road drops and looks broken. Find the cause and fix it, and check every other stage for the same fault.
+2. **Kreenholm from modern pictures.** Work out how the mills, gate, barracks, hospital and villas looked from present-day photos of the surviving buildings, and rebuild ours to match. Leave out later changes. The Georgi mill standing today is a replacement, so it can't be used.
+3. **Waterfalls.** Real falling white water, and the eastern fall must be visible too.
+4. **Road surfaces.** More variety. Research which streets had asphalt, setts, cobbles, macadam, gravel, flagstones or bare earth in the 1930s, then add wear, repairs, tracks, gutters and crossings.
+5. **More trees.** Overall, and above all by the entrance to Hermann castle, which looks barren.
+6. **Stages.** Review all five and condense or rebuild them so that together they show the city at its best. This changes routes, so new medal times are needed and old best times no longer apply.
+7. **Look and sound.** People, rooms behind windows, river life, town sounds.
+8. **Second car.** DKW F8, and E- number plates (Narva's letter) in place of N-.
+9. **Guided tour.** Uses the stories in `js/stories.js`, which nothing shows yet.
+10. **Estonian language.** With an ET / EN switch, Estonian as default.
+11. **About page.** Licence, sources, what is guessed.
+12. **Loose ends from the weather.** Slow switching on WebGL 2, too many draw calls in the evening, rough medal times.
+
+Not wanted: comparisons with 1944 or today.
+
 ## Recommended order
 
 1. **Ready to publish**: Estonian, a way to look around without racing, facts about the buildings, touch controls, credits and licence

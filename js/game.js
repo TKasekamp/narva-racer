@@ -69,7 +69,7 @@
   function dress() {
     if (stageObj) { scene.remove(stageObj); NR.lodDrop(stageObj); X.drop(stageObj); stageObj.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } stageObj = new THREE.Group(); const rnd = U.rng(st.bales.length + 7);
     const ppl = []; st.bales.forEach(([x, z, a]) => { for (let k = 0; k < 3; k++) { const d = 1.2 + k * 1 + rnd() * .5, px = x + Math.cos(a) * d + (rnd() - .5) * 1.2, pz = z + Math.sin(a) * d + (rnd() - .5) * 1.2; if (rnd() < .72 && W.streetSD(px, pz) > .5 && st.sd(px, pz) < -.9 && ppl.length < 420) ppl.push([px, pz, a + Math.PI]); } });
-    const loose = [NR.bales(stageObj, st.bales, W.height), ...NR.clutter(stageObj, st, W)]; if (st.bales.length || loose.length > 1) NR.phys.stage(loose); NR.crowd(stageObj, ppl, W.height, true); W.life(stageObj, st); crowd = ppl.concat(W.town.cheer || []);
+    const loose = [...NR.bales(stageObj, st.bales, W.height), ...NR.clutter(stageObj, st, W)]; if (loose.length) NR.phys.stage(loose); NR.crowd(stageObj, ppl, W.height, true); W.life(stageObj, st); crowd = ppl.concat(W.town.cheer || []);
     stageObj.add(banner(st.at(st.start), 'START · NARVA 1939', '#6d1f1b'), banner(st.at(st.finish), 'FINIŠ · ' + st.def.name.toUpperCase(), '#23405a')); st.splits.forEach((s, i) => stageObj.add(banner(st.at(s), 'VAHEAEG ' + (i + 1), '#4d4a35')));
     bunting();
     scene.add(stageObj); NR.still(stageObj);

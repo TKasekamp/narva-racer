@@ -33,7 +33,7 @@
     // list: instanced meshes with userData.loose = { shape: ['box', x, y, z] or ['drum', radius, half height], mass, at: [{ p, q, s }] }
     stage(list) {
       if (!X.ready) return; for (const o of loose) { const i = o.b.GetID(); bi.RemoveBody(i); bi.DestroyBody(i); } loose = [];
-      for (const im of list) { const { shape: [k, ...a], mass, at } = im.userData.loose, sh = k === 'box' ? new J.BoxShape(vec(...a), .03) : new J.CylinderShape(a[1], a[0], .03); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false;
+      for (const im of list) { const { shape: [k, ...a], mass, at } = im.userData.loose, sh = k === 'box' ? new J.BoxShape(vec(...a), .03) : new J.CylinderShape(a[1], a[0], .03); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = !!im.boundingSphere;
         at.forEach((t, i) => { const s = new J.BodyCreationSettings(sh, new J.RVec3(t.p.x, t.p.y, t.p.z), quat(t.q), J.EMotionType_Dynamic, LOOSE); s.mOverrideMassProperties = J.EOverrideMassProperties_CalculateInertia; s.mMassPropertiesOverride.mMass = mass; s.mFriction = .7; s.mRestitution = k === 'box' ? .05 : .25; s.mAngularDamping = .25; s.mMotionQuality = J.EMotionQuality_LinearCast; const b = bi.CreateBody(s); bi.AddBody(b.GetID(), J.EActivation_DontActivate); J.destroy(s); loose.push({ b, im, i, t, was: false }); }); }
     },
     reset() { // everything back in its place for a new run

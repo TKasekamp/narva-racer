@@ -25,8 +25,8 @@
       X.car(); world.GetPhysicsSystem().OptimizeBroadPhase(); X.ready = true;
     },
     car() { // the car: body, cabin and four wheels, with the centre of mass where car.js has it
-      if (!world) return; if (body) { bi.RemoveBody(id); bi.DestroyBody(id); body = null; } freed = false; const h = NR.CAR.hull || { body: [0, .57, 1.98, .24, .76], cabin: [-.35, 1.10, .95, .30, .60], wheel: [.36, .09] }, [bx, by, ...bs] = h.body, [cx, cy, ...cs] = h.cabin;
-      const c = new J.StaticCompoundShapeSettings(), I = new J.Quat(0, 0, 0, 1), side = quat(q.setFromAxisAngle(v.set(1, 0, 0), Math.PI / 2)); c.AddShapeShape(vec(bx, by, 0), I, new J.BoxShape(vec(...bs), .05), 0); c.AddShapeShape(vec(cx, cy, 0), I, new J.BoxShape(vec(...cs), .12), 0); for (const [x, z] of NR.WHEELS) c.AddShapeShape(vec(x, h.wheel[0], z), side, new J.CylinderShape(h.wheel[1], h.wheel[0], .03), 0);
+      if (!world) return; if (body) { bi.RemoveBody(id); bi.DestroyBody(id); body = null; } freed = false; const h = { body: [0, .57, 1.98, .24, .76], cabin: [-.35, 1.10, .95, .30, .60], wheel: [.36, .09] }, [bx, by, ...bs] = h.body, [cx, cy, ...cs] = h.cabin;
+      const c = new J.StaticCompoundShapeSettings(), I = new J.Quat(0, 0, 0, 1), side = quat(q.setFromAxisAngle(v.set(1, 0, 0), Math.PI / 2)); c.AddShapeShape(vec(bx, by, 0), I, new J.BoxShape(vec(...bs), .05), 0); c.AddShapeShape(vec(cx, cy, 0), I, new J.BoxShape(vec(...cs), .12), 0); for (const [x, z] of NR.CAR.wheels) c.AddShapeShape(vec(x, h.wheel[0], z), side, new J.CylinderShape(h.wheel[1], h.wheel[0], .03), 0);
       const sh = build(c), g = sh.GetCenterOfMass(), o = new J.OffsetCenterOfMassShape(sh, vec(-g.GetX(), NR.CAR.hcg - g.GetY(), 0)); const s = new J.BodyCreationSettings(o, P, Q, J.EMotionType_Dynamic, CAR); s.mOverrideMassProperties = J.EOverrideMassProperties_CalculateInertia; s.mMassPropertiesOverride.mMass = NR.CAR.m; s.mFriction = .45; s.mRestitution = .05; s.mAllowSleeping = false; s.mGravityFactor = 0; s.mLinearDamping = 0; s.mAngularDamping = .1;
       body = bi.CreateBody(s); id = body.GetID(); bi.AddBody(id, J.EActivation_Activate); J.destroy(s);
     },

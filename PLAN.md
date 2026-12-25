@@ -14,7 +14,7 @@ Left out at the owner's wish: the extras for people in item 7 (better figures an
 
 Still open:
 
-- Listening to the DKW's engine, the crowd and the town sounds
+- Listening to the crowd and the town sounds
 - A native speaker reading the Estonian texts, above all the rally terms
 - Other browsers, phones, a weaker laptop and a gamepad; touch controls for driving
 - Medal times tried by people instead of the test driver
@@ -34,7 +34,7 @@ Asked for on 25 December 2026. The numbers are names, not the order. **Build ord
 5. ✅ **More trees.** Overall, and above all by the entrance to Hermann castle, which looks barren.
 6. ✅ **Stages.** Review all five and condense or rebuild them so that together they show the city at its best. This changes routes, so new medal times are needed and old best times no longer apply.
 7. ✅ **Look and sound.** People, rooms behind windows, river life, town sounds.
-8. ✅ **Second car.** DKW F8, and E- number plates (Narva's letter) in place of N-.
+8. ✅ **Second car.** E- number plates (Narva's letter) in place of N-. A DKW F8 was built too, then taken out again: too slow to be fun.
 9. ✅ **Guided tour.** Uses the stories in `js/stories.js`, which nothing shows yet.
 10. ✅ **Estonian language.** With an ET / EN switch, Estonian as default.
 11. ✅ **About page.** Licence, sources, what is guessed.

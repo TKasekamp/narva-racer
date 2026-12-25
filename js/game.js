@@ -23,7 +23,7 @@
   let busy = false; function setWeather(id) { X.use(id); setAir(X.airOf(X.id)); $('#wx').value = X.id; }
   X.follow('sound', (c) => { A.rain = c.rain; A.snow = c.snow; });
   $('#wx').innerHTML = Object.values(X.list).map(c => `<option value="${c.id}">${c.name}${c.extra ? ' (extra)' : ''}</option>`).join(''); $('#wx').value = X.id;
-  $('#wx').onchange = (e) => { const id = e.target.value; e.target.blur(); store.set('wx', id); if (busy) return; busy = true; $('#busy').className = 'on'; setTimeout(() => { setWeather($('#wx').value); post.cut(); menu(); requestAnimationFrame(() => requestAnimationFrame(() => { $('#busy').className = ''; busy = false; })); }, 60); };
+  $('#wx').onchange = (e) => { const id = e.target.value; e.target.blur(); store.set('wx', id); if (busy) return; busy = true; $('#busy').className = 'on'; setTimeout(() => { setWeather($('#wx').value); post.cut(); menu(); setTimeout(() => { $('#busy').className = ''; busy = false; }, 60); }, 60); };
 
   // ---------- dust ----------
   const dust = NR.dust(scene, 160);

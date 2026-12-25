@@ -39,6 +39,7 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 | Cathedral, St John's | Places from the plan, shapes from period photos and written descriptions. No tower height was found: about 52 m for the cathedral and 64 m for St John's are scaled from one photo, give or take 15 %. St John's was clearly the taller. Backs and roofs no photo shows are **guessed** |
 | Peetri market | That it was here, how many sold and what stood in which part follow a description of 1927. Where the entrance was, the stalls, and the places of the pumps and buses are **guessed** |
 | Town Hall square | The taxi rank, newspaper kiosk, phone booth and loudspeakers are documented for the years between the wars. Where each stood and what it looked like is **guessed** |
+| Poster columns, news stands, notice boards | A photo of the 1920s shows a pale round column with a conical cap at the west end of the bridge, and beside it a wooden kiosk with a gabled roof and a white awning; both stand there. The council put up three newspaper kiosks in 1928: on the Town Hall square, at the corner of Vestervalli and Hermanni, and on Peetri plats. No photo of those was found, so their look is **guessed**, and each stands on the nearest free ground. The other three columns (Town Hall square, Peetri plats, the corner before the station), both notice boards, what the wooden kiosk sold, and that the column still stood in 1939 are **guesses**. All posters are **invented**: general kinds of event, no real people or films |
 | Bastions, Pimeaed | The Victoria and Pax bastions stand where the plan has them. The written height of 16 m for Victoria's front is not reached here, because the ground is only estimated. Wall details, bandstand and the look of the fountain are **guessed** |
 | Hahn's staircase | 93 steps and six landings, built in 1875, are documented. Its line was not found; the end of Mäe street is a **guess** from a shape on the plan |
 | Road bridge | Timber arches on stone piers, granite icebreakers, planks laid lengthwise, raised footways, pale iron railings with scrolls, one curved lamp on each side over a pier, and two obelisks at each end: photos of the 1920s in the archive of the University of Tartu, and a note that concrete was used only for the underwater part of the piers. **Guessed**: five spans (the photos show at least five), all measures, details of the railing, colours, and that the planks were still there in 1939, since no dated photo of the deck from the 1930s was found |
@@ -144,6 +145,7 @@ The other shops and signs, horse carts, parked cars, back yards and people are i
 - `js/bridge.js`: the road bridge
 - `js/town.js`: the invented houses and street life
 - `js/green.js`: which trees stand where, hay, meadows, the garden before Hermann Castle
+- `js/signs.js`: poster columns, news stands, notice boards and their posters
 - `js/yards.js`: gateways, yard walls, gates and alleys, and what stands in the back yards
 - `js/castles.js`: Hermann Castle and Ivangorod
 - `js/textures.js`: surface materials

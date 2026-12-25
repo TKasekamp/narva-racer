@@ -11,7 +11,7 @@
 
   // ---------- things that stand on squares; f: local frame, y: ground ----------
   const sheet = (b, P, c) => { b.quad(...P, uv, c); b.quad(P[3], P[2], P[1], P[0], uv, c); };
-  const kit = (K) => { const { frame, box, drum, face } = K, W = K.wood, P = K.plain, one = (p) => K.rnd() < p, pick = (a) => a[K.rnd() * a.length | 0], T = {};
+  const kit = S.kit = (K) => { const { frame, box, drum, face } = K, W = K.wood, P = K.plain, one = (p) => K.rnd() < p, pick = (a) => a[K.rnd() * a.length | 0], T = {};
     const art = T.art = (f, n, x, y, z, w, h) => { const c = NR.keyCell[n]; K.art.quad(f(x - w / 2, y, z), f(x + w / 2, y, z), f(x + w / 2, y + h, z), f(x - w / 2, y + h, z), [[c[0], c[1]], [c[2], c[1]], [c[2], c[3]], [c[0], c[3]]], [1, 1, 1]); }, turn = (f, a, x = 0, z = 0) => { const p = f(x, 0, z), q = f(x + Math.cos(a), 0, z + Math.sin(a)); return frame(p[0], p[2], Math.atan2(q[2] - p[2], q[0] - p[0])); }; T.turn = turn;
     const pile = (f, x, z, y, kind) => { // what lies on the counter
       if (kind === 'fish') { box(W, f, x - .5, x + .5, z - .3, z + .3, y, y + .12, [.45, .42, .36], 1); for (let i = 0; i < 9; i++) box(P, f, x - .42 + i * .1, x - .36 + i * .1, z - .2 + (i % 3) * .03, z + .18, y + .12, y + .17, i % 2 ? [.46, .50, .52] : [.33, .36, .38]); }
@@ -67,5 +67,5 @@
   // ---------- Town Hall square, set out for each stage: nothing where the cars go, and what stands inside the ropes stops a car ----------
   S.life = (st, K, ppl, cars) => { const T = kit(K), W = NR.world, out = []; const put = (x, y, h, r, make) => { const p = px(x, y); let d = 1e9; for (const q of st.line) d = Math.min(d, Math.hypot(q.x - p[0], q.z - p[1])); const sd = st.sd(p[0], p[1]); if (sd > -r - 1.2 && (d < 7.5 + r || sd < r + 1.2 || st.bales.some(b => Math.hypot(b[0] - p[0], b[1] - p[1]) < r + 1.4))) return false; make(K.frame(p[0], p[1], h), K.ground(p[0], p[1]), p); st.posts.push([p[0], p[1], r]); out.push(p); return true; };
     const free = (x, z) => st.sd(x, z) < -3; if (put(2504.2, 2161.2, Math.PI, 1.6, T.kiosk)) for (const [x, y] of [[2503.6, 2159.4], [2504.6, 2159], [2502.9, 2158.7]]) { const p = px(x, y); if (free(...p)) ppl.push([p[0], p[1], Math.PI / 2 + .1]); }
-    put(2480.9, 2150.6, -Math.PI / 2, .75, T.booth); put(2497, 2157.6, 0, .3, T.speaker); put(2486.6, 2164.6, 0, .25, (f, y) => T.board(f, y, 'TAKSO')); for (const [i, x] of [2489.4, 2492.6, 2495.8].entries()) put(x, 2163.6, 0, 1.9, (f, y, p) => cars.push([p[0], p[1], 0, .2 * i, 100])); return out; };
+    put(2480.9, 2150.6, -Math.PI / 2, .75, T.booth); put(2497, 2157.6, 0, .3, T.speaker); put(2499.5, 2162.6, 0, .85, (f, y, p) => NR.signs.column(K.plain, p[0], p[1], y));  put(2486.6, 2164.6, 0, .25, (f, y) => T.board(f, y, 'TAKSO')); for (const [i, x] of [2489.4, 2492.6, 2495.8].entries()) put(x, 2163.6, 0, 1.9, (f, y, p) => cars.push([p[0], p[1], 0, .2 * i, 100])); return out; };
 })();

@@ -118,6 +118,23 @@ The street lamps are guessed: about every 31 m, on a bracket where there is a ho
 
 Seven types, mixed by street: steep-roofed merchant houses with stone portals, some with stepped or curved gables; classicist houses; three-floor tenements with balconies; mansard houses; low lane houses; red-brick warehouses; and wooden houses. The stone types follow photos of Narva. The wooden ones, mostly across the river and on the edges, borrow from other Estonian towns, such as Tartu's Karlova and Tallinn's Kalamaja. How many of each stood on a given street is a guess.
 
+Twelve houses carry signs with a joke. All twelve are invented; TAPA VORSTID on Suur 12 is documented and gave the idea (Tapa is a town, and also means "kill").
+
+| Sign | The joke |
+|---|---|
+| J. KUKK · kanad ja munad | Mr Rooster sells hens and eggs |
+| M. NÖÖP · rätsep | Mr Button, tailor |
+| J. HILINE · kellassepp | Mr Late, watchmaker |
+| KARU JA POEG · habemeajajad | Bear & Son, barbers |
+| H. VIHM · vihmavarjud | Mr Rain, umbrellas |
+| K. NÄLG · söögimaja | Mr Hunger's eating house |
+| J. TANG · hambaarst | Mr Pliers, dentist |
+| P. PALJASJALG · kingsepp | Mr Barefoot, shoemaker |
+| L. KÜLM · ahjud ja pliidid | Mr Cold, stoves and ranges |
+| MUSTLA PESUMAJA · pesu ja triikimine | Laundry named after the town of Mustla, which sounds like "dirty place" |
+| A. MAGUS · silgud ja soolakala | Mr Sweet sells salted fish |
+| KOERU VORSTID · suitsuvorst ja sült | Sausages from the town of Koeru, which starts with "dog" (koer) |
+
 The other shops and signs, horse carts, parked cars, back yards and people are invented too. Along the rally route people stand at doors and shop fronts and step back when the car comes close. You cannot hit them.
 
 ## How it looks, drives and sounds
@@ -145,7 +162,7 @@ The other shops and signs, horse carts, parked cars, back yards and people are i
 - `js/bridge.js`: the road bridge
 - `js/town.js`: the invented houses and street life
 - `js/green.js`: which trees stand where, hay, meadows, the garden before Hermann Castle
-- `js/signs.js`: poster columns, news stands, notice boards and their posters
+- `js/signs.js`: poster columns, news stands, notice boards, their posters, and the funny shop signs
 - `js/yards.js`: gateways, yard walls, gates and alleys, and what stands in the back yards
 - `js/castles.js`: Hermann Castle and Ivangorod
 - `js/textures.js`: surface materials

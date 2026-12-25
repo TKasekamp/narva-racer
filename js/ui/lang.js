@@ -7,6 +7,7 @@
     title: ['Narva 1939: kiiruskatsed vanalinnas', 'Narva 1939: Old Town time trials'], sub: ['Kiiruskatsed vanalinnas, 1939', 'Old Town time trials, 1939'], lang: ['Keel', 'Language'],
     lead: ['Ralli, mida kunagi ei toimunud, tänavatel, mida enam ei ole. Teedevõrk on joonistatud 1929. aasta linnaplaani järgi.', 'A rally that never happened, on streets that no longer exist. The road plan is traced from the 1929 city map.'],
     go: ['Alusta katset', 'Start the stage'], len: [(km, n) => `${km} km, ${n} kurvi`, (km, n) => `${km} km, ${n} corners`],
+    touch: ['Sõitmiseks on vaja klaviatuuri või mängupulti. Ringkäiku saab vaadata ka puuteekraanil.', 'Driving needs a keyboard or a gamepad. The guided tour also works on a touch screen.'],
     keys: ['<kbd>W A S D</kbd> või <kbd>nooled</kbd> sõitmine, <kbd>tühik</kbd> käsipidur, <kbd>R</kbd> tagasi teele (+5 s), <kbd>Backspace</kbd> uuesti algusest, <kbd>C</kbd> kaamera, <kbd>G</kbd> kaameraefektid, <kbd>N</kbd> kaardilugeja, <kbd>M</kbd> heli, <kbd>Esc</kbd> paus. Sõita saab ka mängupuldiga.',
       '<kbd>W A S D</kbd> or <kbd>arrows</kbd> drive, <kbd>Space</kbd> handbrake, <kbd>R</kbd> reset (+5 s), <kbd>Backspace</kbd> restart, <kbd>C</kbd> camera, <kbd>G</kbd> camera effects, <kbd>N</kbd> co-driver, <kbd>M</kbd> sound, <kbd>Esc</kbd> pause. Gamepads work too.'],
     gfx: ['Graafika', 'Graphics'], auto: ['Automaatne', 'Auto'], low: ['Madal', 'Low'], medium: ['Keskmine', 'Medium'], high: ['Kõrge', 'High'],

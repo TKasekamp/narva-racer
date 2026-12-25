@@ -179,6 +179,10 @@ The horse carts waiting beside the routes and the free boats on the river are **
 - Medal times come from a test driver that uses the keyboard, not from people
 - The Estonian texts should be read through by a native speaker
 
+## Putting it online
+
+`.github/workflows/pages.yml` puts the game on GitHub Pages whenever `main` is pushed: the page, scripts, `preview.jpg` (the picture shown with shared links) and licences, about 5 MB. Choose **Settings > Pages > Source: GitHub Actions** once, before the first push or followed by a run from the Actions tab. The game itself needs no build and no server, so any web host will do; elsewhere, put the full address in the `og:url` and `og:image` lines of `index.html`.
+
 ## Code
 
 The scripts load in this order, folder by folder (`index.html`). They share one global object, `NR`.

@@ -21,6 +21,15 @@ The **Weather** menu beside it has a clear day, overcast, rain, morning mist, ev
 
 Best times, splits and the ghost of your best run are stored in your browser (localStorage).
 
+## The stages
+
+| Stage | Length | What it shows |
+|---|---|---|
+| **Kaks kindlust** (Two Fortresses) | 2.28 km | From Ivangorod over the road bridge, along the river below the town, round the edge of the Old Town and down to Hermann castle. Fast and open |
+| **Vanalinn** (Old Town) | 1.64 km | Suur and Rüütli streets, both big churches and most of the documented houses, to the Town Hall square. Tight and cobbled |
+| **Joad ja vabrikud** (Falls and Mills) | 2.36 km | From the Alexander church over the level crossing, down the Kreenholm avenue, under the Joala mill and over the gorge to the island between the falls. The fastest one |
+| **Jaamast Jaanilinna** (From the Station to Ivangorod) | 2.77 km | The garden streets and two churches of Joaorg, Peter's market, between the castles and over the river. Many square corners |
+
 ## What is real and what is guessed
 
 | Part | Basis |
@@ -42,6 +51,7 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 | Joaorg (the southern suburb) | Streets, street names that can be read and the places of both churches are traced from the plan. The Alexander church (1881–84) and the Resurrection cathedral (1890–96) have their known general shapes, simplified; details and sizes are **approximate**. The houses, gardens and fences are **invented** |
 | Kreenholm mills | Places and outlines from the plan. The Joala, Georgi and Old mills follow an aerial photo of the 1930s: roofs, dormers, towers and rows of windows. Storeys follow written sources where I found them. Window counts, colours, tower details and most chimneys are **guessed**, and so is the look of the mills on the east bank |
 | Kreenholm settlement | The hospital (1913), clock and water tower (1897), director's villa (1893), head office (1901) and red-brick barracks (about 1901) stand on their places on the plan, with sizes from present-day map data. Their fronts are simplified from written descriptions. The height of the clock tower is **guessed**. Kulgu tee is the name the plan's lettering seems to give the tree-lined road |
+| Two links in the works | The road across the works yard between the sheds, and the one across the island to the bank by the eastern fall, are **guesses**: the plan shows only rails or open ground there |
 | Waterfalls | Places from the plan and map data. The western fall is 60 m wide and stepped, the eastern over 100 m wide and sheer, about 7 m high. How much water ran over each in 1939 is **not known**. The canals are simplified, and the sluice is a **guess** |
 | Railway | Line, level crossing, bridge and station stand where the plan has them. The bridge is known from postcards as a steel through truss with a curved top; two equal spans are a **guess**, because the photos do not settle it. No photo of the 1922 station was found, so its look is **invented**, as are signals, gates, siding and the keeper's hut |
 | The train | In general a Russian O class engine with wooden carriages. That one ran here in the summer of 1939 is a **guess**. It is always held at the signal until the rally car has crossed |
@@ -56,9 +66,9 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 
 ## The real buildings
 
-To see them, pick stage 4, **Kuulsad majad (Famous Houses)**. It passes the twelve buildings at the top of the table below and several of the others, shows each one's name and address as you drive by, and marks them as yellow squares on the map. While the stage is selected, the title screen shows them one at a time.
+To see them, pick stage 2, **Vanalinn (Old Town)**. It passes most of the buildings in the table below, shows each one's name and address as you drive by, and marks them as yellow squares on the map. While the stage is selected, the title screen shows them one at a time.
 
-Stage 5, **Kreenholmi tee (The Mill Road)**, does the same for the mills, the falls, the railway and the two churches of Joaorg. Those are simpler shapes, and the table does not cover them.
+The other stages show names too: the mills, the falls and the settlement on stage 3, the churches of Joaorg and the station on stage 4, and the castles on stages 1 and 4. Those are simpler shapes, and the table does not cover them.
 
 The last column says what the shape rests on: **photo** means a whole front was seen, **partial** only a part, such as the portal, with the rest invented, and **description** that there was only text. `NR.SIGHTS` in `js/data.js` holds the same grade for every sight, and `js/stories.js` has a short story with its sources for each, in English and Estonian. The game does not show the stories yet.
 

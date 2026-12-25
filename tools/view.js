@@ -1,7 +1,7 @@
 // Test helper, not part of the game. In the page console:
 //   eval(await (await fetch('tools/view.js?' + Date.now())).text()); V.hook()
 // V.go(stage, metres): put the car there and draw. V.at([x,y],[x,y],h,fov): free camera, map pixels, stays until the next V.go. V.levels(stage, metres): speed per graphics level. V.clean(): hide menu and dials.
-// keep(() => keyrun(stage)): drive a stage with the keyboard, without touching saved times. V.errs: errors seen since V.hook().
+// keep(() => keyrun(stage, care)): drive a stage with the keyboard, without touching saved times; care below 1 takes corners more slowly and brakes earlier, as on wet or snowy roads. V.errs: errors seen since V.hook().
 window.V = { errs: [] };
 V.clean = () => { document.body.className = 'x'; };
 V.hook = () => { const e = console.error; console.error = (...a) => { V.errs.push(a.map(String).join(' ')); e(...a); }; addEventListener('error', (x) => V.errs.push(x.message)); addEventListener('unhandledrejection', (x) => V.errs.push(String(x.reason))); const d = NR.renderer.backend.device; if (d) d.addEventListener('uncapturederror', (x) => V.errs.push(x.error.message)); };
@@ -11,9 +11,9 @@ V.thru = async (n = 80) => { const D = NR.debug, d = NR.renderer.backend.device,
 V.count = () => { const i = NR.renderer.info; i.autoReset = false; i.reset(); NR.debug.render(); const r = [i.render.drawCalls, i.render.triangles]; i.autoReset = true; return r; };
 V.levels = async (i, s) => { const D = NR.debug, o = {}; await V.go(i, s); for (const g of ['high', 'medium', 'low']) { D.setGfx(g); D.advance(.05); await V.thru(8); o[g] = [await V.thru(), V.count()]; } D.setGfx('auto'); D.advance(.1); return o; };
 window.keep = async (f) => { const s = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); s[k] = localStorage.getItem(k); } try { return await f(); } finally { localStorage.clear(); for (const k in s) localStorage.setItem(k, s[k]); } };
-window.keyrun=(i,k=.42*(NR.wx?NR.wx.slow():1))=>{const D=NR.debug;D.auto(false);D.load(i);D.begin();const pr=D.post.render;D.post.render=()=>{};const st=D.st,car=D.car;let down={},t=0,hits=0,rec=0,stuck=0,maxb=0,vm=0;const key=(c,on)=>{if(!!down[c]===!!on)return;down[c]=on;dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code:c}));};let prog=9;
+window.keyrun=(i,g=NR.wx?NR.wx.slow():1,k=.42*g)=>{const D=NR.debug;D.auto(false);D.load(i);D.begin();const pr=D.post.render;D.post.render=()=>{};const st=D.st,car=D.car;let down={},t=0,hits=0,rec=0,stuck=0,maxb=0,vm=0;const key=(c,on)=>{if(!!down[c]===!!on)return;down[c]=on;dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code:c}));};let prog=9;
  while(t<400&&D.state!=='done'){let b=1e9;for(let j=Math.max(0,(prog/2|0)-10);j<Math.min(st.line.length,(prog/2|0)+25);j++){const p=st.line[j],d=(p.x-car.x)**2+(p.z-car.z)**2;if(d<b){b=d;prog=j*2;}}
-  const v=car.speed,q=st.at(prog+5+v*.45),a=NR.U.wrap(Math.atan2(q.z-car.z,q.x-car.x)-car.h);let lim=40;for(let d=0;d<90;d+=2){const c=Math.abs(st.at(prog+d).k);if(c>.004)lim=Math.min(lim,Math.sqrt(9.81*k/c+2*4*d));}
+  const v=car.speed,q=st.at(prog+5+v*.45),a=NR.U.wrap(Math.atan2(q.z-car.z,q.x-car.x)-car.h);let lim=40;for(let d=0;d<90/g/g;d+=2){const c=Math.abs(st.at(prog+d).k);if(c>.004)lim=Math.min(lim,Math.sqrt(9.81*k/c+2*4*g*g*d));}
   key('ArrowRight',a>.05);key('ArrowLeft',a<-.05);key('ArrowUp',v<lim-.5);key('ArrowDown',v>lim+1);
   const h0=car.hit;D.advance(4/60);t+=4/60;if(car.hit>h0+.1)hits++;vm=Math.max(vm,v);if(v>5&&car.vx>0)maxb=Math.max(maxb,Math.abs(Math.atan2(car.vy,car.vx))*57.3);
   if(D.state==='run'&&v<1&&t>8){stuck+=4/60;if(stuck>2.5){dispatchEvent(new KeyboardEvent('keydown',{code:'KeyR'}));rec++;stuck=0;}}else stuck=0;}

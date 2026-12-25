@@ -63,7 +63,7 @@
   function dress() {
     if (stageObj) { scene.remove(stageObj); NR.lodDrop(stageObj); X.drop(stageObj); stageObj.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } stageObj = new THREE.Group(); const rnd = U.rng(st.bales.length + 7);
     const ppl = []; st.bales.forEach(([x, z, a]) => { for (let k = 0; k < 3; k++) { const d = 1.2 + k * 1 + rnd() * .5, px = x + Math.cos(a) * d + (rnd() - .5) * 1.2, pz = z + Math.sin(a) * d + (rnd() - .5) * 1.2; if (rnd() < .72 && W.streetSD(px, pz) > .5 && st.sd(px, pz) < -.9 && ppl.length < 420) ppl.push([px, pz, a + Math.PI]); } });
-    const loose = [NR.bales(stageObj, st.bales, W.height), ...NR.clutter(stageObj, st, W)]; if (st.bales.length || loose.length > 1) NR.phys.stage(loose); NR.crowd(stageObj, ppl, W.height, true); crowd = ppl; W.life(stageObj, st);
+    const loose = [NR.bales(stageObj, st.bales, W.height), ...NR.clutter(stageObj, st, W)]; if (st.bales.length || loose.length > 1) NR.phys.stage(loose); NR.crowd(stageObj, ppl, W.height, true); W.life(stageObj, st); crowd = ppl.concat(W.town.cheer || []);
     stageObj.add(banner(st.at(st.start), 'START · NARVA 1939', '#6d1f1b'), banner(st.at(st.finish), 'FINIŠ · ' + st.def.name.toUpperCase(), '#23405a')); st.splits.forEach((s, i) => stageObj.add(banner(st.at(s), 'VAHEAEG ' + (i + 1), '#4d4a35')));
     bunting();
     scene.add(stageObj); NR.still(stageObj);
@@ -96,7 +96,7 @@
   // ---------- flow ----------
   function load(i) { sel = i; seen = false; viewI = -1; viewT = 0; $('#mcap').innerHTML = '';  st = W.stage(NR.STAGES[i]); { const [a, b] = NR.rail.crossing; let m = 1e9; for (const p of st.line) { const d = Math.hypot(p.x - a, p.z - b); if (d < m) { m = d; xProg = p.s; } } } dress(); drawMini(); }
   function begin() {
-    if (busy) return;    A.start(); post.cut(); const p = st.at(9); car.reset(p.x, p.z, p.h); NR.phys.reset(); NR.rail.reset(); time = pen = acc = splitI = noteI = prog = wrong = offT = 0; splits = []; rec = []; warped = false; inp.gas = inp.brake = inp.steer = 0; camH = car.h; prog = 9; intro = !!st.def.intro && !seen; seen = true; cd = intro ? 4 + INTRO : 4; cdN = 0; state = 'count'; ghost = store.get(KEY('ghost')); ghostMesh.visible = false;
+    if (busy) return; A.start(); A.reset(); post.cut(); const p = st.at(9); car.reset(p.x, p.z, p.h); NR.phys.reset(); NR.rail.reset(); time = pen = acc = splitI = noteI = prog = wrong = offT = 0; splits = []; rec = []; warped = false; inp.gas = inp.brake = inp.steer = 0; camH = car.h; prog = 9; intro = !!st.def.intro && !seen; seen = true; cd = intro ? 4 + INTRO : 4; cdN = 0; state = 'count'; ghost = store.get(KEY('ghost')); ghostMesh.visible = false;
     document.body.className = 'race'; msg(''); $('#notes').innerHTML = ''; $('#delta').textContent = ''; best(); $('#street').textContent = ''; shown = null; $('#sight').className = '';
   }
   const best = () => { const b = store.get(KEY('best')); $('#best').textContent = (b ? 'Best ' + U.fmt(b.t) : 'No time set') + ' · ' + X.road(); return b; };
@@ -111,7 +111,7 @@
     if (!auto && !warped) { store.set(KEY('list'), list); if (rekord) { store.set(KEY('best'), { t: total, s: splits }); store.set(KEY('ghost'), rec); } }
     const medal = total <= d.gold ? 'Gold' : total <= d.silver ? 'Silver' : total <= d.bronze ? 'Bronze' : '';
     $('#rtime').textContent = U.fmt(total); $('#rline').textContent = [medal && medal + ' medal', X.road(), rekord ? (old ? 'New best by ' + (old.t - total).toFixed(2) + ' s' : 'First time on the board') : '+' + (total - old.t).toFixed(2) + ' s off your best', pen && 'includes ' + pen + ' s penalty'].filter(Boolean).join(' · ');
-    $('#rlist').innerHTML = list.map(x => `<li${x.t === total ? ' class="me"' : ''}><b>${U.fmt(x.t)}</b><span>${x.d}${x.p ? ' · +' + x.p + ' s' : ''}</span></li>`).join(''); A.beep(880, .5); setTimeout(() => { if (state === 'done') document.body.className = st.def.outro ? 'done side' : 'done'; }, 1400);
+    $('#rlist').innerHTML = list.map(x => `<li${x.t === total ? ' class="me"' : ''}><b>${U.fmt(x.t)}</b><span>${x.d}${x.p ? ' · +' + x.p + ' s' : ''}</span></li>`).join(''); A.beep(880, .5); A.cheer(); setTimeout(() => { if (state === 'done') document.body.className = st.def.outro ? 'done side' : 'done'; }, 1400);
   }
   function recover(why) { if (state !== 'run') { car.tumble = false; return; } post.cut(); const p = st.at(Math.max(6, prog - 3)); car.reset(p.x, p.z, p.h); pen += 5; camH = car.h; msg(why || 'Back on the road, +5 s', 1.6, 'bad'); }
 
@@ -149,7 +149,7 @@
   }
   function hud(dt) {
     $('#time').textContent = U.fmt(time + pen); $('#kmh').textContent = Math.round(car.speed * 3.6); $('#gear').textContent = car.vx < -.5 ? 'R' : car.gear; $('#needle').style.transform = `rotate(${-120 + Math.min(140, car.speed * 3.6) / 140 * 240}deg)`; $('#bar').style.width = U.clamp((prog - st.start) / (st.finish - st.start), 0, 1) * 100 + '%';
-    const s = W.streetAt(car.x, car.z); if (s && $('#street').textContent !== s) $('#street').textContent = s; let cr = 0; for (const p of crowd) { const d = (p[0] - car.x) ** 2 + (p[1] - car.z) ** 2; if (d < 2500) cr += 1 / (1 + d * .02); } if (!intro) nearSight(); A.crowd = Math.min(1, cr / 6); A.inside = camMode === 2;
+    const s = W.streetAt(car.x, car.z); if (s && $('#street').textContent !== s) $('#street').textContent = s; if (!intro) nearSight(); if (state === 'run') A.pass(crowd, car, camMode === 2 ? car.h : camH); A.inside = camMode === 2;
     const up = st.notes.filter(q => q.e > prog + 2).slice(0, 3); if (NR._n !== up[0] || !$('#notes').children.length) { NR._n = up[0]; $('#notes').innerHTML = up.map((q, i) => `<div class="note s${q.sev}${i ? '' : ' now'}"><svg viewBox="0 0 40 40" style="transform:scaleX(${q.dir === 'R' ? 1 : -1})"><path d="${q.sev === 0 ? 'M10 37V17a9 9 0 0 1 18 0v11' : q.sev < 3 ? 'M12 37V20q0-6 6-6h10' : q.sev < 5 ? 'M12 37V26q0-6 5-10l8-7' : 'M15 37V24q0-8 6-16'}"/><path d="${q.sev === 0 ? 'M22 24l6 7 6-7' : q.sev < 3 ? 'M24 7l7 7-7 7' : q.sev < 5 ? 'M17 8l9 0 0 9' : 'M14 11l8-5 3 9'}"/></svg><b>${q.sev || 'H'}</b></div>`).join(''); }
     const nx = st.notes[noteI]; if (nx && state === 'run' && prog > nx.s - Math.max(28, car.speed * 3.1)) { let t = (nx.dir === 'R' ? 'Right ' : 'Left ') + NAMES[nx.sev]; const n2 = st.notes[noteI + 1]; if (nx.gap === 0 && n2) { t += ' into ' + (n2.dir === 'R' ? 'right ' : 'left ') + NAMES[n2.sev]; noteI++; } else if (nx.gap >= 50) t += ', ' + nx.gap; A.say(t); noteI++; }
     const L = st.at(prog), back = Math.cos(car.h - L.h) < -.4 && car.vx > 3; wrong = back ? wrong + dt : 0; if (wrong > .8) msg('Wrong way', .3, 'bad'); if (state === 'run' && car.speed < 1 && time > 4) { offT += dt; if (offT > 3) msg('Press R to reset (+5 s)', .3); } else offT = 0;

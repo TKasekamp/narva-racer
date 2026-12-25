@@ -2,7 +2,7 @@
 // a pipe and silencer, rendered at six speeds with and without load, then blended by revs and throttle.
 // The co-driver uses the browser's speech voice.
 (function () {
-  const U = NR.U; let ctx, N = null; const A = NR.audio = { muted: false, voice: true, crowd: 0, falls: 0, train: 0, trainV: 0, inside: false, rain: 0, snow: 0 };
+  const U = NR.U; let ctx, N = null; const A = NR.audio = { muted: false, voice: true, falls: 0, train: 0, trainV: 0, inside: false, rain: 0, snow: 0 };
   const BANDS = [650, 1100, 1700, 2500, 3500, 4600], TAU = 2 * Math.PI;
   // Two-pole resonator
   const reso = (f, r, sr) => { const w = TAU * f / sr, a = 2 * r * Math.cos(w), b = -r * r, g = (1 - r * r) * Math.sin(w) + 1e-4; let p = 0, q = 0; return (x) => { const y = g * x + a * p + b * q; q = p; p = y; return y; }; };
@@ -33,6 +33,35 @@
     return norm(d, .22);
   }
 
+  // ---------- people: single voices, clapping, whistles ----------
+  // A voice is made the way a throat makes it: puffs of air from the vocal cords, with small irregularities, sent through five resonances
+  // that glide from sound to sound. [first to fifth resonance in Hz of a man who shouts, how much voice, how much breath, loudness]
+  const SOUND = { a: [760, 1240, 2550, 3450, 4400, 1, .04, 1], e: [520, 1850, 2550, 3500, 4400, 1, .04, .9], i: [330, 2230, 2950, 3600, 4500, 1, .04, .75], o: [540, 900, 2450, 3400, 4300, 1, .04, .95], u: [370, 740, 2350, 3350, 4300, 1, .05, .8], l: [380, 1150, 2650, 3500, 4400, 1, .02, .5], g: [280, 1350, 2150, 3400, 4300, .7, .02, .10], r: [480, 1300, 1900, 3300, 4300, 1, .03, .7], h: [0, 0, 0, 0, 0, 0, .9, .28] }; // h takes the resonances of the sound after it
+  const CALLS = [ // who shouts what: [size of the throat, pitch, sounds with their length]
+    [1, 235, 'h.07 e.13 i.13'], [1.16, 390, 'h.06 e.12 i.14'], [1, 205, 'h.07 u.12 r.10 a.46'], [1.04, 250, 'h.06 u.11 r.09 a.55'], [1.30, 470, 'h.06 u.10 r.09 a.50'], [1.02, 215, 'e.10 l.07 a.17 g.06 u.22'], [1.17, 365, 'e.10 l.07 a.18 g.05 u.24'],
+    [1.30, 510, 'h.05 e.10 i.18'], [1, 190, 'o.11 h.07 o.32'], [1.15, 345, 'i.05 a.36'], [.97, 225, 'i.05 a.30'], [1.27, 455, 'o.08 i.22']];
+  function call([size, pitch, text], sr, seed) {
+    const r = U.rng(seed), seq = text.split(' ').map(w => [SOUND[w[0]], +w.slice(1), w[0]]), dur = seq.reduce((a, s) => a + s[1], 0), n = (dur + .16) * sr | 0, d = new Float32Array(n), at = []; let q = 0; for (const [i, s] of seq.entries()) { const f = s[2] === 'h' ? [...(seq[i + 1] || s)[0].slice(0, 5), ...s[0].slice(5)] : s[0]; at.push([q, f, s[2]]); q += s[1]; }
+    const cur = [...at[0][1]], A5 = [0, 0, 0, 0, 0], B = [0, 0, 0, 0, 0], C = [0, 0, 0, 0, 0], y1 = [0, 0, 0, 0, 0], y2 = [0, 0, 0, 0, 0], BW = [95, 110, 170, 260, 380]; let ph = 0, k = 0, shim = 1, jit = 1, wob = 0, wt = 0, last = 0, amp = 0, lp = 0;
+    for (let i = 0; i < n; i++) { const t = i / sr; while (k < at.length - 1 && t >= at[k + 1][0]) k++;
+      if (i % 24 === 0) { const g = 1 - Math.exp(-24 / sr / (at[k][2] === 'g' || at[k][2] === 'h' ? .010 : .022)); for (let j = 0; j < 8; j++) cur[j] += (at[k][1][j] - cur[j]) * g; if (i % 1200 === 0) wt = (r() - .5) * .05; wob += (wt - wob) * .05;
+        for (let j = 0; j < 5; j++) { const e = Math.exp(-Math.PI * BW[j] * (cur[5] < .4 ? 1.8 : 1) / sr); C[j] = -e * e; B[j] = 2 * e * Math.cos(TAU * Math.min(sr * .45, cur[j] * size) / sr); A5[j] = 1 - B[j] - C[j]; } }
+      const u = t / dur, f0 = pitch * (.86 + .34 * U.smooth(0, .38, u) - .36 * U.smooth(.5, 1.1, u)) * (1 + wob) * jit; ph += f0 / sr; if (ph >= 1) { ph -= 1; jit = 1 + (r() - .5) * .022; shim = 1 + (r() - .5) * .12; }
+      const o = ph / .52, flow = o < 1 ? (2 * o - 3 * o * o) * shim : 0, nz = r() * 2 - 1, trill = at[k][2] === 'r' ? .30 + .70 * Math.pow(Math.abs(Math.cos(Math.PI * 27 * (t - at[k][0]))), .7) : 1;
+      let x = flow * cur[5] + nz * cur[6] * (o < 1 ? .55 : .22); lp += (x - lp) * .72; x = lp; for (let j = 0; j < 5; j++) { const y = A5[j] * x + B[j] * y1[j] + C[j] * y2[j]; y2[j] = y1[j]; y1[j] = y; x = y; }
+      const env = Math.min(1, t / .025) * (1 - U.smooth(dur - .07, dur + .13, t)); amp += (cur[7] * trill - amp) * .012; const out = (x - last * .92) * env * amp; last = x; d[i] = out; }
+    return norm(d, .2);
+  }
+  // One person clapping for three seconds: each clap a short burst that rings in the hollow of the hands, never quite in time
+  function clap(sr, seed) {
+    const r = U.rng(seed), n = sr * 3 | 0, d = new Float32Array(n), f = 850 + r() * 900, rate = 3.1 + r() * 1.5, a = reso(f, .955, sr), b = reso(f * (1.9 + r() * .5), .93, sr), c = reso(5200, .7, sr); let t = r() * .2, i0 = 0;
+    while (t < 2.9) { const i1 = t * sr | 0, v = .7 + r() * .3, m = sr * (.0022 + r() * .0016), off = sr * (.004 + r() * .005) | 0; for (let i = 0; i < sr * .05 && i1 + i < n; i++) { const e = Math.exp(-i / m) + (i > off ? .5 * Math.exp(-(i - off) / m) : 0) + .035 * Math.exp(-i / (sr * .013)); d[i1 + i] += (r() * 2 - 1) * e * v; } t += (1 + (r() - .5) * .16) / rate; }
+    for (let i = 0; i < n; i++) { const x = d[i]; d[i] = a(x) * 1.0 + b(x) * .9 + c(x) * .5 + x * .18; } let top = 0; for (const x of d) top = Math.max(top, Math.abs(x)); for (let i = 0; i < n; i++) d[i] *= .8 / top; return d;
+  }
+  // A whistle through the fingers: up, and down again
+  function whistle(sr, seed) { const r = U.rng(seed), n = sr * .75 | 0, d = new Float32Array(n), k = .92 + r() * .2; let p = 0; for (let i = 0; i < n; i++) { const t = i / sr, gap = t > .27 && t < .34, u = t < .3 ? t / .3 : (t - .3) / .42, f = k * (t < .3 ? U.lerp(1500, 2900, U.smooth(0, 1, u)) : u < .35 ? U.lerp(1700, 2550, U.smooth(0, .35, u)) : U.lerp(2550, 1350, U.smooth(.35, 1, u))); p += f / sr; const e = Math.min(1, t / .03) * (gap ? .05 : 1) * U.smooth(.74, .62, t); d[i] = e * (Math.sin(TAU * p) + .06 * Math.sin(2 * TAU * p) + (r() * 2 - 1) * .05); } for (let i = 1; i < n; i++) d[i] = d[i - 1] * .25 + d[i] * .75; return norm(d, .2); }
+  const FOLK = [...CALLS.map((c, i) => ['call', (sr) => call(c, sr, 300 + i)]), ...Array.from({ length: 7 }, (_, i) => ['clap', (sr) => clap(sr, 500 + i)]), ['pipe', (sr) => whistle(sr, 9)], ['pipe', (sr) => whistle(sr, 10)]];
+
   // Build the whole sound chain in a context. Also used off-line by NR.audio.render() for checking.
   function build(c) {
     const sr = c.sampleRate, n = { c }, G = (v, to) => { const g = c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, F = (type, f, q, to) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; };
@@ -52,7 +81,7 @@
     n.scr = G(0, n.cabin); n.scr.connect(n.send); n.s1 = F('bandpass', 760, 4.5, n.scr); n.s2 = F('bandpass', 1350, 7, G(.5, n.scr)); n.s0 = F('bandpass', 300, 1, G(.8, n.scr)); const wob = G(1, n.s1); wob.connect(n.s2); wob.connect(n.s0); loop(n.white, wob); const lf = c.createOscillator(), lg = G(.35, wob.gain); lf.frequency.value = 23; lf.connect(lg); lf.start();
     n.dig = G(0, n.cabin); n.digF = F('bandpass', 900, .8, n.dig); loop(n.white, n.digF);
     n.wind = G(0, n.bus); n.windF = F('bandpass', 380, .6, n.wind); loop(n.white, n.windF);
-    n.ppl = G(0, n.bus); { const l = sr * 4 | 0, d = new Float32Array(l); for (let v = 0; v < 26; v++) { const f0 = v % 3 ? 105 + r() * 60 : 190 + r() * 90, a = reso(480 + r() * 380, .985, sr), b = reso(1050 + r() * 900, .98, sr), sy = 2.5 + r() * 2.5, ph = r() * 9, vib = r() * 6; let p = 0; for (let i = 0; i < l; i++) { const t = i / sr, g = Math.max(0, Math.sin(TAU * Math.round(sy * 4) / 4 * t + ph)) * Math.max(0, Math.sin(TAU * t / 4 * (1 + v % 3) + ph * 2)); p += f0 * (1 + .06 * Math.sin(t * vib + ph)) / sr; p -= Math.floor(p); const x = (p < .08 ? 1 : -.08) * g; d[i] += a(x) + b(x) * .6; } } const e = sr * .1 | 0; for (let i = 0; i < e; i++) d[i] = d[i] * i / e + d[l - e + i] * (1 - i / e); loop(buf(norm(d.slice(0, l - e), .2)), n.ppl); n.ppl.connect(n.send); }
+    n.folk = G(0, n.bus); n.folk.connect(G(.55, n.send)); n.made = {}; n.buf = buf; // spectators and the sounds of the town
     // Rain: a hiss with single drops in it, and water thrown up by the tyres
     { const l = sr * 3 | 0, d = new Float32Array(l), a = reso(3100, .72, sr), b = reso(1250, .9, sr); let y = 0; for (let i = 0; i < l; i++) { const q = r() * 2 - 1; y += (q - y) * .25; d[i] = (q - y) * .10 + a(q) * .05; } for (let k = 0; k < 900; k++) { const i0 = r() * l | 0, v = r() ** 3 * .8, f = 900 + r() * 2600, m = 90 + r() * 160; for (let i = 0; i < m * 5; i++) d[(i0 + i) % l] += v * Math.sin(TAU * f * i / sr * (1 + i / m * .08)) * Math.exp(-i / m) * .5; } for (let i = 0; i < l; i++) d[i] += b(d[i]) * .25; n.rain = G(0, n.bus); loop(buf(norm(d, .2)), n.rain); }
     n.splash = G(0, n.cabin); n.spF = F('bandpass', 2600, .45, n.splash); loop(n.white, n.spF, .7); n.drum = G(0, n.bus); loop(n.white, F('bandpass', 520, .7, n.drum), .9); // spray under the car; rain on the roof
@@ -71,7 +100,7 @@
     const wh = Math.abs(car.wheels ? (car.wheels[2].w + car.wheels[3].w) / 2 : v / .36); set(n.w1.frequency, 20 + wh * 9 * 4.1 / TAU * 1, .02); set(n.w2.frequency, 20 + rpm / 60 * 17, .02); set(n.whine.gain, on ? (car.gear < 3 ? .020 : .007) * Math.min(1, wh / 20) * (.5 + ld * .5) : 0);
     const SF = car.surf ? car.surf.id : 'cobble', [id, loud, fast] = NR.PV.SOUND[SF] || [SF, 1, 1], soft = car.surf ? car.surf.soft : 0, lv = on && !car.air ? Math.min(1, Math.pow(v / 24, 1.15)) : 0; for (const k in n.road) { set(n.road[k].g.gain, k === id ? lv * loud * (k === 'sett' ? .75 : 1) * (1 + (car.jolt || 0) * .25) : 0, .07); set(n.road[k].s.playbackRate, U.clamp(v / 10 * (k === id ? fast : 1), .2, 3), .05); }
     const sl = on ? car.slip : 0; set(n.scr.gain, sl * (1 - soft) * .55, .04); set(n.s1.frequency, 620 + v * 9 + sl * 120, .08); set(n.dig.gain, sl * soft * .4, .04); set(n.digF.frequency, 600 + v * 22, .1);
-    set(n.wind.gain, on ? Math.min(.35, v * v * .00030) : 0, .1); set(n.windF.frequency, 240 + v * 16, .1); set(n.ppl.gain, on ? A.crowd * .5 : 0, .25); set(n.gate.gain, on ? 1 : 0, .05);
+    set(n.wind.gain, on ? Math.min(.35, v * v * .00030) : 0, .1); set(n.windF.frequency, 240 + v * 16, .1); set(n.folk.gain, on ? (A.inside ? .9 : 1.7) : 0, .1); set(n.gate.gain, on ? 1 : 0, .05);
     set(n.fall.gain, on ? A.falls * .62 : 0, .2); set(n.chuff.gain, on && A.trainV > .3 ? A.train * .8 : 0, .1); set(n.chS.playbackRate, U.clamp(A.trainV / 3.77 * 1.2, .15, 4), .1);
     const go = on && !car.air ? Math.min(1, Math.pow(v / 22, 1.4)) : 0; set(n.rain.gain, on ? A.rain * (A.inside ? .16 : .30) : 0, .2); set(n.drum.gain, on && A.inside ? A.rain * .10 : 0, .2); set(n.splash.gain, go * A.rain * .20, .06); set(n.spF.frequency, 1500 + v * 85, .1); set(n.crisp.gain, go * A.snow * .20, .06); // snow swallows sound: duller road, hardly any echo
     if (A.snow) { for (const k in n.road) set(n.road[k].g.gain, k === id ? lv * .28 : 0, .07); set(n.scr.gain, sl * .10, .04); set(n.dig.gain, sl * .30, .04); }
@@ -84,7 +113,21 @@
   const bump = (n, t, v) => { ring(n, t, 52, .55 * v, .16); burst(n, t, { f: 170 + v * 160, g: .55 * v, l: .15 }); burst(n, t + .02, { f: 1700, q: 5, type: 'bandpass', g: .10 * v, l: .07 }); };
   const shift = (n, t) => { burst(n, t + .02, { f: 520, q: 3, type: 'bandpass', g: .30, l: .05 }); burst(n, t + .15, { f: 900, q: 4, type: 'bandpass', g: .34, l: .06 }); ring(n, t + .15, 118, .14, .07); };
 
-  A.prepare = () => { const AC = window.AudioContext || window.webkitAudioContext; if (ctx || !AC) return; ctx = new AC(); N = build(ctx); }; // silent until the first key or click
+  // The people's sounds are worked out one by one after the game has started, so that loading does not wait for them
+  const make = (n, i) => { const [k, f] = FOLK[i]; (n.made[k] = n.made[k] || []).push(n.buf(f(n.c.sampleRate))); };
+  // Play one of them from a place: g loudness, pan -1 left to 1 right; swell: seconds until the car is nearest
+  const play = (n, b, t, { g = 1, pan = 0, rate = 1, swell = 0, long = 9 } = {}) => { const c = n.c, s = c.createBufferSource(), a = c.createGain(), p = c.createStereoPanner(); s.buffer = b; s.playbackRate.value = rate; const e = Math.min(long, b.duration / rate); p.pan.setValueAtTime(U.clamp(pan, -.9, .9), t); a.gain.setValueAtTime(swell ? g * .35 : g, t); if (swell) a.gain.linearRampToValueAtTime(g, t + Math.min(swell, e * .6)); a.gain.setValueAtTime(g, t + e * .7); a.gain.linearRampToValueAtTime(0, t + e); s.connect(a); a.connect(p); p.connect(n.folk); s.start(t); s.stop(t + e); };
+  // Everybody within earshot reacts once as the car comes past: most clap, some shout, a few whistle. people: [x, z, ...]
+  const busy = { clap: 0, call: 0, pipe: 0 }, MAX = { clap: 11, call: 3, pipe: 1 }; let done = new WeakSet();
+  const react = (n, t, kind, o) => { const l = n.made[kind]; if (!l || busy[kind] >= MAX[kind]) return; busy[kind]++; const b = l[Math.random() * l.length | 0]; play(n, b, t, o); setTimeout(() => busy[kind]--, Math.min(o.long || 9, b.duration) * 1000 + (kind === 'call' ? 500 : 0)); };
+  A.reset = () => { done = new WeakSet(); };
+  A.pass = (people, car, ear) => { if (!ctx) return; const t = ctx.currentTime, v = Math.max(4, car.speed); for (const p of people) { const dx = p[0] - car.x, dz = p[1] - car.z, d2 = dx * dx + dz * dz; if (d2 > 900 || done.has(p)) continue; const d = Math.sqrt(d2), ahead = dx * Math.cos(car.h) + dz * Math.sin(car.h); if (ahead < 0 && d > 8 || d > 8 + v * .8) continue; done.add(p); const q = Math.random(), side = Math.sqrt(Math.max(0, d2 - ahead * ahead)), g = 6 / (6 + side), o = { pan: (dx * -Math.sin(ear) + dz * Math.cos(ear)) / (d + 3), swell: Math.max(.05, ahead / v) }, when = t + .03 + Math.random() * .35;
+      if (q < .62) react(N, when, 'clap', { ...o, g: g * .26, rate: .93 + Math.random() * .16, long: 1.2 + Math.random() * 1.8 }); else if (q < .80) react(N, when, 'call', { ...o, swell: 0, g: g * .42, rate: .95 + Math.random() * .10 }); else if (q < .825) react(N, when, 'pipe', { ...o, swell: 0, g: g * .16, rate: .95 + Math.random() * .12 }); } };
+  A.cheer = (g = 1) => { if (!ctx || !N.made.call) return; const t = ctx.currentTime; cheer(N, t, g); }; // at the finish
+  const cheer = (n, t, g, rnd = Math.random) => { const C = n.made.call, L = n.made.clap || []; for (const i of [2, 3, 4, 2, 9, 3, 6, 4, 5]) if (C[i]) play(n, C[i], t + .1 + rnd() * .8, { g: g * (.16 + rnd() * .14), pan: rnd() * 1.6 - .8, rate: .92 + rnd() * .16 }); for (let i = 0; i < 12 && L.length; i++) play(n, L[i % L.length], t + rnd() * .7, { g: g * (.10 + rnd() * .12), pan: rnd() * 1.6 - .8, rate: .9 + rnd() * .2, long: 2 + rnd() }); };
+  A.sample = (kind, i = 0, sr = 44100) => FOLK.filter(f => f[0] === kind)[i][1](sr); // for checking
+
+  A.prepare = () => { const AC = window.AudioContext || window.webkitAudioContext; if (ctx || !AC) return; ctx = new AC(); N = build(ctx); let i = 0; const next = () => { make(N, i); if (++i < FOLK.length) setTimeout(next, 60); }; setTimeout(next, 1200); }; // silent until the first key or click
   A.start = () => { A.prepare(); if (ctx) ctx.resume(); };
   A.update = (car, on) => { if (!ctx) return; drive(N, car, on, ctx.currentTime); if (car.shifted) { car.shifted = 0; if (on) shift(N, ctx.currentTime); } };
   A.hold = () => { if (ctx) N.gate.gain.setTargetAtTime(0, ctx.currentTime, .05); if (window.speechSynthesis) speechSynthesis.cancel(); }; // at once, without waiting for a frame; the next running frame opens it again
@@ -94,5 +137,5 @@
   A.mute = () => { A.muted = !A.muted; if (N) N.master.gain.value = A.muted ? 0 : .62; return A.muted; };
   A.say = (t) => { if (!A.voice || A.muted || !window.speechSynthesis) return; if (speechSynthesis.pending) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; u.rate = 1.35; speechSynthesis.speak(u); };
   // Off-line rendering of a constant driving state, to measure level and spectrum without listening
-  A.render = async (car, sec = 1.5, ev) => { const c = new OfflineAudioContext(1, 44100 * sec, 44100), n = build(c); drive(n, car, true, 0); if (ev === 'pause') drive(n, car, false, .8); else if (ev) ({ crash, bump, shift })[ev](n, .8, 1); return (await c.startRendering()).getChannelData(0); };
+  A.render = async (car, sec = 1.5, ev) => { const c = new OfflineAudioContext(1, 44100 * sec, 44100), n = build(c); drive(n, car, true, 0); if (ev === 'cheer') { FOLK.forEach((_, i) => make(n, i)); cheer(n, .1, 1, U.rng(4)); } else if (ev === 'pause') drive(n, car, false, .8); else if (ev) ({ crash, bump, shift })[ev](n, .8, 1); return (await c.startRendering()).getChannelData(0); };
 })();

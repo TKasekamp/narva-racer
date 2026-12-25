@@ -130,7 +130,7 @@ The other shops and signs, horse carts, parked cars, back yards and people are i
 - **Collisions**: the Jolt physics engine handles straw bales, crates, barrels and milk churns, which the car can knock about, and takes over the car itself if it tips too far. A car left lying is put back on the road after a moment, +5 s. If Jolt cannot start, the game runs without it and loose things stay put.
 - **Speed**: buildings are drawn in blocks so that those out of view are skipped, distant trees and people use simple shapes, and things that never move are not updated every frame. The ground, houses and trees south of the Old Town are joined into large pieces and left out where they cannot be seen.
 - **Keyboard help**: full steer means the front tyres at their peak grip, and the wheels follow a slide when you let go. The throttle eases off when the rear wheels spin.
-- **Sound**: the engine is a simulation of single exhaust pulses through a pipe. Road noise, sliding, gears, wind, crowd, waterfalls, the train and echo are computed too. No recordings are used.
+- **Sound**: the engine is a simulation of single exhaust pulses through a pipe. Road noise, sliding, gears, wind, waterfalls, the train and echo are computed too. The spectators make single sounds as the car comes past, not a murmur: most clap, some shout a word (hei, hurraa, ohoo, elagu, jaa), a few whistle. The shouts are built like speech, from irregular vocal-cord pulses sent through five gliding resonances. Their levels and spectra were checked, but not by ear. No recordings are used.
 
 ## Code
 

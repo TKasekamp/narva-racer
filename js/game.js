@@ -18,6 +18,10 @@
   for (const e of document.querySelectorAll('.gfx')) e.onchange = () => { setGfx(e.value); e.blur(); };
   function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); renderer.setPixelRatio(ratio); post.size(Math.max(2, Math.floor(w * ratio)), Math.max(2, Math.floor(h * ratio))); } addEventListener('resize', resize);
 
+  // Times used to be kept for each weather: those of the other dry ones join the dry times, the best wins
+  try { for (const k of Object.keys(localStorage)) { const m = /^nr2:best:(\w+):(overcast|mist|evening|night)$/.exec(k); if (!m) continue; const [, id, w] = m, get = (n) => store.get(n + ':' + id + ':' + w), a = get('best'), b = store.get('best:' + id), l = [...(store.get('list:' + id) || []), ...(get('list') || [])].sort((p, q) => p.t - q.t).slice(0, 5);
+    if (l.length) store.set('list:' + id, l); if (a && (!b || a.t < b.t)) { store.set('best:' + id, a); store.set('ghost:' + id, get('ghost')); } for (const n of ['best', 'list', 'ghost']) localStorage.removeItem('nr2:' + n + ':' + id + ':' + w); } } catch (e) { }
+
   // Weather, picked on the title screen. The light is baked again, which takes about half a second.
   const KEY = (k, d = st.def) => k + ':' + X.key(d.id), medals = (d) => { const k = X.now().medal, m = k ? k[d.id] || 1 : 1; return m === 1 ? d : { ...d, gold: Math.round(d.gold * m), silver: Math.round(d.silver * m), bronze: Math.round(d.bronze * m) }; };
   let busy = false; function setWeather(id) { X.use(id); setAir(X.airOf(X.id)); $('#wx').value = X.id; }
@@ -95,10 +99,10 @@
     if (busy) return;    A.start(); post.cut(); const p = st.at(9); car.reset(p.x, p.z, p.h); NR.phys.reset(); NR.rail.reset(); time = pen = acc = splitI = noteI = prog = wrong = offT = 0; splits = []; rec = []; warped = false; inp.gas = inp.brake = inp.steer = 0; camH = car.h; prog = 9; intro = !!st.def.intro && !seen; seen = true; cd = intro ? 4 + INTRO : 4; cdN = 0; state = 'count'; ghost = store.get(KEY('ghost')); ghostMesh.visible = false;
     document.body.className = 'race'; msg(''); $('#notes').innerHTML = ''; $('#delta').textContent = ''; best(); $('#street').textContent = ''; shown = null; $('#sight').className = '';
   }
-  const best = () => { const b = store.get(KEY('best')); $('#best').textContent = b ? 'Best ' + U.fmt(b.t) : 'No time set'; return b; };
+  const best = () => { const b = store.get(KEY('best')); $('#best').textContent = (b ? 'Best ' + U.fmt(b.t) : 'No time set') + ' · ' + X.road(); return b; };
   function menu() {
     state = 'menu'; document.body.className = 'menu'; $('#mcap').innerHTML = ''; viewT = 0; viewI = -1; ghostMesh.visible = false; if (window.speechSynthesis) speechSynthesis.cancel();
-    $('#stages').innerHTML = NR.STAGES.map((s, i) => { const b = store.get(KEY('best', s)); return `<button class="card" data-i="${i}" aria-pressed="${i === sel}"><small>Katse ${i + 1}</small><b>${s.name}</b><i>${s.en}</i><p>${s.blurb}</p><span>${b ? 'Best ' + U.fmt(b.t) : 'Gold ' + U.fmt(medals(s).gold)}</span></button>`; }).join('');
+    $('#stages').innerHTML = NR.STAGES.map((s, i) => { const b = store.get(KEY('best', s)); return `<button class="card" data-i="${i}" aria-pressed="${i === sel}"><small>Katse ${i + 1}</small><b>${s.name}</b><i>${s.en}</i><p>${s.blurb}</p><span>${b ? 'Best ' + U.fmt(b.t) : 'Gold ' + U.fmt(medals(s).gold)} · ${X.road()}</span></button>`; }).join('');
     $('#stages').querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.i !== sel) load(+b.dataset.i); menu(); }); $('#len').textContent = ((st.finish - st.start) / 1000).toFixed(2) + ' km, ' + st.notes.length + ' corners';
   }
   function msg(t, s = 1.6, c = '') { $('#msg').textContent = t; $('#msg').className = c; msgT = s; }
@@ -106,7 +110,7 @@
     state = 'done'; endT = 0; const total = time + pen, d = medals(st.def), old = store.get(KEY('best')), rekord = !old || total < old.t, list = (store.get(KEY('list')) || []).concat([{ t: total, p: pen, d: new Date().toISOString().slice(0, 10) }]).sort((a, b) => a.t - b.t).slice(0, 5);
     if (!auto && !warped) { store.set(KEY('list'), list); if (rekord) { store.set(KEY('best'), { t: total, s: splits }); store.set(KEY('ghost'), rec); } }
     const medal = total <= d.gold ? 'Gold' : total <= d.silver ? 'Silver' : total <= d.bronze ? 'Bronze' : '';
-    $('#rtime').textContent = U.fmt(total); $('#rline').textContent = [medal && medal + ' medal', rekord ? (old ? 'New best by ' + (old.t - total).toFixed(2) + ' s' : 'First time on the board') : '+' + (total - old.t).toFixed(2) + ' s off your best', pen && 'includes ' + pen + ' s penalty'].filter(Boolean).join(' · ');
+    $('#rtime').textContent = U.fmt(total); $('#rline').textContent = [medal && medal + ' medal', X.road(), rekord ? (old ? 'New best by ' + (old.t - total).toFixed(2) + ' s' : 'First time on the board') : '+' + (total - old.t).toFixed(2) + ' s off your best', pen && 'includes ' + pen + ' s penalty'].filter(Boolean).join(' · ');
     $('#rlist').innerHTML = list.map(x => `<li${x.t === total ? ' class="me"' : ''}><b>${U.fmt(x.t)}</b><span>${x.d}${x.p ? ' · +' + x.p + ' s' : ''}</span></li>`).join(''); A.beep(880, .5); setTimeout(() => { if (state === 'done') document.body.className = 'done'; }, 1400);
   }
   function recover(why) { if (state !== 'run') { car.tumble = false; return; } post.cut(); const p = st.at(Math.max(6, prog - 3)); car.reset(p.x, p.z, p.h); pen += 5; camH = car.h; msg(why || 'Back on the road, +5 s', 1.6, 'bad'); }

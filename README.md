@@ -6,7 +6,7 @@ A browser rally game on the streets of Narva's Old Town, most of which was destr
 
 The **Graphics** menu on the title and pause screens has Low, Medium and High. Auto starts at High and steps down, then lowers the resolution, if the game runs below about 45 frames a second.
 
-The **Weather** menu beside it has a clear day, overcast, rain, morning mist, evening, a summer night and winter. Rain and winter have less grip, so their medal times are longer. Times are kept apart for each kind of weather. Add `?weather=rain` (or `clear`, `overcast`, `mist`, `evening`, `night`, `winter`) to the address to start with one.
+The **Weather** menu beside it has a clear day, overcast, rain, morning mist, evening, a summer night and winter. There are three sets of times, ghosts and medals: dry road, wet road (rain) and snow (winter). Everything except rain and winter counts as dry and has the same grip. Add `?weather=rain` (or `clear`, `overcast`, `mist`, `evening`, `night`, `winter`) to the address to start with one.
 
 | Key | Action |
 |---|---|

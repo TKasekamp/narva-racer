@@ -24,11 +24,17 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 | Part | Basis |
 |---|---|
 | Street lines, river, bridge, fortress outlines | Traced by eye from the 1929 plan, scaled from its own scale bar (1.83 m per pixel) |
-| Street names | Only names I could read on the plan; other streets are left unnamed |
-| Cathedral, St John's | Right places, simplified shapes based on period photos |
+| Street names | Read on the plan where I could. Fourteen more come from the table of streets on Estonian Wikipedia and were matched by their shape, so a mix-up is possible; Kalda tänav is the weakest match. Vahe tänav could also be read as Vana on the plan, but a photo caption supports Vahe. The enamel plates on corner houses are **invented** |
+| Cathedral, St John's | Places from the plan, shapes from period photos and written descriptions. No tower height was found: about 52 m for the cathedral and 64 m for St John's are scaled from one photo, give or take 15 %. St John's was clearly the taller. Backs and roofs no photo shows are **guessed** |
+| Peetri market | That it was here, how many sold and what stood in which part follow a description of 1927. Where the entrance was, the stalls, and the places of the pumps and buses are **guessed** |
+| Town Hall square | The taxi rank, newspaper kiosk, phone booth and loudspeakers are documented for the years between the wars. Where each stood and what it looked like is **guessed** |
+| Bastions, Pimeaed | The Victoria and Pax bastions stand where the plan has them. The written height of 16 m for Victoria's front is not reached here, because the ground is only estimated. Wall details, bandstand and the look of the fountain are **guessed** |
+| Hahn's staircase | 93 steps and six landings, built in 1875, are documented. Its line was not found; the end of Mäe street is a **guess** from a shape on the plan |
+| Road bridge obelisk | A photo of 1930 shows one at the east end. Size and exact spot are **guessed** |
 | Hermann Castle | Outline from the plan. Four wings, courtyard with gallery, corner turret, privy tower and Great Stone Hall follow written descriptions and photos. Window positions, wall heights and yard buildings are **guessed** |
 | Ivangorod (Jaanilinn) | Outline from the plan. Round towers with low metal roofs, gun slits, inner wall, two churches and the wall down to the river follow photos taken before the war. Tower sizes and which tower stands where are **approximate** |
-| Eleven buildings and the churchyard front on Suur and Rüütli | Modelled from period photos, see the next section |
+| Twenty-two buildings and the churchyard front | Modelled from period photos or descriptions, see the next section |
+| Named shops, cinemas and hotels on Suur, Rüütli, Peetri plats and Vestervalli | The businesses and addresses are documented, mostly for the 1920s up to about 1930. That they still traded in 1939 is **inferred**. Sign lettering, colours and which house front carries a number are **guessed** |
 | All other houses, including the rest of Suur and Rüütli | **Invented**, see "The invented houses". Individual houses are not accurate |
 | Land outside the town | The river's course is traced from the plan. Fields, forests and heights are **invented** |
 | Joaorg (the southern suburb) | Streets, street names that can be read and the places of both churches are traced from the plan. The Alexander church (1881–84) and the Resurrection cathedral (1890–96) have their known general shapes, simplified; details and sizes are **approximate**. The houses, gardens and fences are **invented** |
@@ -48,9 +54,11 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 
 ## The real buildings
 
-To see them, pick stage 4, **Kuulsad majad (Famous Houses)**. It passes every building in the table below, shows each one's name and address as you drive by, and marks them as yellow squares on the map. While the stage is selected, the title screen shows them one at a time.
+To see them, pick stage 4, **Kuulsad majad (Famous Houses)**. It passes the twelve buildings at the top of the table below and several of the others, shows each one's name and address as you drive by, and marks them as yellow squares on the map. While the stage is selected, the title screen shows them one at a time.
 
 Stage 5, **Kreenholmi tee (The Mill Road)**, does the same for the mills, the falls, the railway and the two churches of Joaorg. Those are simpler shapes, and the table does not cover them.
+
+The last column says what the shape rests on: **photo** means a whole front was seen, **partial** only a part, such as the portal, with the rest invented, and **description** that there was only text. `NR.SIGHTS` in `js/data.js` holds the same grade for every sight, and `js/stories.js` has a short story with its sources for each, in English and Estonian. The game does not show the stories yet.
 
 Window counts, portals, gables, oriels and signs follow the photos. **Colours are guesses**: the photos are black and white. Except for the Poorten house, sizes are estimated from the plan's lots and the photos. Sides and backs that no photo shows are guessed.
 
@@ -60,7 +68,7 @@ Window counts, portals, gables, oriels and signs follow the photos. **Colours ar
 | Exchange (Börs) | Suur 26 | South side of the square; the replica college stands there today | 1936 postcard, front |
 | Weigh House | Rüütli 16 | Photos show it joined to the pharmacy | Front photo |
 | Old Pharmacy | Rüütli 18 | Address, square photos | Several photos |
-| Corner house with oriel | probably Suur 21 | Photos: across Suur from the pharmacy. The number is inferred | Photos of two sides |
+| Hans Fonne's house, with oriel | Suur 21 | Photos: across Suur from the pharmacy, with the number plate | Photos of two sides |
 | Valdmann's café | Suur 19 | Address, sign in a photo. Its full length is not visible | Partial photo |
 | Poorten house | Rüütli 24 | 37 m lot ending at a side street, matching the drawing and a photo | Measured façade drawing, 35 m wide |
 | Peter I's house | Rüütli 21 | Address, photos at the river end of the street | Photos of two sides |
@@ -68,14 +76,25 @@ Window counts, portals, gables, oriels and signs follow the photos. **Colours ar
 | Hotel Peterburg | Suur 9 / Viru 13 | Corner address. Which side the photo shows is inferred | 1935 photo, front |
 | Suur 1 | Suur 1 | Inferred from a "Meie Elu" newspaper sign and that paper's address | One partial photo |
 | Cathedral gate and shop row | Suur / Viru corner | Photos with the round tower behind | Photos |
+| Gödert Hartmann's house | Rüütli 12 | Address. The side of the street is inferred | Photo of the 1930s |
+| Heinrich Brüning's house | Rüütli 13 | Address | Partial: photo of the portal |
+| Jakob Portaeus's house | Rüütli 19 | Address, corner of Koidu | Description |
+| "Persian house" | Rüütli 26 | Address, between 24 and 28 | Partial: photo of the portal |
+| P. Hoffmann's house | Suur 2 | Address, corner of Eha | Partial: photo of the side |
+| Eesti Pank | Suur 4 | Address, corner of Eha; the plan marks the bank close by | Partial: photo of the side |
+| Kress house | Suur 20 | Address, opposite the cathedral | Photo of the 1930s |
+| Schramm's house | Vahe 3 | Address | Photo of 1924 |
+| Poorhouse | Vaestemaja 21 | Address; the plan marks a poorhouse there | Photo of the 1930s |
+| Grammar school | Kraavi 12 | Address; the plan marks the school there | Photo of 1929 |
+| Staël von Holstein house | Koidu 3 | Address | Photo |
 
-Known on these streets but left out, because I found no usable photo or position: Rüütli 12, 13, 17, 19 and 26, Suur 4 (Eesti Pank) and Suur 20 (Kress house). The Peter I obelisk is not shown, since 1930s photos of the square don't have it.
+Rüütli 17 is left out, because nothing was found about it. Some of the new houses stand up to about 9 plan pixels (16 m) from the spot worked out for them, to fit between their neighbours. The Peter I obelisk is not shown, since 1930s photos of the square don't have it.
 
 ## The invented houses
 
 Seven types, mixed by street: steep-roofed merchant houses with stone portals, some with stepped or curved gables; classicist houses; three-floor tenements with balconies; mansard houses; low lane houses; red-brick warehouses; and wooden houses. The stone types follow photos of Narva. The wooden ones, mostly across the river and on the edges, borrow from other Estonian towns, such as Tartu's Karlova and Tallinn's Kalamaja. How many of each stood on a given street is a guess.
 
-The shops, their signs, the market, horse carts, parked cars, back yards and people are invented too. Along the rally route people stand at doors and shop fronts and step back when the car comes close. You cannot hit them.
+The other shops and signs, horse carts, parked cars, back yards and people are invented too. Along the rally route people stand at doors and shop fronts and step back when the car comes close. You cannot hit them.
 
 ## How it looks, drives and sounds
 
@@ -92,8 +111,11 @@ The shops, their signs, the market, horse carts, parked cars, back yards and peo
 ## Code
 
 - `js/data.js`: traced streets, river, heights and stages, in pixel coordinates of the scan; the south is in `NR.SOUTH`
-- `js/world.js`: terrain, shared building parts, churches, stage corridor and pace notes
-- `js/keybuildings.js`: the real buildings on Suur and Rüütli
+- `js/stories.js`: stories and sources of the sights, in English and Estonian
+- `js/world.js`: terrain, shared building parts, stage corridor and pace notes
+- `js/churches.js`: the Transfiguration cathedral and St John's
+- `js/keybuildings.js`: the other real buildings, and the painted signs, posters and street plates
+- `js/squares.js`: Peetri market, Town Hall square, bastion walls, Pimeaed, Hahn's staircase
 - `js/town.js`: the invented houses, back yards and street life
 - `js/castles.js`: Hermann Castle and Ivangorod
 - `js/textures.js`: surface materials
@@ -126,8 +148,9 @@ The shops, their signs, the market, horse carts, parked cars, back yards and peo
 
 - F. Kabanov, *Narva linna plaan*, 1929, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Narva_linna_plaan,_1929.jpg), listed as CC BY-SA 3.0 (`reference/narva-1929.jpg`)
 - Looked at for style, not copied or included: Fjodor Šantsõn's model at [Narva Museum](https://narvamuuseum.ee/est/muuseum/vana-narva-makett/), [ERR's exhibition gallery](https://news.err.ee/1608985904), and period photos on [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Old_Town_(Narva))
-- Addresses: O. Burdakova and J. Nõmm in *Mäetagused* [92 (Suur street)](https://www.folklore.ee/tagused/nr92/burdakova_nomm.pdf) and 93 (the squares), and [Rüütli tänav](https://et.wikipedia.org/wiki/R%C3%BC%C3%BCtli_t%C3%A4nav_(Narva)) on Estonian Wikipedia
+- Addresses: O. Burdakova and J. Nõmm in *Mäetagused* [92 (Suur street)](https://www.folklore.ee/tagused/nr92/burdakova_nomm.pdf) and [93 (the squares)](https://www.folklore.ee/tagused/nr93/burdakova_nomm.pdf), which also give the businesses, and [Rüütli tänav](https://et.wikipedia.org/wiki/R%C3%BC%C3%BCtli_t%C3%A4nav_(Narva)) on Estonian Wikipedia
 - Building photos: Wikimedia Commons, [Rüütli tänav](https://commons.wikimedia.org/wiki/Category:R%C3%BC%C3%BCtli_t%C3%A4nav_(Narva)) and [Town Hall Square](https://commons.wikimedia.org/wiki/Category:Town_Hall_Square_(Narva)); University of Tartu: [Poorten façade drawing](https://dspace.ut.ee/handle/10062/35928), [Old Pharmacy](https://dspace.ut.ee/bitstreams/3b0946c4-eb4d-464c-a525-afa1d65d6287/download). None are included in the game
+- Churches, streets and single buildings: Estonian Wikipedia on the [Transfiguration cathedral](https://et.wikipedia.org/wiki/Narva_Issanda_Muutmise_peakirik), [St John's](https://et.wikipedia.org/wiki/Narva_Jaani_kirik), the [Portaeus house](https://et.wikipedia.org/wiki/Jakob_Portaeusi_maja), the [Old Town's streets](https://et.wikipedia.org/wiki/Narva_vanalinn) and [Pimeaed](https://et.wikipedia.org/wiki/Pimeaed); Narva Museum on the [grammar school](https://narvamuuseum.ee/en/muuseum/historical-blog/novosti-33550/), [bridge](https://narvamuuseum.ee/en/muuseum/historical-blog/novosti-33551/) and [Hahn's staircase](https://narvamuuseum.ee/en/muuseum/historical-blog/novosti-33559/); University of Tartu photos [35798](https://hdl.handle.net/10062/35798), [35838](https://hdl.handle.net/10062/35838), [35852](https://hdl.handle.net/10062/35852), [35920](https://hdl.handle.net/10062/35920), [35937](https://hdl.handle.net/10062/35937), [35942](https://hdl.handle.net/10062/35942), [36458](https://hdl.handle.net/10062/36458), [36491](https://hdl.handle.net/10062/36491), [37130](https://hdl.handle.net/10062/37130) and [37133](https://hdl.handle.net/10062/37133). None are included in the game. `NR.SOURCES` in `js/stories.js` lists the source of every story
 - Castles: [Medieval Heritage on Hermann Castle](https://medievalheritage.eu/en/main-page/heritage/estonia/narva-hermann-castle/), Wikipedia on [Hermann Castle](https://en.wikipedia.org/wiki/Hermann_Castle) and [Ivangorod Fortress](https://en.wikipedia.org/wiki/Ivangorod_Fortress), [Northern Fortress on Ivangorod](https://www.nortfort.ru/ivangorod/index_e/), and the prewar photos RM Fn 1040-314, RM Fn 1040-315 and ERM Fk 214:6 on Wikimedia Commons. None are included in the game
 - Kreenholm and the railway: Estonian Wikipedia on the [Narva falls](https://et.wikipedia.org/wiki/Narva_juga) and [Narva station](https://et.wikipedia.org/wiki/Narva_raudteejaam), Wikipedia on the [Kreenholm company](https://en.wikipedia.org/wiki/Kreenholm_Manufacturing_Company), [Visit Narva](https://qr.visitnarva.ee) on the single buildings, an undated history of the works and a book of 1957 in the University of Tartu repository ([1](https://dspace.ut.ee/bitstreams/8c53c7a1-c689-4f93-ad6e-1303233bdeaf/download), [2](https://dspace.ut.ee/bitstreams/de1a5a1b-2bc8-4b22-b7c6-d5d5922424b1/download)), an [aerial photo of the 1930s](https://tellis.ucoz.ru/2021/keenh.jpg) and postcards of the railway bridge in [DIGAR](https://digar.ee/arhiiv/en/graphics/1482). None are included in the game
 - Places and sizes of buildings that still stand in Kreenholm and Joaorg were checked against [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, ODbL

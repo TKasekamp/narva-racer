@@ -8,7 +8,7 @@ Today there are four stages, 13 buildings modelled from period photos, one car a
 
 ## Must implement
 
-Asked for on 25 December 2026. Built in this order, except that 13 to 16 are done with the item they name.
+Asked for on 25 December 2026. Built in this order, except that 13 to 18 are done with the item they name.
 
 1. **Road at the start of Kreenholmi tee.** The road drops and looks broken. Find the cause and fix it, and check every other stage for the same fault.
 2. **Kreenholm from modern pictures.** Work out how the mills, gate, barracks, hospital and villas looked from present-day photos of the surviving buildings, and rebuild ours to match. Leave out later changes. The Georgi mill standing today is a replacement, so it can't be used.
@@ -26,6 +26,8 @@ Asked for on 25 December 2026. Built in this order, except that 13 to 16 are don
 14. **Times by road condition, not by weather.** Keep only three sets of times, ghosts and medals: dry (clear, overcast, mist, evening, night), wet (rain) and snow (winter). Every dry condition must then have the same grip, so mist loses its small grip penalty. Clear-day times carry over; for other dry conditions the best time is kept. Do this with the stages (6).
 15. **Crowd sound.** The murmur sounds too strange. Replace it with something that reads as people: separate voices, calls, clapping and cheers as the car passes, quiet otherwise. If it can't be made convincing, keep only the clapping and cheers. Do this with look and sound (7).
 16. **Back yards.** Houses had yards with firewood sheds and outhouses, reached through a gate or passage. Check how many of ours have a yard and a way into it, research how it was in Narva, and add carriage gateways through the front, side gates, alleys, sheds, woodpiles and outhouses where missing. Do this before the trees (5).
+17. **Announcement columns and news stands.** Round poster columns (kuulutustetulp) at squares and wide corners, where they don't narrow the road. Research first whether Narva had them: look at period photos of the Town Hall square, Peetri plats and the station. If there is no evidence, add only a few and list them as guessed. Posters: cinema programmes, concerts in Pimeaed, the rally, a circus, a market day. News stands: the kiosk on the Town Hall square is documented (1928) and exists; add others only at likely places such as the station and Peetri plats. Do this with look and sound (7).
+18. **Funny shop signs.** Like "Tapa vorstid", a documented shop that can also be read as "kill the sausages". Look for more real ones first, then add a few invented ones on invented houses only, for example a shoemaker called Paljasjalg (Barefoot), a barber called Karu (Bear), J. Kukk (Rooster) selling chickens and eggs, a tailor called Nööp (Button). Keep them believable for the period and list them as invented. Do this with look and sound (7).
 
 Not wanted: comparisons with 1944 or today.
 

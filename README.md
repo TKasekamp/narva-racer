@@ -8,6 +8,8 @@ The **Graphics** menu on the title and pause screens has Low, Medium and High. A
 
 The **Weather** menu beside it has a clear day, overcast, rain, morning mist, evening, a summer night and winter. There are three sets of times, ghosts and medals: dry road, wet road (rain) and snow (winter). Everything except rain and winter counts as dry and has the same grip. Add `?weather=rain` (or `clear`, `overcast`, `mist`, `evening`, `night`, `winter`) to the address to start with one.
 
+**About**, on the title screen, sums up for visitors what is real, the sources and the licences.
+
 | Key | Action |
 |---|---|
 | W A S D / arrows | Drive (brake also reverses) |
@@ -156,6 +158,7 @@ The horse carts waiting beside the routes and the free boats on the river are **
 
 - `js/data.js`: traced streets, river, heights and stages, in pixel coordinates of the scan; the south is in `NR.SOUTH`
 - `js/stories.js`: stories and sources of the sights, in English and Estonian
+- `js/about.js`: the About page, in Estonian and English
 - `js/world.js`: terrain, shared building parts, stage corridor and pace notes
 - `js/churches.js`: the Transfiguration cathedral and St John's
 - `js/keybuildings.js`: the other real buildings, and the painted signs, posters and street plates
@@ -198,7 +201,7 @@ The horse carts waiting beside the routes and the free boats on the river are **
 
 ## Sources
 
-- F. Kabanov, *Narva linna plaan*, 1929, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Narva_linna_plaan,_1929.jpg), listed as CC BY-SA 3.0 (`reference/narva-1929.jpg`)
+- F. Kabanov, *Narva linna plaan*, 1929, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Narva_linna_plaan,_1929.jpg), listed as CC BY-SA 3.0, uploaded to Picasa Web Albums by Ilia (`reference/narva-1929.jpg`)
 - Looked at for style, not copied or included: Fjodor Šantsõn's model at [Narva Museum](https://narvamuuseum.ee/est/muuseum/vana-narva-makett/), [ERR's exhibition gallery](https://news.err.ee/1608985904), and period photos on [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Old_Town_(Narva))
 - Addresses: O. Burdakova and J. Nõmm in *Mäetagused* [92 (Suur street)](https://www.folklore.ee/tagused/nr92/burdakova_nomm.pdf) and [93 (the squares)](https://www.folklore.ee/tagused/nr93/burdakova_nomm.pdf), which also give the businesses, and [Rüütli tänav](https://et.wikipedia.org/wiki/R%C3%BC%C3%BCtli_t%C3%A4nav_(Narva)) on Estonian Wikipedia
 - Building photos: Wikimedia Commons, [Rüütli tänav](https://commons.wikimedia.org/wiki/Category:R%C3%BC%C3%BCtli_t%C3%A4nav_(Narva)) and [Town Hall Square](https://commons.wikimedia.org/wiki/Category:Town_Hall_Square_(Narva)); University of Tartu: [Poorten façade drawing](https://dspace.ut.ee/handle/10062/35928), [Old Pharmacy](https://dspace.ut.ee/bitstreams/3b0946c4-eb4d-464c-a525-afa1d65d6287/download). None are included in the game

@@ -11,7 +11,7 @@
   const C = X.list = {
     clear: { name: 'Clear day', air: {} },
     overcast: { name: 'Overcast', exposure: 1.75, colour: .74, shade: .8, day: [.80, .80, .80], air: { sun: [-.42, .84, .36], light: 0, haze: 1, sky: .55, cover: 1, base: 900, top: 2300, dense: 1.2, cirrus: 0, cloudLight: [.75, .75, .74], cloudShade: [1.32, 1.36, 1.40], fog: .00055, mist: .0004, mistTop: 14, veil: [.60, .62, .64, .94], street: .62 } },
-    rain: { name: 'Rain', exposure: 1.85, colour: .78, shade: .8, wet: 1, rain: 1, win: .5, home: .16, day: [.55, .56, .58], grip: NR.PV.grip('wet'), road: 'wet', medal: { forts: 1.14, town: 1.20, joad: 1.13, station: 1.18 },
+    rain: { name: 'Rain', exposure: 1.85, colour: .78, shade: .8, wet: 1, rain: 1, win: .5, home: .16, day: [.55, .56, .58], grip: NR.PV.grip('wet'), road: 'wet', medal: { forts: 1.14, town: 1.20, joad: 1.15, station: 1.18 },
       air: { sun: [-.42, .84, .36], light: 0, haze: 1, sky: .4, cover: 1, base: 600, top: 2300, dense: 1.6, cirrus: 0, cloudLight: [.5, .5, .5], cloudShade: [.92, .97, 1.03], fog: .0021, mist: .0008, mistTop: 16, veil: [.40, .425, .455, .97], street: .42 } },
     mist: { name: 'Morning mist', exposure: 1.7, colour: .86, shade: .3, wet: .22, day: [.85, .80, .74], win: .3, home: .10,
       air: { sun: [.90, .24, .30], light: 2.1, lightColor: [1, .72, .46], haze: 3.2, sky: .72, cover: .40, dense: .7, cirrus: .8, cloudLight: [1.8, 1.45, 1.1], cloudShade: [.42, .46, .54], fog: .0014, mist: .0080, mistTop: 13, veil: [.80, .755, .69, .55], street: .45 } },

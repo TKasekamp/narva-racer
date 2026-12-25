@@ -77,7 +77,7 @@
   }
   const caption = (el, s) => { el.innerHTML = ''; const b = document.createElement('b'); b.textContent = s.text[0]; el.append(b, s.text[0] === s.text[1] ? s.text[2] : s.text[1] + ' · ' + s.text[2]); };
   function nearSight() {
-    let b = null, bd = 26; for (const s of sights) { if (!s.o.south !== !st.def.south) continue; const dx = s.fx - car.x, dz = s.fz - car.z, ahead = dx * Math.cos(car.h) + dz * Math.sin(car.h), d0 = Math.hypot(dx, dz) - s.o.w * .25 + (ahead < -4 ? 14 : 0) - (s === shown ? 3 : 0), d = s.o.south ? d0 * 26 / s.o.reach : d0; if (d < bd) { bd = d; b = s; } }
+    let b = null, bd = 26; for (const s of sights) { if (!s.o.south !== !st.def.south) continue; const dx = s.fx - car.x, dz = s.fz - car.z, ahead = dx * Math.cos(car.h) + dz * Math.sin(car.h), d0 = Math.hypot(dx, dz) - s.o.w * .25 + (ahead < -4 ? 14 : 0) - (s === shown ? 3 : 0), d = s.o.reach ? d0 * 26 / s.o.reach : d0; if (d < bd) { bd = d; b = s; } }
     if (b === shown || shown && time - since < 1.4 && time >= since) return; shown = b; since = time; // long enough to read
     const el = $('#sight'); if (b) caption(el, b); el.className = b ? 'on' : '';
   }
@@ -155,7 +155,7 @@
     sun.target.position.set(car.x + Math.cos(car.h) * 32, car.y, car.z + Math.sin(car.h) * 32);
   }
   function tourView(dt) { // six seconds in front of each building, drifting slowly past it
-    viewT -= dt; const list = sights.filter(s => s.view && !s.o.south); if (viewT <= 0) { viewT = 6; viewI = (viewI + 1) % list.length; caption($('#mcap'), list[viewI]); post.cut(); }
+    viewT -= dt; const list = sights.filter(s => s.view && !s.o.south && !s.o.spot); if (viewT <= 0) { viewT = 6; viewI = (viewI + 1) % list.length; caption($('#mcap'), list[viewI]); post.cut(); }
     const s = list[viewI], [x, z] = s.view, k = (viewT / 6 - .5) * 1.6, l = Math.hypot(s.fx - x, s.fz - z), ux = (s.fx - x) / l, uz = (s.fz - z) / l, y = W.height(x, z), wide = innerWidth > 1000 ? l * .30 : 0; cam.fov = Math.min(74, 34 + s.o.w * 1.3); cam.updateProjectionMatrix();
     cam.position.set(x - uz * k, y + 2.6, z + ux * k); cam.lookAt(s.fx + uz * wide, s.y + (s.o.ey ? (s.o.ey - s.y) * .52 : 3), s.fz - ux * wide); sun.target.position.set(s.fx, s.y, s.fz); // aims left of the building, clear of the menu
   }

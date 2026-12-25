@@ -6,46 +6,58 @@ NR.MAP = { S: 1.8315, OX: 2480, OY: 2180, x0: 2270, x1: 2860, y0: 1905, y1: 2545
 NR.toWorld = (p) => [(p[0] - NR.MAP.OX) * NR.MAP.S, (p[1] - NR.MAP.OY) * NR.MAP.S];
 
 // w = half width in metres, wall to wall. sides: houses on 'L'/'R' of travel direction, 'LR' both, '' none.
-// n = name, only where it could be read on the plan. surf: c cobble, g gravel.
+// n = name: read on the plan, or (t: 1) from the table of streets on Estonian Wikipedia, matched by shape. then: another name from that map row on. surf: c cobble, g gravel.
 NR.STREETS = [
   { n: 'Vestervalli tänav', w: 5.6, sides: 'LR', p: [[2434,1962],[2408,1992],[2405,2020],[2397,2050],[2395,2100],[2396,2145],[2402,2200],[2412,2236],[2427,2262],[2441,2300],[2458,2338]] },
   { w: 4.5, sides: 'LR', p: [[2416,1915],[2418,1928],[2434,1962]] },
   { w: 4.5, sides: 'LR', p: [[2464,1915],[2476,1955]] },
   { n: 'Suur tänav', w: 5, sides: 'LR', p: [[2527,1912],[2534,1956]] },
-  { w: 5.6, sides: 'LR', p: [[2434,1962],[2476,1955],[2534,1956]] },
+  { n: 'Pimeaia tänav', t: 1, w: 5.6, sides: 'LR', p: [[2434,1962],[2476,1955],[2534,1956]] },
   { n: 'Pimeaia tänav', w: 5.2, sides: 'R', p: [[2534,1956],[2565,1981],[2594,2010],[2612,2036],[2621,2063],[2622,2086]] },
-  { w: 4.4, sides: 'R', p: [[2622,2086],[2619,2108],[2618,2150],[2614,2172],[2612,2205],[2603,2238],[2597,2268],[2590,2285]] },
-  { w: 4.8, sides: 'LR', p: [[2476,1955],[2482,2016],[2488,2044],[2490,2074]] },
-  { w: 3.6, sides: 'LR', p: [[2534,1956],[2538,2005],[2542,2040],[2543,2070],[2548,2104],[2542,2150],[2538,2168],[2535,2193]] },
+  { n: 'Koidula puiestee', t: 1, w: 4.4, sides: 'R', p: [[2622,2086],[2619,2108],[2618,2150],[2614,2172],[2612,2205],[2603,2238],[2597,2268],[2590,2285]] },
+  { n: 'Moonaladu tänav', t: 1, w: 4.8, sides: 'LR', p: [[2476,1955],[2482,2016],[2488,2044],[2490,2074]] },
+  { n: 'Sepa tänav', then: ['Pagari tänav', 2104], t: 1, w: 3.6, sides: 'LR', p: [[2534,1956],[2538,2005],[2542,2040],[2543,2070],[2548,2104],[2542,2150],[2538,2168],[2535,2193]] },
   { n: 'Lese tänav', w: 3.6, sides: 'LR', p: [[2410,1996],[2480,1988],[2536,1981]] },
   { n: 'Vaeselapse tänav', w: 4, sides: 'LR', p: [[2405,2024],[2480,2014],[2538,2005],[2586,1999]] },
   { n: 'Vaestemaja tänav', w: 5.2, sides: 'LR', p: [[2292,2064],[2345,2061],[2396,2058],[2488,2044],[2542,2037],[2611,2026]] },
   { n: 'Kraavi tänav', w: 5, sides: 'LR', p: [[2396,2090],[2465,2081],[2490,2074],[2523,2074],[2543,2069],[2621,2055]] },
   { n: 'Kooli plats', w: 23, sides: '', p: [[2492,2088],[2508,2087]] },
-  { w: 3.5, sides: 'LR', p: [[2574,2033],[2573,2064],[2577,2108]] },
-  { n: 'Vana tänav', w: 4, sides: 'LR', p: [[2523,2104],[2575,2108],[2619,2113]] },
+  { n: 'Rakvere tänav', t: 1, w: 3.5, sides: 'LR', p: [[2574,2033],[2573,2064],[2577,2108]] },
+  { n: 'Vahe tänav', w: 4, sides: 'LR', p: [[2523,2104],[2575,2108],[2619,2113]] }, // the plan's lettering could also be Vana; Vahe fits a photo caption and the table
   { n: 'Suur tänav', w: 5.6, sides: 'LR', p: [[2523,2074],[2524,2105],[2514,2146],[2509,2165],[2503,2209],[2503,2250],[2506,2297],[2504,2329]] },
   { n: 'Rüütli tänav', w: 5.4, sides: 'LR', p: [[2292,2146],[2396,2145],[2450,2144],[2514,2146],[2560,2152],[2616,2164]] },
   { n: 'Raekoja plats', w: 9.4, sides: '', p: [[2483.8,2153.2],[2508,2153.2]] }, // two strips make the rectangular square
   { n: 'Raekoja plats', w: 9.4, sides: '', p: [[2483.8,2161.1],[2506,2161.1]] },
   { w: 3.5, sides: 'LR', p: [[2585,2109],[2581,2128],[2576,2147],[2574,2155]] },
-  { w: 3.5, sides: 'LR', p: [[2456,2145],[2461,2203],[2467,2241],[2463,2262],[2471,2300],[2474,2311],[2504,2313]] },
-  { w: 3.6, sides: 'LR', p: [[2482,2160],[2483,2200],[2484,2239]] },
+  { n: 'Helsingi tänav', then: ['Eha tänav', 2241], t: 1, w: 3.5, sides: 'LR', p: [[2456,2145],[2461,2203],[2467,2241],[2463,2262],[2471,2300],[2474,2311],[2504,2313]] },
+  { n: 'Turu tänav', t: 1, w: 3.6, sides: 'LR', p: [[2482,2160],[2483,2200],[2484,2239]] },
   { n: 'Viru tänav', w: 5.2, sides: 'LR', p: [[2292,2280],[2347,2254],[2412,2237]] },
   { n: 'Viru tänav', w: 5.2, sides: 'LR', p: [[2420,2250],[2440,2243],[2484,2239],[2504,2237],[2580,2239]] },
-  { w: 3.8, sides: 'LR', p: [[2504,2194],[2535,2194],[2560,2201],[2591,2209]] },
-  { w: 3.8, sides: 'LR', p: [[2574,2155],[2560,2200],[2550,2238]] },
-  { w: 4.3, sides: 'LR', p: [[2603,2162],[2591,2205],[2580,2239],[2579,2288]] },
-  { w: 3.6, sides: 'LR', p: [[2542,2239],[2548,2299]] },
-  { w: 4.8, sides: 'LR', p: [[2590,2285],[2579,2288],[2548,2299],[2530,2309],[2504,2318]] },
+  { n: 'Kooli tänav', t: 1, w: 3.8, sides: 'LR', p: [[2504,2194],[2535,2194],[2560,2201],[2591,2209]] },
+  { n: 'Rahu tänav', t: 1, w: 3.8, sides: 'LR', p: [[2574,2155],[2560,2200],[2550,2238]] },
+  { n: 'Koidu tänav', t: 1, w: 4.3, sides: 'LR', p: [[2603,2162],[2591,2205],[2580,2239],[2579,2288]] },
+  { n: 'Rahu tänav', t: 1, w: 3.6, sides: 'LR', p: [[2542,2239],[2548,2299]] },
+  { n: 'Mäe tänav', t: 1, w: 4.8, sides: 'LR', p: [[2590,2285],[2579,2288],[2548,2299],[2530,2309],[2504,2318]] },
   { n: 'Hermanni tänav', w: 6.2, sides: 'L', p: [[2413,2371],[2438,2357],[2458,2342],[2504,2329],[2544,2324],[2600,2326]] },
   { n: 'Narva sild', w: 4.6, sides: '', bridge: 1, p: [[2600,2326],[2676,2342]] },
   { n: 'Ingeri tänav', w: 6.2, sides: '', p: [[2676,2342],[2695,2349],[2820,2345],[2850,2342]] },
-  { w: 4.8, sides: '', surf: 'g', p: [[2600,2326],[2603,2308],[2612,2273],[2630,2220],[2646,2185],[2650,2150],[2654,2110],[2657,2084]] },
+  { n: 'Kalda tänav', t: 1, w: 4.8, sides: '', surf: 'g', p: [[2600,2326],[2603,2308],[2612,2273],[2630,2220],[2646,2185],[2650,2150],[2654,2110],[2657,2084]] },
   { w: 4.2, sides: '', surf: 'g', p: [[2657,2084],[2680,2058],[2696,2030]] },
   { w: 4.8, sides: '', surf: 'g', p: [[2657,2084],[2622,2086]] },
   { n: 'Peetri plats', w: 6.5, sides: 'LR', p: [[2292,2330],[2340,2345],[2390,2360],[2413,2371]] },
   { w: 5, sides: 'R', p: [[2413,2371],[2425,2440]] },
+];
+
+NR.streetNames = [...new Set(NR.STREETS.filter(s => s.n && !s.bridge).flatMap(s => s.then ? [s.n, s.then[0]] : [s.n]))];
+// Businesses named at these addresses in the sources for the 1920s and early 1930s; that they still traded in 1939 is inferred.
+// [street, number, map pixel along the street, side, [[sign, which painted goods]]]. at: the sign hangs on that real building instead.
+NR.BUSINESS = [
+  ['Suur tänav', '5', 2270, 'E', [['KURG · PILJARD', 9], ['POLJAKOV · MEESTERIIDED', 7]]], ['Suur tänav', '7', 2256, 'E', [['BRUNS · RAAMATUD', 3], ['SÄÄSK · JALANÕUD', 5]]], ['Suur tänav', '13', 2189, 'E', [['PSCHIBISCH · JUUKSUR', 4], ['KILKMANN · KULLASSEPP', 6]]], ['Suur tänav', '15', 2177, 'E', [['HANSEN · KOLONIAALKAUP', 2]]], ['Suur tänav', '19', 2166, 'E', [['RUMJANTSEV · RIIDEKAUP', 7]]], ['Suur tänav', '23', 2114, 'E', [['REGINA · TUBAKAS', 2]]],
+  ['Suur tänav', '6', 2288, 'W', [['LEIVATÖÖSTUS AARE', 0], ['BEZRODNÕI · KULLASSEPP', 6]]], ['Suur tänav', '8', 2270, 'W', [['SELTS HARMONIE', 10]]], ['Suur tänav', '10', 2250, 'W', [['KOPP · KÜBARAD', 7], ['HOTELL PÕHJA', 9]]], ['Suur tänav', '12', 2232, 'W', [['TAPA VORSTID', 1]]], ['Suur tänav', '14', 2224, 'W', [['UNIVERSAL · RIIDEKAUP', 7]]], ['Suur tänav', '16', 2217, 'W', [['KOOL · KIRJATARBED', 3]]], ['Suur tänav', '18', 2210, 'W', [['LEINFELDT · VORSTID', 1], ['TURISTIDE MAJA', 9]]], ['Suur tänav', '24', 2183, 'W', [['ROOSIPUU · RAAMATUD', 3], ['TEEDER · VEINID', 2]]],
+  ['Suur tänav', '28', 2128, 'W', [['MARS · FOTO', 11]]], ['Suur tänav', '30', 2118, 'W', [['HOTELL CENTRAL', 9]]], ['Suur tänav', '32', 2108, 'W', [['KIVISTIK · MÖÖBEL', 8]]],
+  ['Peetri plats', '1', 2404, 'N', [['KÜTT · RAUAKAUP', 8]]], ['Peetri plats', '3', 2388, 'N', [['PEETRI APTEEK', 2]]], ['Peetri plats', '4', 2374, 'N', [['PEASSON · JALGRATTAD', 8]]], ['Peetri plats', '8', 2350, 'N', [['KÕRV · PAGAR', 0]]], ['Peetri plats', '9', 2334, 'N', [['TIMOFEJEV · KARUSNAHAD', 7]]], ['Peetri plats', '', 2316, 'N', [['KINO REKORD', 11]]],
+  ['Vestervalli tänav', '6', 2312, 'W', [['KINO SKATING', 11]]],
+  ['at', 'Suur 1', 0, '', [['O. NIELÄNDERI TRÜKIKODA'], ['GRIGORJEV · RAAMATUD']]], ['at', 'Hotell Peterburg', 0, '', [['ELEKTRA · ELEKTRITARBED'], ['TENSING · PAGAR']]], ['at', 'Kiriku rida', 0, '', [['KALNIN · LILLED'], ['UNT · KELLASSEPP'], ['FERDMANN · KINGSEPP'], ['VIRONIA · RAAMATUD'], ['PALK · TUBAKAS']]], ['at', 'Suur 20', 0, '', [['ÄRTIS · KOHVIK'], ['KROTKOV · MÄNGUASJAD']]], ['at', 'Suur 21', 0, '', [['JUUKSETÖÖSTUS EVE'], ['PUHTUS · PIIMASAADUSED']]], ['at', 'Börs', 0, '', [['J. LUSTI APTEEK']]], ['at', 'Vana apteek', 0, '', [['TARTU PANK']]], ['at', 'Rüütli 12', 0, '', [['TOIDUKAUPLUS']]], ['at', 'Suur 4', 0, '', [['EESTI PANK']]], ['at', 'Vahe 3', 0, '', [['RESTORAN']]],
 ];
 
 // River banks (polygon through the water), same pixel space: west bank from the north down to the foot of the falls, round Kreenholm island, then the east bank back.
@@ -117,7 +129,7 @@ NR.SOUTH = {
     { w: 3.8, e: '', lots: '', pave: 'gravel', p: [[2392,3032],[2300,2985],[2200,2935]] }, { w: 3.6, e: '', lots: '', pave: 'gravel', p: [[2372,3280],[2410,3292]] }, { w: 3.8, e: 'wall', lots: '', deck: 1, pave: 'plank', p: [[2410,3292],[2432,3315],[2448,3336]] }, { w: 4, e: '', lots: '', pave: 'cobble', p: [[2448,3336],[2455,3360],[2464,3385],[2470,3408]] },
   ],
   // streets of the western suburb inside the Old Town's ground, painted and built up but not driven: [half width, points]
-  lanes: [[4,[2300,2425],[2320,2480],[2338,2528]],[4,[2340,2440],[2383,2500]],[4,[2290,2465],[2352,2442],[2424,2412]]],
+  lanes: [[3.6,[2296,2396],[2345,2389],[2406,2377]],[4,[2300,2425],[2320,2480],[2338,2528]],[4,[2340,2440],[2383,2500]],[4,[2290,2465],[2352,2442],[2424,2412]]],
   // Water above the falls. Its level is a guess from the height of the falls. lip: the edge the water falls over
   level: 7, upper: [
     [[2367,3398],[2406,3404],[2400,3446],[2388,3460],[2372,3500],[2362,3535],[2340,3600],[2310,3660],[2292,3680],[2290,3740],[2340,3715],[2385,3670],[2420,3640],[2460,3575],[2462,3552],[2490,3545],[2515,3480],[2517,3450],[2566,3487],[2572,3500],[2556,3508],[2540,3540],[2515,3590],[2480,3640],[2440,3690],[2395,3735],[2350,3760],[2310,3790],[2280,3840],[2295,3920],[2310,4000],[2075,4000],[2095,3930],[2130,3850],[2175,3770],[2210,3720],[2235,3670],[2275,3605],[2310,3545],[2325,3505],[2340,3485],[2358,3440]],
@@ -164,13 +176,19 @@ NR.STAGES = [
   { id: 'mill', name: 'Kreenholmi tee', en: 'The Mill Road', blurb: 'From the great mills at the falls, up the avenue and over the railway, through Joaorg to the castle.', gold: 159, silver: 176, bronze: 201, south: true, orbit: [2380, 3400, 330, 95, 14],
     route: [[2321,3498],[2330,3484],[2342,3459],[2352,3432],[2355,3418],[2351,3409],[2345,3404],[2326,3386],[2317,3373],[2332,3358],[2350,3338],[2362,3318],[2366,3292],[2372,3270],[2376,3240],[2380,3200],[2384,3150],[2389,3100],[2391,3050],[2396,3000],[2399,2950],[2404,2880],[2405,2850],[2403,2835],[2396,2818],[2378,2795],[2373,2779],[2379,2768],[2398,2745],[2414,2722],[2419,2700],[2424,2673],[2500,2678],[2543,2681],[2545,2664],[2571,2665],[2574,2628],[2500,2620],[2433,2612],[2432,2592],[2415,2562],[2400,2532],[2385,2504],[2430,2480],[2434,2468],[2425,2440],[2413,2371],[2438,2357],[2458,2342],[2504,2329],[2544,2324],[2580,2325]] },
 ];
-// The real buildings, by the names used in keybuildings.js: Estonian name, English name, address
+// The real buildings, by the names used in keybuildings.js: Estonian name, English name, address, and what their shape rests on:
+// 'photo' whole front seen on photos or drawings, 'partial' only part of it, 'text' written description, 'plan' place and outline only. Stories are in stories.js
 NR.SIGHTS = {
-  'Raekoda': ['Raekoda', 'Town Hall', 'Rüütli 9'], 'Börs': ['Börs', 'Exchange', 'Suur 26'], 'Vaekoda': ['Vaekoda', 'Weigh House', 'Rüütli 16'], 'Vana apteek': ['Vana apteek', 'Old Pharmacy', 'Rüütli 18'],
-  'Suur 21': ['Nurgamaja', 'Corner house with oriel', 'probably Suur 21'], 'Suur 19': ['Valdmanni kohvik', 'Valdmann’s café', 'Suur 19'], 'Poorteni maja': ['Poorteni maja', 'Poorten house', 'Rüütli 24'], 'Peeter I maja': ['Peeter I maja', 'Peter I’s house', 'Rüütli 21'],
-  'Lavretsovi maja': ['Lavretsovi maja', 'Lavretsov house, town museum', 'Rüütli 28'], 'Hotell Peterburg': ['Hotell Peterburg', 'Hotel Peterburg', 'Suur 9 / Viru 13'], 'Suur 1': ['„Meie Elu“ maja', 'Meie Elu newspaper house', 'probably Suur 1'], 'Kiriku rida': ['Kiriku poerida', 'Cathedral shop row', 'Suur tänav'], 'Kiriku värav': ['Kiriku värav', 'Cathedral gate', 'Viru tänav'],
+  'Raekoda': ['Raekoda', 'Town Hall', 'Rüütli 9', 'photo'], 'Börs': ['Börs', 'Exchange', 'Suur 26', 'photo'], 'Vaekoda': ['Vaekoda', 'Weigh House', 'Rüütli 16', 'photo'], 'Vana apteek': ['Vana apteek', 'Old Pharmacy', 'Rüütli 18', 'photo'],
+  'Suur 21': ['Nurgamaja', 'Hans Fonne’s house', 'Suur 21', 'photo'], 'Suur 19': ['Valdmanni kohvik', 'Valdmann’s café', 'Suur 19', 'partial'], 'Poorteni maja': ['Poorteni maja', 'Poorten house', 'Rüütli 24', 'photo'], 'Peeter I maja': ['Peeter I maja', 'Peter I’s house', 'Rüütli 21', 'photo'],
+  'Lavretsovi maja': ['Lavretsovi maja', 'Lavretsov house, town museum', 'Rüütli 28', 'partial'], 'Hotell Peterburg': ['Hotell Peterburg', 'Hotel Peterburg', 'Suur 9 / Viru 13', 'photo'], 'Suur 1': ['„Meie Elu“ maja', 'Meie Elu newspaper house', 'probably Suur 1', 'partial'], 'Kiriku rida': ['Kiriku poerida', 'Cathedral shop row', 'Suur tänav', 'photo'], 'Kiriku värav': ['Kiriku värav', 'Cathedral gate', 'Viru tänav', 'photo'],
+  'Peakirik': ['Issanda Muutmise peakirik', 'Transfiguration cathedral, Orthodox', 'Viru 14', 'photo'], 'Jaani kirik': ['Jaani kirik', 'St John’s, Lutheran', 'Viru 18', 'photo'],
+  'Rüütli 12': ['Hartmanni maja', 'Gödert Hartmann’s house', 'Rüütli 12', 'photo'], 'Suur 2': ['Hoffmanni maja', 'Hoffmann’s house', 'Suur 2', 'partial'], 'Suur 4': ['Eesti Pank', 'Bank of Estonia branch', 'Suur 4', 'partial'], 'Suur 20': ['Kressi maja', 'Kress house', 'Suur 20', 'photo'],
+  'Rüütli 13': ['Brüningi maja', 'Heinrich Brüning’s house', 'Rüütli 13', 'partial'], 'Rüütli 26': ['Pärsia maja', '“Persian house”', 'Rüütli 26', 'partial'], 'Rüütli 19': ['Portaeuse maja', 'Jakob Portaeus’s house', 'Rüütli 19', 'text'], 'Vahe 3': ['Schrammi maja', 'Schramm’s house', 'Vahe 3', 'photo'],
+  'Vaestemaja 21': ['Vaestemaja', 'Poorhouse', 'Vaestemaja 21', 'photo'], 'Kraavi 12': ['Gümnaasium', 'Grammar school', 'Kraavi 12', 'photo'], 'Koidu 3': ['Staël von Holsteini maja', 'Staël von Holstein house', 'Koidu 3', 'photo'], 'Hahni trepp': ['Hahni trepp', 'Hahn’s staircase', '93 steps, 1875', 'text'],
+  'Peetri turg': ['Peetri turg', 'Peter’s market', 'Peetri plats', 'text'], 'Pimeaed': ['Pimeaed', 'The Dark Garden', 'Victoria bastion', 'text'], 'Ivangorod': ['Jaanilinna kindlus', 'Ivangorod fortress', 'east bank', 'photo'], 'Hermanni linnus': ['Hermanni linnus', 'Hermann Castle', 'Hermanni tänav', 'photo'], 'Narva sild': ['Narva sild', 'Road bridge', '1822–29', 'text'],
   // the south: Estonian name, English name, year or place
-  'Joala vabrik': ['Joala vabrik', 'Joala mill', '1884'], 'Georgi vabrik': ['Georgi vabrik', 'Georgi mill', '1899'], 'Kreenholmi vana vabrik': ['Kreenholmi vana vabrik', 'Old Kreenholm mill', 'begun 1857'], 'Läänejuga': ['Narva juga, läänepoolne', 'Narva falls, western branch', '60 m wide'], 'Idajuga': ['Narva juga, idapoolne', 'Narva falls, eastern branch', 'over 100 m wide'], 'Kellatorn': ['Kella- ja veetorn', 'Clock and water tower', '1897'],
-  'Kasarmud': ['Tööliskasarmud', 'Workers’ barracks', 'about 1901'], 'Haigla': ['Kreenholmi haigla', 'Works hospital', '1913'], 'Direktori villa': ['Direktori villa', 'Director’s villa', '1893'], 'Peakontor': ['Peakontor', 'Head office of the works', '1901'], 'Raudteejaam': ['Raudteejaam', 'Railway station', '1922'], 'Raudteesild': ['Raudteesild', 'Railway bridge', 'over the Narva'],
-  'Aleksandri kirik': ['Aleksandri kirik', 'Alexander church, Lutheran', '1881–84'], 'Issanda Ülestõusmise peakirik': ['Issanda Ülestõusmise katedraal', 'Resurrection cathedral, Orthodox', '1890–96'],
+  'Joala vabrik': ['Joala vabrik', 'Joala mill', '1884', 'photo'], 'Georgi vabrik': ['Georgi vabrik', 'Georgi mill', '1899', 'photo'], 'Kreenholmi vana vabrik': ['Kreenholmi vana vabrik', 'Old Kreenholm mill', 'begun 1857', 'photo'], 'Läänejuga': ['Narva juga, läänepoolne', 'Narva falls, western branch', '60 m wide', 'text'], 'Idajuga': ['Narva juga, idapoolne', 'Narva falls, eastern branch', 'over 100 m wide', 'text'], 'Kellatorn': ['Kella- ja veetorn', 'Clock and water tower', '1897', 'text'],
+  'Kasarmud': ['Tööliskasarmud', 'Workers’ barracks', 'about 1901', 'text'], 'Haigla': ['Kreenholmi haigla', 'Works hospital', '1913', 'text'], 'Direktori villa': ['Direktori villa', 'Director’s villa', '1893', 'text'], 'Peakontor': ['Peakontor', 'Head office of the works', '1901', 'text'], 'Raudteejaam': ['Raudteejaam', 'Railway station', '1922', 'plan'], 'Raudteesild': ['Raudteesild', 'Railway bridge', 'over the Narva', 'photo'],
+  'Aleksandri kirik': ['Aleksandri kirik', 'Alexander church, Lutheran', '1881–84', 'text'], 'Issanda Ülestõusmise peakirik': ['Issanda Ülestõusmise katedraal', 'Resurrection cathedral, Orthodox', '1890–96', 'text'],
 };

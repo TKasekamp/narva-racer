@@ -82,7 +82,7 @@
   // Parked cars share one simplified copy of the rally car, baked down to one mesh per material
   let baked; NR.parked = (group, list, height) => {
     if (!list.length) return; if (!baked) { const by = new Map(), src = NR.carModel(false, true); src.updateMatrixWorld(true); src.traverse(o => { if (!o.isMesh || o.material.map || o.material.transparent) return; if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push([o.geometry, o.matrixWorld]); }); baked = [...by].map(([mat, l]) => { const g = merge(l), paint = mat.color.getHex() === 0x560808; return [g, paint ? [0x0b0c0e, 0x141d2b, 0x1d2a20, 0x2b2622].map(c => { const k = mat.clone(); k.color.setHex(c); return k; }) : [mat], g.index.count > 3000]; }); }
-    for (const [x, z, h, t] of list) { const G = new THREE.Group(), e = .9, H = (a) => height(x + Math.cos(h) * a, z + Math.sin(h) * a); for (const [g, mats, big] of baked) { const o = new THREE.Mesh(g, mats[t * mats.length | 0]); o.castShadow = big; o.receiveShadow = true; G.add(o); } G.position.set(x, height(x, z), z); G.rotation.set(0, -h, Math.atan((H(e) - H(-e)) / (2 * e)), 'YZX'); group.add(G); NR.lod(group, x, z, 0, 190, [G]); }
+    for (const [x, z, h, t, end = 190] of list) { const G = new THREE.Group(), e = .9, H = (a) => height(x + Math.cos(h) * a, z + Math.sin(h) * a); for (const [g, mats, big] of baked) { const o = new THREE.Mesh(g, mats[t * mats.length | 0]); o.castShadow = big; o.receiveShadow = true; G.add(o); } G.position.set(x, height(x, z), z); G.rotation.set(0, -h, Math.atan((H(e) - H(-e)) / (2 * e)), 'YZX'); group.add(G); NR.lod(group, x, z, 0, end, [G]); }
   };
   // Chimney smoke and jackdaws, both moved on the graphics card
   NR.ambient = (scene, stacks, towers, water) => {

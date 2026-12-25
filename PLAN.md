@@ -1,0 +1,104 @@
+# Feature plan
+
+Goal: publish the game as a showcase of historic Narva.
+
+Today there are four stages, 13 buildings modelled from period photos, one car and one kind of weather. The interface is in English, with some Estonian names. The game itself is about 1 MB and needs no server.
+
+**Size** is the amount of work: S is one small change, M is a feature, L is several connected features.
+
+## Recommended order
+
+1. **Ready to publish**: Estonian, a way to look around without racing, facts about the buildings, touch controls, credits and licence
+2. **Publish** a first version and collect corrections from people who know Narva
+3. **Weather**: rain first, then the others if rain turns out well
+4. **More of the real town**, building by building, as sources turn up
+
+A showcase needs step 1 more than weather. A visitor who wants to see old Narva currently has to drive a rally to do it.
+
+## 1. Needed before publishing
+
+| Feature | What changes | Size |
+|---|---|---|
+| **Estonian language** | All menus, messages, captions and results in Estonian, with an ET / EN switch. Estonian is the default and the choice is remembered. You should proofread it, especially the rally terms | M |
+| **Estonian co-driver** | The voice comes from the browser, and many computers have no Estonian voice. Best result: a person records the short list of pace-note phrases. Until then: Estonian text on screen, and speech only where an Estonian voice exists | S, plus a recording |
+| **Explore mode** | Walk or drive slowly through the town with no clock, bales or rally crowd | M |
+| **Building cards** | Stop at a real building to read its story: when it was built, what it was in the 1930s, what stands there now, and links to photos | M, mostly research |
+| **Real or invented?** | A key that tints buildings by evidence: modelled from photos, approximate, or invented. Most houses are invented, and visitors should be able to tell | S |
+| **Phones and tablets** | Touch steering and pedals, landscape layout and a lighter graphics level. There are no touch controls today | M |
+| **Graphics settings** | Low, medium and high, chosen automatically at first start. Speed has only been measured on this computer | S |
+| **Loading screen** | Real progress in place of a still text. Loading takes roughly 5 to 12 seconds | S |
+| **About page** | Sources, what is guessed, credits, and how to send corrections | S |
+| **Licence** | See "Before it goes online" | S |
+| **Link preview** | Title, description and picture for when the link is shared, plus a tab icon | S |
+| **Browser testing** | Firefox, Safari, Edge, a weaker laptop, a phone and a gamepad | S |
+
+## 2. Weather and time of day
+
+The light is worked out at start-up for one fixed sun. Each new weather therefore needs its own light, calculated when you choose it, which adds loading time. Weather would be picked before a stage, with separate best times, since grip changes.
+
+| Weather | What it adds | Worth it? | Size |
+|---|---|---|---|
+| **Rain** | Wet reflective setts, more puddles, drops, spray, wipers, umbrellas, less grip, its own sound | **Yes, do this first.** Wet cobbles suit the town and change the driving | L |
+| **Overcast** | Soft grey light, no hard shadows | **Yes.** Rain needs it anyway, and it looks closest to the old photos | M |
+| **Morning mist** | Low sun, haze over the river, castles fading in | **Yes.** Strong mood for little work | S to M |
+| **Winter** | Snow on roofs and streets, ice on the river, bare trees, chimney smoke, very low grip | Good second step. It touches nearly every material | L |
+| **Evening** | Low golden sun, then street lamps and lit windows | Good for screenshots. Lamps need new lighting work | L |
+| **Changing weather** | Rain starting during a stage | No. It conflicts with the fixed light, for little gain | L |
+
+I suggest building overcast and rain as a trial and comparing them with today's look before going further.
+
+## 3. More historic Narva
+
+| Feature | What changes | Size |
+|---|---|---|
+| **Missing buildings on Suur and Rüütli** | Rüütli 12, 13, 17, 19 and 26, Suur 4 (Eesti Pank) and Suur 20 (Kress house). Blocked until I have a usable photo or position | S each |
+| **Cathedral and St John's** | Rebuilt in detail from photos. Both are simplified today, and they dominate the skyline | M |
+| **More real streets** | Viru, Hermanni and the riverside, wherever photos exist | L |
+| **Real shops and signs** | Replace invented shop names with businesses from 1930s address books or newspaper adverts | M, mostly research |
+| **Then and now** | The same viewpoint as a period photo and as today's street. Needs photos with permission | M |
+| **1944 and after** | A short, sober page on how the Old Town was destroyed and what was rebuilt | S |
+| **Street names** | Fill in the unnamed streets and check spellings against a second source | S |
+| **Heights** | Replace the estimated ground heights with real elevation data | M |
+| **Kreenholm** | The mill district and waterfalls. Outside the current map, so practically a second town | L |
+
+**The most useful help would be from Narva Museum or a local historian**: photos, corrections, and permission to use pictures.
+
+## 4. Game
+
+| Feature | What changes | Size |
+|---|---|---|
+| **Guided tour** | An automatic drive with captions, for visitors who don't play. It could also run unattended on an exhibition screen | S to M |
+| **Photo mode** | Free camera, hidden interface, save a picture | S |
+| **Replay** | Watch your run from roadside cameras | M |
+| **Learning stage** | A short, wide stage that teaches the handbrake and pace notes | S |
+| **More cars** | A lighter small car and a slow lorry or bus, with different handling | M each |
+| **Steering help** | Easier settings for children and first-time players | S |
+| **Volume and key settings** | Separate volume for engine, crowd and co-driver, and your own keys | S |
+| **Accessibility** | Less camera shake, larger text, stronger contrast | S |
+| **Daily challenge** | One stage and weather per day, the same for everybody | S |
+| **Shared leaderboard** | Times from all players. Needs a server, protection against cheating and a privacy notice | L |
+
+## 5. Look and sound
+
+| Feature | What changes | Size |
+|---|---|---|
+| **People** | Better figures and movement. They are the weakest models up close | M |
+| **Interiors behind windows** | A hint of rooms, curtains and lamps | S |
+| **River life** | Boats, moving water, fishermen | S to M |
+| **Town sounds** | Church bells, horses, gulls, market voices | S |
+| **Period music** | On the title screen. Needs a free recording or a new piece | S |
+| **Damage and dirt** | Dents, mud and dust on the car | M |
+
+## Before it goes online
+
+- **Map licence.** The 1929 plan is listed on Wikimedia Commons as CC BY-SA 3.0. The game doesn't load the scan, but the streets are traced from it. The simplest safe route is probably to credit it clearly and publish the map data under the same licence. This isn't legal advice.
+- **Your code** has no licence yet, so others may look at it but not reuse it. You need to choose one.
+- **Photos.** None are in the game today. Building cards should link to them until permission is confirmed for each picture.
+- **Wording.** Say plainly that the rally is fictional, most houses are invented and colours are guesses.
+- **Where to host.** Any static host works. GitHub Pages fits because the project is already in git, and itch.io would bring in players. Both can be used.
+
+## Not planned
+
+- Multiplayer: a lot of work, and it adds little to a history showcase
+- Crashes that hurt people: spectators keep stepping aside
+- Photo textures: they would make the game much larger and bring licence questions

@@ -1,4 +1,4 @@
 # Tiny static server for previewing (Git for Windows ships Perl). The game also runs by opening index.html directly.
-use strict; use IO::Socket::INET; my $s = IO::Socket::INET->new(LocalAddr=>'127.0.0.1',LocalPort=>8129,Listen=>20,ReuseAddr=>1) or die $!;
-my %t=(html=>'text/html; charset=utf-8',js=>'text/javascript; charset=utf-8',jpg=>'image/jpeg'); $|=1; print "http://localhost:8129\n";
+use strict; $SIG{PIPE}='IGNORE'; use IO::Socket::INET; my $s = IO::Socket::INET->new(LocalAddr=>'127.0.0.1',LocalPort=>8129,Listen=>20,ReuseAddr=>1) or die $!;
+my %t=(html=>'text/html; charset=utf-8',js=>'text/javascript; charset=utf-8',wasm=>'application/wasm',jpg=>'image/jpeg'); $|=1; print "http://localhost:8129\n";
 while (my $c=$s->accept) { my $r=<$c>//''; while(my $l=<$c>){last if $l=~/^\r?\n$/} my ($p)=$r=~m{^GET /([^ ?]*)}; $p='index.html' if !defined $p||$p eq ''; my $ok=$p!~/\.\./&&$p=~m{^[\w./-]+$}&&-f $p; my $b=''; if($ok){open my $f,'<:raw',$p;local $/;$b=<$f>} my ($e)=$p=~/(\w+)$/; binmode $c; print $c "HTTP/1.1 ".($ok?200:404)." x\r\nContent-Type: ".($t{$e}||'text/plain')."\r\nCache-Control: no-store\r\nContent-Length: ".length($b)."\r\nConnection: close\r\n\r\n$b"; close $c }

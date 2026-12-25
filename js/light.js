@@ -4,116 +4,95 @@
 // reach here" for everything further away.
 (function () {
   const DX = 3, DY = 2.3, HR = .5; // grid spacing across and up, height map cell; metres
-  const u = { nrA: { value: null }, nrB: { value: null }, nrC: { value: null }, nrS: { value: null }, nrO: { value: new THREE.Vector3() }, nrI: { value: new THREE.Vector3(1, 1, 1) }, nrH: { value: new THREE.Vector4() }, nrOn: { value: 0 }, nrSun: { value: new THREE.Vector3(0, 1, 0) } };
-  NR.lightUniforms = u;
-
-  // Every standard material gets the light uniforms, whatever else its own onBeforeCompile does
-  const P = THREE.MeshStandardMaterial.prototype;
-  Object.defineProperty(P, 'onBeforeCompile', { configurable: true, get() { const f = this._obc, w = (s, r) => { Object.assign(s.uniforms, u); if (f) f(s, r); }; w.toString = () => f ? f.toString() : ''; return w; }, set(f) { this._obc = f; } });
-  P.customProgramCacheKey = function () { return this._obc ? this._obc.toString() : ''; };
+  const { vec2, vec3, vec4, float, uniform, uv, texture, texture3D, positionWorld, normalWorld, normalWorldGeometry, faceDirection, mix, smoothstep, min, max, clamp, If, Fn, Loop, select } = TSL;
+  const dummy = () => { const e = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); e.needsUpdate = true; return e; }, V = (...a) => new THREE.Vector3(...a);
+  const O = uniform(V()), I = uniform(V(1, 1, 1)), H4 = uniform(new THREE.Vector4()), SUNU = uniform(V(0, 1, 0)); let on = false;
 
   // Grid: A = mean radiance + "is this point in open air"; B, C = its direction, per colour (blue of z is rebuilt from red and green)
-  const GRID = `uniform highp sampler3D nrA,nrB,nrC;uniform vec3 nrO,nrI;
-    struct Nr{vec4 a,b,c;};
-    Nr nrAt(vec3 p){vec3 q=((p-nrO)*nrI).xzy;return Nr(texture(nrA,q),texture(nrB,q),texture(nrC,q));}
-    // Points inside houses are empty; near walls the filter mixes them in, so divide by the share that is open air
-    Nr nrGet(vec3 p,vec3 g){Nr r=nrAt(p+g*1.3);if(r.a.a<.12){Nr e=nrAt(p+g*2.6+vec3(0.,1.8,0.));if(e.a.a>.02)r=e;else if(r.a.a<.02)r=Nr(vec4(.10,.11,.12,1.),vec4(0.),vec4(0.));}float k=1./r.a.a;r.a*=k;r.b*=k;r.c*=k;return r;}
-    vec3 nrRad(Nr r,vec3 n){vec3 z=vec3(r.b.a,r.c.a,2.*r.c.a-r.b.a);return max(r.a.rgb*.12,r.a.rgb+2.*(r.b.rgb*n.x+r.c.rgb*n.y+z*n.z));}`; // irradiance / pi
+  const grid = (t) => {
+    const at = (p) => { const q = p.sub(O).mul(I).xzy; return t.map(x => x.sample(q).level(0)); };
+    return { // points inside houses are empty; near walls the filter mixes them in, so divide by the share that is open air
+      get(p, g) { const r = at(p.add(g.mul(1.3))).map(x => x.toVar()); If(r[0].a.lessThan(.12), () => { const e = at(p.add(g.mul(2.6)).add(vec3(0, 1.8, 0))).map(x => x.toVar()); If(e[0].a.greaterThan(.02), () => r.forEach((x, i) => x.assign(e[i]))).ElseIf(r[0].a.lessThan(.02), () => { r[0].assign(vec4(.10, .11, .12, 1)); r[1].assign(vec4(0)); r[2].assign(vec4(0)); }); }); const k = float(1).div(r[0].a).toVar(); return r.map(x => x.mul(k).toVar()); },
+      rad(r, n) { const z = vec3(r[1].a, r[2].a, r[2].a.mul(2).sub(r[1].a)); return max(r[0].rgb.mul(.12), r[0].rgb.add(r[1].rgb.mul(n.x).add(r[2].rgb.mul(n.y)).add(z.mul(n.z)).mul(2))); } }; // irradiance / pi
+  };
+  const live = [0, 1, 2].map(() => texture3D(dummy())), G = grid(live), shade = texture(new THREE.DataTexture(new Uint8Array(4), 1, 1));
 
-  const C = THREE.ShaderChunk;
-  C.envmap_physical_pars_fragment += `
-#if defined(USE_ENVMAP) && defined(STANDARD)
-#define NR_LIGHT
-${GRID}
-uniform sampler2D nrS;uniform vec4 nrH;uniform float nrOn;uniform vec3 nrSun;
-vec3 nrWorld(){return cameraPosition+inverseTransformDirection(-vViewPosition,viewMatrix)*length(vViewPosition);}
-float nrInside(vec3 p){vec2 q=(p.xz-nrO.xz)*nrI.xz;vec2 e=min(q,1.-q);return nrOn*smoothstep(0.,.03,min(e.x,e.y));}
-float nrFar(vec3 p,vec3 g){vec3 q=p+g*.9;vec2 c=(q.xz-nrH.xy)*nrH.zw;if(min(min(c.x,c.y),min(1.-c.x,1.-c.y))<0.||nrOn<.5)return 1.;
-  float s=0.;for(int i=0;i<4;i++){vec2 o=vec2(i==0?-.35:i==1?.35:0.,i==2?-.35:i==3?.35:0.);s+=smoothstep(-.35,.45,q.y-texture2D(nrS,c+o*nrH.zw).r);}return s*.25;}
-#endif`;
-  C.lights_fragment_maps = C.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', `
-#ifdef NR_LIGHT
-  vec3 nrP=nrWorld(),nrG=inverseTransformDirection(normalize(nonPerturbedNormal),viewMatrix),nrN=inverseTransformDirection(geometryNormal,viewMatrix);float nrW=nrInside(nrP);Nr nrL=nrGet(nrP,nrG);
-  iblIrradiance+=mix(getIBLIrradiance(geometryNormal),PI*nrRad(nrL,nrN)*envMapIntensity,nrW);
-#else
-  iblIrradiance+=getIBLIrradiance(geometryNormal);
-#endif`) + `
-#if defined(NR_LIGHT) && defined(RE_IndirectSpecular)
-  { vec3 r=inverseTransformDirection(reflect(-geometryViewDir,geometryNormal),viewMatrix),l=nrRad(nrL,r),e=textureCubeUV(envMap,r,1.).rgb;
-    vec3 k=clamp(l/max(e,vec3(.01)),.04,1.5);k=mix(vec3(1.),mix(vec3(dot(k,vec3(.33))),k,.6),nrW);radiance*=k;
-#ifdef USE_CLEARCOAT
-    clearcoatRadiance*=k;
-#endif
+  // ---------- sky and bounce light on every standard material ----------
+  class StreetLight extends THREE.LightingNode {
+    static get type() { return 'StreetLight'; }
+    setup(b) {
+      const env = NR.envMap, k = TSL.materialReference('envMapIntensity', 'float'), cc = b.context.lightingModel.clearcoatRadiance, pm = (d, r) => TSL.pmremTexture(env, d, r);
+      const view = TSL.positionViewDirection.negate(), refl = (n, r) => TSL.pow4(r).mix(view.reflect(n), n).normalize().transformDirection(TSL.cameraWorldMatrix).toVar();
+      const rough = TSL.roughness, dir = refl(TSL.normalView, rough), R0 = pm(dir, rough).mul(k), C0 = cc && pm(refl(TSL.clearcoatNormalView, TSL.clearcoatRoughness), TSL.clearcoatRoughness).mul(k);
+      if (!on) { b.context.irradiance.addAssign(pm(normalWorld, float(1)).mul(Math.PI).mul(k)); b.context.radiance.addAssign(R0); if (cc) cc.addAssign(C0); return; }
+      const g = normalWorldGeometry.mul(faceDirection).normalize(), L = G.get(positionWorld, g), q = positionWorld.xz.sub(O.xz).mul(I.xz), e = min(q, q.oneMinus()), w = smoothstep(0, .03, min(e.x, e.y)).toVar();
+      b.context.irradiance.addAssign(mix(pm(normalWorld, float(1)), G.rad(L, normalWorld), w).mul(Math.PI).mul(k));
+      // reflections: as bright as the street is in that direction
+      const s = clamp(G.rad(L, dir).div(max(pm(dir, float(1)).rgb, vec3(.01))), .04, 1.5).toVar(), f = mix(vec3(1), mix(vec3(s.dot(vec3(.33))), s, .6), w).toVar(); b.context.radiance.addAssign(R0.mul(f)); if (cc) cc.addAssign(C0.mul(f));
+    }
   }
-#endif`;
-  // Near shadows: find what blocks the sun and how far away it is, then blur by that distance
-  const at = C.shadowmap_pars_fragment.indexOf('float getShadow('), stop = C.shadowmap_pars_fragment.indexOf('vec2 cubeToUV');
-  C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.slice(0, at) + `
-float getShadow(sampler2D shadowMap,vec2 size,float bias,float radius,vec4 sc){
-  vec3 c=sc.xyz/sc.w;c.z+=bias;float edge=max(abs(c.x-.5),abs(c.y-.5)),far=1.;
-#ifdef NR_LIGHT
-  vec3 g=inverseTransformDirection(normalize(vNormal),viewMatrix);
-#ifdef DOUBLE_SIDED
-  g*=gl_FrontFacing?1.:-1.;
-#endif
-  if(dot(g,nrSun)<-.25)return 0.; // turned well away from the sun
-  float w=smoothstep(.43,.495,edge);if(w>0.)far=nrFar(nrWorld(),g);if(w>=1.||c.z>1.)return far;
-#else
-  float w=0.;if(edge>.5||c.z>1.)return 1.;
-#endif
-  float an=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,cs=cos(an),sn=sin(an);mat2 R=mat2(cs,sn,-sn,cs);
-  float WIDE=radius,b=0.,n=0.; // radius carries the shadow map's width in metres; its depth range is 399 m
-  for(int i=0;i<8;i++){float r=sqrt((float(i)+.5)/8.),t=float(i)*2.39996;float d=unpackRGBAToDepth(texture2D(shadowMap,c.xy+R*vec2(cos(t),sin(t))*r*.55/WIDE));if(d<c.z){b+=d;n+=1.;}}
-  if(n<.5)return mix(1.,far,w);if(n>7.5)return far*w;
-  float gap=(c.z-b/n)*399.,rad=clamp(gap*.020,.030,.55)/WIDE,s=0.;
-  for(int i=0;i<14;i++){float r=sqrt((float(i)+.5)/14.),t=float(i)*2.39996;s+=step(c.z,unpackRGBAToDepth(texture2D(shadowMap,c.xy+R*vec2(cos(t),sin(t))*r*rad)));}
-  return mix(s/14.,far,w);
-}
-` + (stop > 0 ? C.shadowmap_pars_fragment.slice(stop) : '\n#endif');
+  THREE.MeshStandardNodeMaterial.prototype.setupEnvironment = function () { return new StreetLight(); };
+
+  // ---------- sun shadows ----------
+  // Near the car: find what blocks the sun and how far away it is, then blur by that distance. The map is WIDE metres
+  // across and 399 m deep. Further away: is this point above the height the shade reaches?
+  const WIDE = 130, MB = 8, MS = 14, QB = TSL.uniform(MB), QS = TSL.uniform(MS); NR.shadowQ = (block, soft) => { QB.value = Math.min(MB, block); QS.value = Math.min(MS, soft); }; // number of shadow samples
+  THREE.ShadowNode.prototype.setupRenderTarget = (f => function (s, b) { const r = f.call(this, s, b); r.depthTexture.compareFunction = null; return r; })(THREE.ShadowNode.prototype.setupRenderTarget);
+  THREE.ShadowNode.prototype.setupShadowFilter = function (b, { depthTexture, shadowCoord }) {
+    const D = NR.texels(texture(depthTexture), TSL.vec2(TSL.reference('mapSize', 'vec2', this.shadow))), F = NR.glsl(`
+      float far(vec3 p,vec3 g){vec3 q=p+g*.9;vec2 c=(q.xz-H4.xy)*H4.zw;if(min(min(c.x,c.y),min(1.-c.x,1.-c.y))<0.){return 1.;}
+        vec2 o=H4.zw*.35;float s=smoothstep(-.35,.45,q.y-textureLod(S,c-vec2(o.x,0.),0.).r)+smoothstep(-.35,.45,q.y-textureLod(S,c+vec2(o.x,0.),0.).r)+smoothstep(-.35,.45,q.y-textureLod(S,c-vec2(0.,o.y),0.).r)+smoothstep(-.35,.45,q.y-textureLod(S,c+vec2(0.,o.y),0.).r);return s*.25;}
+      float near(vec3 c,vec2 px){float an=fract(52.9829189*fract(dot(px,vec2(.06711056,.00583715))))*6.2832,b=0.,n=0.;
+        for(int i=0;i<${MB};i++){if(float(i)>=QB){break;}float r=sqrt((float(i)+.5)/QB),t=float(i)*2.39996+an;float d=textureLod(D,c.xy+vec2(cos(t),sin(t))*r*${.55 / WIDE},0.).r;if(d<c.z){b+=d;n+=1.;}}
+        if(n<.5){return 1.;}if(n>QB-.5){return 0.;}
+        float rad=clamp((c.z-b/n)*399.*.020,.030,.55)/${WIDE}.,s=0.;
+        for(int i=0;i<${MS};i++){if(float(i)>=QS){break;}float r=sqrt((float(i)+.5)/QS),t=float(i)*2.39996+an;s+=step(c.z,textureLod(D,c.xy+vec2(cos(t),sin(t))*r*rad,0.).r);}return s/QS;}`, { H4, S: shade, D, QB, QS });
+    const g = normalWorldGeometry.mul(faceDirection).normalize(), p = positionWorld, edge = max(shadowCoord.x.sub(.5).abs(), shadowCoord.y.sub(.5).abs());
+    return Fn(() => { const res = float(0).toVar(); // 0 when turned well away from the sun
+      If(g.dot(SUNU).greaterThan(-.25), () => { const w = smoothstep(.43, .495, edge).toVar(), fa = float(1).toVar(); If(w.greaterThan(0), () => { fa.assign(F.far(p, g)); });
+        If(w.greaterThanEqual(1).or(shadowCoord.z.greaterThan(1)), () => { res.assign(fa); }).Else(() => { res.assign(mix(F.near(shadowCoord, TSL.screenCoordinate.xy), fa, w)); }); }); return res; })();
+  };
 
   // ---------- the bake ----------
   NR.bakeLight = (R, W, SUN, sunE) => {
     const hs = W.solidClaims, m = 34, x0 = Math.min(...hs.map(h => h.x)) - m, x1 = Math.max(...hs.map(h => h.x)) + m, z0 = Math.min(...hs.map(h => h.z)) - m, z1 = Math.max(...hs.map(h => h.z)) + m, sx = x1 - x0, sz = z1 - z0;
     let lo = 1e9, hi = -1e9; for (const h of hs) { const y = W.ground(h.x, h.z); lo = Math.min(lo, y); hi = Math.max(hi, y); } lo = Math.max(-1, lo - 5);
-    const nx = Math.ceil(sx / DX), nz = Math.ceil(sz / DX), ny = Math.min(28, Math.ceil((hi + 20 - lo) / DY)), hw = Math.min(4096, Math.ceil(sx / HR)), hh = Math.min(4096, Math.ceil(sz / HR)), box = new THREE.Vector4(x0, z0, 1 / sx, 1 / sz), HF = THREE.HalfFloatType, keep = R.getRenderTarget(), ac = R.autoClear, sh = R.shadowMap.enabled; R.autoClear = true; R.shadowMap.enabled = false;
-    const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: HF, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
+    const nx = Math.ceil(sx / DX), nz = Math.ceil(sz / DX), ny = Math.min(28, Math.ceil((hi + 20 - lo) / DY)), hw = Math.min(4096, Math.ceil(sx / HR)), hh = Math.min(4096, Math.ceil(sz / HR)), HF = THREE.HalfFloatType, sh = R.shadowMap.enabled; R.shadowMap.enabled = false;
+    H4.value.set(x0, z0, 1 / sx, 1 / sz); O.value.set(x0, lo, z0); I.value.set(1 / (nx * DX), 1 / (ny * DY), 1 / (nz * DX)); SUNU.value.copy(SUN);
+    const rt = (w, h, o = {}) => new THREE.RenderTarget(w, h, { type: HF, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
     // 1. The town seen from straight above, as heights: once without and once with trees
-    const top = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { box: { value: box } }, vertexShader: 'uniform vec4 box;varying float y;void main(){vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\np=instanceMatrix*p;\n#endif\np=modelMatrix*p;y=p.y;gl_Position=vec4((p.xz-box.xy)*box.zw*2.-1.,1.-2.*(p.y+60.)/300.,1.);}', fragmentShader: 'varying float y;void main(){gl_FragColor=vec4(y,0.,0.,1.);}' });
-    const cam = new THREE.Camera(), heights = (list) => { const s = new THREE.Scene(), t = rt(hw, hh, { depthBuffer: true }); for (const o of list) { o.updateMatrixWorld(true); o.traverse(q => { if (!q.isMesh || q.material.isShaderMaterial) return; let k; if (q.isInstancedMesh) { k = new THREE.InstancedMesh(q.geometry, top, 1); k.instanceMatrix = q.instanceMatrix; k.count = q.count; } else k = new THREE.Mesh(q.geometry, top); k.matrixAutoUpdate = false; k.matrix.copy(q.matrixWorld); k.frustumCulled = false; s.add(k); }); } const cc = R.getClearColor(new THREE.Color()).clone(), ca = R.getClearAlpha(); R.setClearColor(0, 1); R.setRenderTarget(t); R.render(s, cam); R.setClearColor(cc, ca); return t; };
+    const top = new THREE.NodeMaterial(); top.side = THREE.DoubleSide; top.fog = false; top.fragmentNode = vec4(positionWorld.y, 0, 0, 1); const cam = new THREE.OrthographicCamera(-sx / 2, sx / 2, sz / 2, -sz / 2, 1, 400); cam.up.set(0, 0, -1); cam.position.set((x0 + x1) / 2, 250, (z0 + z1) / 2); cam.lookAt((x0 + x1) / 2, 0, (z0 + z1) / 2); cam.updateMatrixWorld();
+    const heights = (list) => { const s = new THREE.Scene(), t = rt(hw, hh, { depthBuffer: true }); for (const o of list) { o.updateMatrixWorld(true); o.traverse(q => { if (!q.isMesh || q.userData.noBake) return; let k; if (q.isInstancedMesh) { k = new THREE.InstancedMesh(q.geometry, top, 1); k.instanceMatrix = q.instanceMatrix; k.count = q.count; } else k = new THREE.Mesh(q.geometry, top); k.matrixAutoUpdate = false; k.matrix.copy(q.matrixWorld); k.frustumCulled = false; s.add(k); }); } const cc = R.getClearColor(new THREE.Color()).clone(), ca = R.getClearAlpha(); R.setClearColor(0, 1); R.setRenderTarget(t); R.render(s, cam); R.setRenderTarget(null); R.setClearColor(cc, ca); return t; };
     const Hs = heights(W.solids), Ht = heights([...W.solids, ...W.treeMeshes]);
-    const scn = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; scn.add(quad);
-    const VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', mat = (f, un, o = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'precision highp float;varying vec2 v;' + f, uniforms: un, depthTest: false, depthWrite: false, ...o }), gl = R.getContext();
-    // drawn in strips, so that a slow graphics card is never blocked for long by a single call
-    const draw = (mt, t, layer = 0, strips = 1) => { quad.material = mt; const h = t.height; for (let i = 0; i < strips; i++) { const a = Math.floor(h * i / strips), b = Math.floor(h * (i + 1) / strips); t.scissorTest = strips > 1; t.scissor.set(0, a, t.width, b - a); R.setRenderTarget(t, layer); R.render(scn, cam); if (strips > 1) gl.flush(); } t.scissorTest = false; };
+    NR.mark(" heights");
     // 2. How high the shade reaches above every spot
-    const flat = Math.hypot(SUN.x, SUN.z), S = rt(hw, hh); draw(mat('uniform sampler2D H;uniform vec4 box;uniform vec3 k;void main(){float m=-60.,t=1.;for(int i=0;i<190;i++){vec2 c=v+k.xy*t*box.zw;if(min(min(c.x,c.y),min(1.-c.x,1.-c.y))<0.)break;m=max(m,texture2D(H,c).r-t*k.z);t+=t<25.?.45:.8;}gl_FragColor=vec4(m,0.,0.,1.);}', { H: { value: Ht.texture }, box: { value: box }, k: { value: new THREE.Vector3(SUN.x / flat, SUN.z / flat, SUN.y / flat) } }), S, 0, 6);
+    const flat = Math.hypot(SUN.x, SUN.z), S = rt(hw, hh), k = uniform(V(SUN.x / flat, SUN.z / flat, SUN.y / flat));
+    NR.fill(vec4(NR.glsl('float reach(vec2 v){float m=-60.,t=1.;for(int i=0;i<190;i++){vec2 c=v+k.xy*t*box.zw;if(min(min(c.x,c.y),min(1.-c.x,1.-c.y))<0.){break;}m=max(m,textureLod(H,c,0.).r-t*k.z);if(t<25.){t+=.45;}else{t+=.8;}}return m;}', { H: texture(Ht.texture), box: H4, k }).reach(uv()), 0, 0, 1), S);
+    NR.mark(" shade");
     // 3. Wall and ground colours, for tinting the bounced light
     const c = document.createElement('canvas'), q = c.width = 1024; c.height = 1024; const g = c.getContext('2d'), css = (a) => `rgb(${a.map(v => Math.round(Math.min(1, v) * 255)).join()})`; g.fillStyle = css([.105, .115, .055]); g.fillRect(0, 0, q, q); g.scale(q / sx, q / sz); g.translate(-x0, -z0); g.lineCap = g.lineJoin = 'round';
     for (const h of hs) if (!h.wall) { g.fillStyle = css([.17, .15, .12]); g.save(); g.translate(h.x, h.z); g.rotate(h.h); g.fillRect(-h.w / 2 - 4, -h.d / 2 - 4, h.w + 8, h.d + 8); g.restore(); } for (const s of W.streets) { g.strokeStyle = css(s.pave === 'plank' ? [.20, .17, .13] : [.21, .19, .165]); g.lineWidth = s.w * 2 + 1; g.beginPath(); s.pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.stroke(); }
     for (const h of hs) { const k = h.col || (h.wall ? [.42, .40, .34] : [.55, .50, .41]); g.fillStyle = css(k.map(v => v * .82)); g.save(); g.translate(h.x, h.z); g.rotate(h.h); g.fillRect(-h.w / 2 - .6, -h.d / 2 - .6, h.w + 1.2, h.d + 1.2); g.restore(); }
-    const col = new THREE.CanvasTexture(c); col.flipY = false; col.generateMipmaps = false; col.minFilter = THREE.LinearFilter;
+    const col = new THREE.CanvasTexture(c); col.flipY = false; col.colorSpace = THREE.NoColorSpace; col.generateMipmaps = false; col.minFilter = THREE.LinearFilter;
+    NR.mark(" colours");
     // 4. From every grid point look in 60 directions: sky, or a wall or ground lit by the sun and by the previous round
-    const vol = () => [0, 1, 2].map(() => { const t = new THREE.WebGL3DRenderTarget(nx, nz, ny); Object.assign(t.texture, { type: HF, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); t.depthBuffer = false; return t; });
-    const O = new THREE.Vector3(x0, lo, z0), I = new THREE.Vector3(1 / (nx * DX), 1 / (ny * DY), 1 / (nz * DX)), un = { nrA: { value: null }, nrB: { value: null }, nrC: { value: null }, nrO: { value: O }, nrI: { value: I }, H: { value: Hs.texture }, S: { value: S.texture }, K: { value: col }, box: { value: box }, s: { value: SUN }, sunE: { value: sunE }, y: { value: 0 }, second: { value: 0 } };
-    const look = mat(`layout(location=0) out vec4 oA;layout(location=1) out vec4 oB;layout(location=2) out vec4 oC;uniform vec3 s,sunE;uniform sampler2D H,S,K;uniform vec4 box;uniform float y,second;const float disc=0.;
-      ${NR.SKY.slice(NR.SKY.indexOf('float h('))}${GRID}
-      vec2 uvOf(vec3 p){return (p.xz-box.xy)*box.zw;}float ht(vec3 p){return texture(H,uvOf(p)).r;}
-      vec3 sk(vec3 d){d.y=max(d.y,.02);vec3 c=min(sky(normalize(d)),vec3(3.));return mix(vec3(dot(c,vec3(.33))),c,.6)*1.2;}
-      void main(){vec3 p=vec3(nrO.x+gl_FragCoord.x*${DX.toFixed(1)},y,nrO.z+gl_FragCoord.y*${DX.toFixed(1)});oA=oB=oC=vec4(0.);if(p.y<ht(p)+.12)return;vec3 A=vec3(0.),X=A,Y=A,Z=A;
-        for(int j=0;j<5;j++){float e=j==0?-.70:j==1?-.20:j==2?.15:j==3?.45:.80,w=(j==0?.30:j==1?.20:j==4?.20:.15)/12.,r=sqrt(1.-e*e);
-          for(int i=0;i<12;i++){float a=(float(i)+.5*float(j%2)+.25)*.5235988;vec3 d=vec3(cos(a)*r,e,sin(a)*r),L;float t0=0.,t=.7;bool hit=false;
-            for(int k=0;k<20;k++){vec3 q=p+d*t;vec2 c=uvOf(q);if(min(min(c.x,c.y),min(1.-c.x,1.-c.y))<0.||q.y>75.)break;if(q.y<ht(q)){hit=true;break;}t0=t;t*=1.31;}
-            if(!hit)L=d.y>0.?sk(d):vec3(.20,.19,.16);
-            else{for(int k=0;k<5;k++){float m=.5*(t0+t);vec3 q=p+d*m;if(q.y<ht(q))t=m;else t0=m;}
-              vec3 q=p+d*t0,b=p+d*t;vec2 g=vec2(ht(b-vec3(.8,0.,0.))-ht(b+vec3(.8,0.,0.)),ht(b-vec3(0.,0.,.8))-ht(b+vec3(0.,0.,.8)))/1.6;vec3 n=normalize(vec3(g.x,1.,g.y));
-              float lit=smoothstep(-.3,.5,q.y-texture(S,uvOf(q+vec3(n.x,0.,n.z)*.7)).r);vec3 E=sunE*max(0.,dot(n,s))*lit/3.14159;
-              E+=second>.5?nrRad(nrGet(q,n),n):vec3(.34,.37,.42)*(.55+.45*n.y);L=texture(K,uvOf(b)).rgb*E;}
-            A+=L*w;X+=L*d.x*w;Y+=L*d.y*w;Z+=L*d.z*w;}}
-        oA=vec4(A,1.);oB=vec4(X,Z.r);oC=vec4(Y,Z.g);}`, un, { glslVersion: THREE.GLSL3 });
-    const slice = new THREE.WebGLMultipleRenderTargets(nx, nz, 3, { type: HF, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), copy = mat('uniform sampler2D t;void main(){gl_FragColor=texture2D(t,v);}', { t: { value: null } });
-    let prev = null; for (let round = 0; round < 2; round++) { const now = vol(); if (prev) { un.second.value = 1; un.nrA.value = prev[0].texture; un.nrB.value = prev[1].texture; un.nrC.value = prev[2].texture; } else { const e = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); e.needsUpdate = true; un.nrA.value = un.nrB.value = un.nrC.value = e; }
-      for (let k = 0; k < ny; k++) { un.y.value = lo + (k + .5) * DY; draw(look, slice, 0, 3); for (let i = 0; i < 3; i++) { copy.uniforms.t.value = slice.texture[i]; draw(copy, now[i], k); } } if (prev) prev.forEach(t => t.dispose()); prev = now; }
-    u.nrA.value = prev[0].texture; u.nrB.value = prev[1].texture; u.nrC.value = prev[2].texture; u.nrS.value = S.texture; u.nrO.value.copy(O); u.nrI.value.copy(I); u.nrH.value.copy(box); u.nrOn.value = 1; u.nrSun.value.copy(SUN);
-    Hs.dispose(); Ht.dispose(); slice.dispose(); col.dispose(); R.setRenderTarget(keep); R.autoClear = ac; R.shadowMap.enabled = sh;
+    const vol = () => { const t = new THREE.RenderTarget3D(nx, nz, ny, { type: HF, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, count: 3 }); return t; };
+    const old = [0, 1, 2].map(() => texture3D(dummy())), g2 = grid(old), y = uniform(0), sunU = uniform(sunE), SK = NR.skyFn(uniform(SUN));
+    const look = (second) => { const F = NR.glsl(`vec2 uvOf(vec3 p){return (p.xz-box.xy)*box.zw;}float ht(vec3 p){return textureLod(H,uvOf(p),0.).r;}
+        vec4 trace(vec3 p,vec3 d){float t0=0.,t=.7,hit=0.;for(int k=0;k<20;k++){vec3 q=p+d*t;vec2 c=uvOf(q);if(min(min(c.x,c.y),min(1.-c.x,1.-c.y))<0.||q.y>75.){break;}if(q.y<ht(q)){hit=1.;break;}t0=t;t*=1.31;}
+          if(hit>.5){for(int k=0;k<5;k++){float m=.5*(t0+t);vec3 q=p+d*m;if(q.y<ht(q)){t=m;}else{t0=m;}}}return vec4(t0,t,hit,0.);}
+        vec3 nrm(vec3 b){vec2 g=vec2(ht(b-vec3(.8,0.,0.))-ht(b+vec3(.8,0.,0.)),ht(b-vec3(0.,0.,.8))-ht(b+vec3(0.,0.,.8)))/1.6;return normalize(vec3(g.x,1.,g.y));}
+        float sunlit(vec3 q,vec3 n){return smoothstep(-.3,.5,q.y-textureLod(S,uvOf(q+vec3(n.x,0.,n.z)*.7),0.).r);}`, { H: texture(Hs.texture), S: texture(S.texture), box: H4 }), K = texture(col);
+      const skyOf = (d) => { const c = min(SK.sky(vec3(d.x, max(d.y, .02), d.z).normalize(), float(0)), vec3(3)); return mix(vec3(c.dot(vec3(.33))), c, .6).mul(1.2); };
+      const all = Fn(() => { const p = vec3(O.x.add(uv().x.mul(nx * DX)), y, O.z.add(uv().y.mul(nz * DX))).toVar(), A = vec3(0).toVar(), X = vec3(0).toVar(), Y = vec3(0).toVar(), Z = vec3(0).toVar(), open = float(0).toVar();
+        If(p.y.greaterThanEqual(F.ht(p).add(.12)), () => { open.assign(1);
+          [[-.70, .30], [-.20, .20], [.15, .15], [.45, .15], [.80, .20]].forEach(([e, w], j) => Loop(12, ({ i }) => { const r = Math.sqrt(1 - e * e), a = float(i).add(.5 * (j % 2) + .25).mul(.5235988), d = vec3(a.cos().mul(r), e, a.sin().mul(r)).toVar(), L = vec3(.20, .19, .16).toVar(), h = F.trace(p, d).toVar();
+            If(h.z.greaterThan(.5), () => { const q = p.add(d.mul(h.x)).toVar(), b = p.add(d.mul(h.y)).toVar(), n = F.nrm(b).toVar(), E = sunU.mul(max(0, n.dot(SUNU))).mul(F.sunlit(q, n)).div(3.14159).toVar();
+              E.addAssign(second ? g2.rad(g2.get(q, n), n) : vec3(.34, .37, .42).mul(n.y.mul(.45).add(.55))); L.assign(K.sample(F.uvOf(b)).level(0).rgb.mul(E)); }).Else(() => { if (e > 0) L.assign(skyOf(d)); });
+            const c = L.mul(w / 12).toVar(); A.addAssign(c); X.addAssign(c.mul(d.x)); Y.addAssign(c.mul(d.y)); Z.addAssign(c.mul(d.z)); })); });
+        return TSL.mat4(vec4(A, open), vec4(X, Z.r), vec4(Y, Z.g), vec4(0)); })().toVar(); return TSL.outputStruct(all.element(0), all.element(1), all.element(2)); };
+    let prev = null; for (let round = 0; round < 2; round++) { const now = vol(), mt = NR.filler(look(round)); if (prev) old.forEach((t, i) => { t.value = prev.textures[i]; });
+      for (let j = 0; j < ny; j++) { y.value = lo + (j + .5) * DY; NR.fill(mt, now, j); } mt.dispose(); if (prev) prev.dispose(); prev = now; }
+    live.forEach((t, i) => { t.value = prev.textures[i]; }); shade.value = S.texture; on = true; NR.grid = prev; NR.shade = S; Hs.dispose(); Ht.dispose(); col.dispose(); R.shadowMap.enabled = sh;
   };
 })();

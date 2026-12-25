@@ -20,7 +20,7 @@
   class Car {
     constructor() { this.reset(0, 0, 0); }
     reset(x, z, h) {
-      Object.assign(this, { x, z, h, vx: 0, vy: 0, r: 0, y: 0, vyb: 0, steer: 0, ax: 0, ay: 0, az: 0, air: false, pitch: 0, roll: 0, wp: 0, wr: 0, gear: 1, rpm: P.idle, slip: 0, spinning: 0, locked: 0, hit: 0, impact: 0, landed: 0, thr: 0, spin: 0, cut: 0, shifted: 0, clutch: 0, jolt: 0, tick: 0, load: 0, surf: null });
+      Object.assign(this, { x, z, h, vx: 0, vy: 0, r: 0, y: 0, vyb: 0, steer: 0, ax: 0, ay: 0, az: 0, air: false, pitch: 0, roll: 0, wp: 0, wr: 0, gear: 1, rpm: P.idle, slip: 0, spinning: 0, locked: 0, hit: 0, impact: 0, landed: 0, thr: 0, spin: 0, cut: 0, shifted: 0, clutch: 0, jolt: 0, tick: 0, load: 0, surf: null, tumble: false, placed: true, still: 0, gPitch: 0, gRoll: 0 });
       this.wheels = NR.WHEELS.map(() => ({ w: 0, spin: 0, up: 0, c: 0, N: N0, s: 0, surf: null, lock: false }));
       if (NR.world.bounds) { const W = NR.world, c = Math.cos(h), s = Math.sin(h), H = (a, b) => W.height(x + a * c - b * s, z + a * s + b * c); this.y = W.height(x, z); this.pitch = Math.atan((H(1.3, 0) - H(-1.3, 0)) / 2.6); this.roll = -Math.atan((H(0, .7) - H(0, -.7)) / 1.4); this.surfaces(); }
     }
@@ -74,6 +74,7 @@
       }
       // Slope of the ground under the car carries part of the weight sideways
       const gx = ((gH[0] + gH[1]) - (gH[2] + gH[3])) / 2 / (P.a + P.b), gz = ((gH[0] + gH[2]) - (gH[1] + gH[3])) / 2 / (2 * P.t), sp2 = this.speed; Fx -= Ny * gx + P.cda * this.vx * sp2; Fz -= Ny * gz + P.cda * 1.6 * this.vy * sp2;
+      this.gPitch = Math.atan(gx); this.gRoll = -Math.atan(gz);
       const ax = Fx / P.m, ay = Fz / P.m, f = Math.min(1, dt * 12); this.ax += (ax - this.ax) * f; this.ay += (ay - this.ay) * f;
       this.vx += (ax + this.vy * this.r) * dt; this.vy += (ay - this.vx * this.r) * dt; this.r += My / P.Iz * dt; if (hold) { const k = 1 - Math.min(1, dt * 10); this.vx *= k; this.vy *= k; this.r *= k; }
       const az = Ny / P.m - g; this.jolt = Math.max(this.jolt * (1 - 6 * dt), Math.min(3, Math.abs(az - this.az) * .4)); this.az = az; this.vyb += az * dt; this.y += this.vyb * dt;

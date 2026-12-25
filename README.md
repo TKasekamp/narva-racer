@@ -2,7 +2,9 @@
 
 A browser rally game on the streets of Narva's Old Town, most of which was destroyed in 1944.
 
-**Play:** open `index.html` in a browser. There is nothing to install or build.
+**Play:** open `index.html` in a browser. There is nothing to install or build. It uses WebGPU where the browser has it and WebGL 2 everywhere else; add `?webgl` to the address to force the second.
+
+The **Graphics** menu on the title and pause screens has Low, Medium and High. Auto starts at High and steps down, then lowers the resolution, if the game runs below about 45 frames a second.
 
 | Key | Action |
 |---|---|
@@ -65,9 +67,11 @@ The shops, their signs, the market, horse carts, parked cars, back yards and peo
 
 ## How it looks, drives and sounds
 
-- **Materials** are computed at start-up, with no photographs: stone, plaster, tiles, straw and grass each have colour, relief, gloss and shading. Loading takes roughly 5 to 12 seconds.
-- **Light** comes from the sun and from the sky itself, which also shows up in paint, chrome, windows and puddles. Sky light and light bounced off walls and ground are worked out at start-up for a grid of points 3 m apart, so lanes and courtyards are darker than open ground, and a sunlit wall warms the shade opposite. This works because the sun stands still. Shadow edges soften with distance from what casts them, and shadows reach across the whole town. People, bales, parked cars and the rally car are lit by this light but do not change it. If the frame rate drops, the game lowers its resolution by itself.
+- **Materials** are computed at start-up, with no photographs: stone, plaster, tiles, straw and grass each have colour, relief, gloss and shading. Loading took about 7 seconds on the development computer, and about 20 the first time a browser opens the game.
+- **Light** comes from the sun and from the sky itself, which also shows up in paint, chrome, windows and puddles. Sky light and light bounced off walls and ground are worked out at start-up for a grid of points 3 m apart, so lanes and courtyards are darker than open ground, and a sunlit wall warms the shade opposite. This works because the sun stands still. Shadow edges soften with distance from what casts them, and shadows reach across the whole town. People, bales, parked cars and the rally car are lit by this light but do not change it.
 - **Physics**: a sprung body on four wheels, each with its own load, spin and tyre slip. A V8 torque curve drives the rear wheels through a three-speed box. Each surface has its own grip and roughness. On level setts the model gives 0 to 100 km/h in 12.3 s and stops from 100 km/h in about 49 m.
+- **Collisions**: the Jolt physics engine handles straw bales, crates, barrels and milk churns, which the car can knock about, and takes over the car itself if it tips too far. A car left lying is put back on the road after a moment, +5 s. If Jolt cannot start, the game runs without it and loose things stay put.
+- **Speed**: buildings are drawn in blocks so that those out of view are skipped, distant trees and people use simple shapes, and things that never move are not updated every frame.
 - **Keyboard help**: full steer means the front tyres at their peak grip, and the wheels follow a slide when you let go. The throttle eases off when the rear wheels spin.
 - **Sound**: the engine is a simulation of single exhaust pulses through a pipe. Road noise, sliding, gears, wind, crowd and echo are computed too. No recordings are used.
 
@@ -81,13 +85,21 @@ The shops, their signs, the market, horse carts, parked cars, back yards and peo
 - `js/textures.js`: surface materials
 - `js/nature.js`: trees, grass, spectators, straw bales, horses, chimney smoke, birds
 - `js/post.js`: sky, reflections and camera effects
+- `js/gpu.js`: starts the renderer, turns the shader code into three.js node materials
+- `js/lod.js`: joining, cutting up and simplifying meshes for speed
 - `js/light.js`: baked sky and bounce light, sun shadows
 - `js/car.js`: driving physics
+- `js/physics.js`: Jolt: loose objects and rollovers
 - `js/carmodel.js`: the car
 - `js/game.js`: stages, timing, ghost, cameras, HUD
 - `js/audio.js`: synthesised sound
 
 `index.html?auto` lets the test driver drive. `NR.sim(0)` in the console runs a stage instantly.
+
+`vendor/` holds three.js and Jolt repackaged as ordinary scripts, because browsers refuse to load modules from a page opened from disk. To rebuild it, download the files named at the end of `tools/bundle.pl` into one folder and run `perl tools/bundle.pl <folder>`:
+
+- `three@0.188.0`: the minified core, WebGPU, nodes and TSL builds, and the GLSL to TSL transpiler from `examples/jsm/transpiler/`, each saved with `tr_` in front of its name
+- `jolt-physics@1.1.2`: the `wasm-compat` build, saved as `jolt.js`
 
 ## Sources
 
@@ -97,4 +109,4 @@ The shops, their signs, the market, horse carts, parked cars, back yards and peo
 - Building photos: Wikimedia Commons, [Rüütli tänav](https://commons.wikimedia.org/wiki/Category:R%C3%BC%C3%BCtli_t%C3%A4nav_(Narva)) and [Town Hall Square](https://commons.wikimedia.org/wiki/Category:Town_Hall_Square_(Narva)); University of Tartu: [Poorten façade drawing](https://dspace.ut.ee/handle/10062/35928), [Old Pharmacy](https://dspace.ut.ee/bitstreams/3b0946c4-eb4d-464c-a525-afa1d65d6287/download). None are included in the game
 - Castles: [Medieval Heritage on Hermann Castle](https://medievalheritage.eu/en/main-page/heritage/estonia/narva-hermann-castle/), Wikipedia on [Hermann Castle](https://en.wikipedia.org/wiki/Hermann_Castle) and [Ivangorod Fortress](https://en.wikipedia.org/wiki/Ivangorod_Fortress), [Northern Fortress on Ivangorod](https://www.nortfort.ru/ivangorod/index_e/), and the prewar photos RM Fn 1040-314, RM Fn 1040-315 and ERM Fk 214:6 on Wikimedia Commons. None are included in the game
 - Wooden houses: [study of Karlova's tenements](https://journals.vilniustech.lt/index.php/JAU/article/view/5620), [History Files on Estonian houses](https://www.historyfiles.co.uk/FeaturesEurope/HousesEstonia/HousesEstonia2022_01.html), [Kalamaja](https://www.arrivalguides.com/en/Travelguide/TALLINN/thecity/kalamaja-32309)
-- [three.js](https://threejs.org) r160, MIT licence (`vendor/`)
+- [three.js](https://threejs.org) r188 and [Jolt Physics](https://github.com/jrouwe/JoltPhysics.js) 1.1.2, both MIT licence (`vendor/`)

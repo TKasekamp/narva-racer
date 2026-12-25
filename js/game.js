@@ -1,28 +1,32 @@
-(function () {
+(async function () {
   const U = NR.U, W = NR.world, A = NR.audio, $ = (q) => document.querySelector(q);
   const STEP = 1 / 120, HZ = 20, store = { get: (k) => { try { return JSON.parse(localStorage.getItem('nr2:' + k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('nr2:' + k, JSON.stringify(v)); } catch (e) { } } };
-  const renderer = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: false, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; NR.tex.init(renderer);
+  let renderer; try { renderer = await NR.gpu($('#view')); } catch (e) { console.error(e); $('#load').textContent = 'This game needs WebGPU or WebGL 2. Try a current Chrome, Edge, Firefox or Safari, with hardware acceleration switched on.'; return; } NR.tex.init(renderer); const joltReady = NR.phys.init().catch((e) => console.warn('No Jolt, loose objects stay put', e));
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, .2, 3000), post = new NR.Post(renderer); scene.fog = new THREE.FogExp2(0, .0017); scene.fog.color.setRGB(.80, .78, .73);
-  const sun = new THREE.DirectionalLight(0xffdcae, 5.6), SUN = new THREE.Vector3(-.62, .56, .55).normalize(); sun.castShadow = true; sun.shadow.mapSize.set(3072, 3072); Object.assign(sun.shadow.camera, { left: -65, right: 65, top: 65, bottom: -65, near: 1, far: 400 }); sun.shadow.bias = -.0003; sun.shadow.normalBias = .04; sun.shadow.radius = 130; /* the map's width in metres, see light.js */ scene.add(sun, sun.target);
+  const sun = new THREE.DirectionalLight(0xffdcae, 5.6), SUN = new THREE.Vector3(-.62, .56, .55).normalize(); sun.castShadow = true; sun.shadow.mapSize.set(3072, 3072); Object.assign(sun.shadow.camera, { left: -65, right: 65, top: 65, bottom: -65, near: 1, far: 400 }); sun.shadow.bias = -.0003; sun.shadow.normalBias = .04; sun.userData.moves = sun.target.userData.moves = true; scene.add(sun, sun.target);
   const SX = [new THREE.Vector3(0, 1, 0).cross(SUN).normalize()]; SX.push(SUN.clone().cross(SX[0]));
-  const sky = NR.sky(SUN); scene.add(sky.mesh); scene.environment = sky.env(renderer);
+  const sky = NR.sky(SUN); scene.add(sky.mesh); NR.envMap = sky.env(renderer);
 
   const car = new NR.Car(); let mesh, ghostMesh, st = null, stageObj = null, state = 'menu', time = 0, cd = 0, pen = 0, prog = 0, acc = 0, splitI = 0, splits = [], rec = [], ghost = null, noteI = 0, camMode = 0, shake = 0, mini, wrong = 0, sel = 0, auto = false, msgT = 0, endT = 0, offT = 0, camH = 0, crowd = [];
   const keys = {}, inp = { gas: 0, brake: 0, steer: 0, hand: 0 };
 
-  let ratio = Math.min(devicePixelRatio, 1.6), slowT = 0, slowN = 0;
+  // Graphics levels. "Auto" starts at high and steps down until this machine holds about 45 frames a second.
+  const LEVELS = [{ ratio: .85, samples: 1, fx: 0, shadow: 1536, block: 4, soft: 6, lod: .6 }, { ratio: 1.1, samples: 4, fx: 2, shadow: 2048, block: 6, soft: 9, lod: .8 }, { ratio: 1.6, samples: 4, fx: 2, shadow: 3072, block: 8, soft: 14, lod: 1 }];
+  let gfx = store.get('gfx') || 'auto', level = 2, ratio = 1, slowT = 0, slowN = 0;
+  function setLevel(n) { const L = LEVELS[level = n]; ratio = Math.min(devicePixelRatio, L.ratio); post.samples = L.samples; post.quality = L.fx; sun.shadow.mapSize.set(L.shadow, L.shadow); NR.shadowQ(L.block, L.soft); NR.lodScale = L.lod; slowT = slowN = 0; resize(); }
+  function setGfx(v) { gfx = ['low', 'medium', 'high'].includes(v) ? v : 'auto'; store.set('gfx', gfx); for (const e of document.querySelectorAll('.gfx')) e.value = gfx; setLevel(gfx === 'auto' ? 2 : ['low', 'medium', 'high'].indexOf(gfx)); }
+  for (const e of document.querySelectorAll('.gfx')) e.onchange = () => { setGfx(e.value); e.blur(); };
   function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); renderer.setPixelRatio(ratio); post.size(Math.max(2, Math.floor(w * ratio)), Math.max(2, Math.floor(h * ratio))); } addEventListener('resize', resize);
 
   // ---------- dust ----------
-  const DN = 160, dust = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c), P = []; for (let i = 0; i < DN; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, color: 0xc2b08c, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); P.push({ s, l: 0 }); } let k = 0;
-    return { puff(x, y, z, a) { const p = P[k = (k + 1) % DN]; p.l = 1; p.a = a; p.s.visible = true; p.s.position.set(x + (Math.random() - .5) * .4, y + .2, z + (Math.random() - .5) * .4); }, tick(dt) { for (const p of P) if (p.l > 0) { p.l -= dt * 1.1; const q = 1 - p.l; p.s.scale.setScalar(.6 + q * 3.4); p.s.position.y += dt * .8; p.s.material.opacity = Math.max(0, p.l) * p.a; if (p.l <= 0) p.s.visible = false; } } }; })();
+  const dust = NR.dust(scene, 160);
 
   // ---------- stage dressing ----------
   function banner(p, txt, col) {
-    const g = new THREE.Group(), w = Math.min(7, Math.max(3.4, W.streetSD(p.x, p.z) - .25)), y = W.height(p.x, p.z), wood = new THREE.MeshStandardMaterial({ ...NR.tex.set('wood'), color: 0x8a7560 });
+    const g = new THREE.Group(), w = Math.min(7, Math.max(3.4, W.streetSD(p.x, p.z) - .25)), y = W.height(p.x, p.z), wood = new THREE.MeshStandardNodeMaterial({ ...NR.tex.set('wood'), color: 0x8a7560 });
     for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.1, .13, 5.6, 8), wood); m.position.set(0, 2.4, s * w); m.castShadow = true; g.add(m); }
     const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const x = c.getContext('2d'); x.fillStyle = col; x.fillRect(0, 0, 1024, 128); x.strokeStyle = '#f1e4c3'; x.lineWidth = 6; x.strokeRect(10, 10, 1004, 108); x.fillStyle = '#f6ebd0'; x.font = 'bold 78px Georgia'; x.textAlign = 'center'; x.fillText(txt, 512, 92);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const ge = new THREE.PlaneGeometry(w * 2, 1.05), mt = new THREE.MeshStandardMaterial({ map: t, roughness: .95 });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const ge = new THREE.PlaneGeometry(w * 2, 1.05), mt = new THREE.MeshStandardNodeMaterial({ map: t, roughness: .95 });
     for (const s of [-1, 1]) { const m = new THREE.Mesh(ge, mt); m.position.set(s * .03, 4.6, 0); m.rotation.y = s * Math.PI / 2; m.castShadow = true; g.add(m); }
     g.position.set(p.x, y, p.z); g.rotation.y = -p.h; return g;
   }
@@ -43,15 +47,15 @@
       for (let i = 0; i < n; i++) { const c = f((i + .08) / n), d = f((i + .92) / n), m = f((i + .5) / n); v.push(c.x, c.y, c.z, d.x, d.y, d.z, m.x, m.y - .72, m.z); for (let k = 0; k < 3; k++) cl.push(...C3[i % 3]); }
     }
     if (!v.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.computeVertexNormals();
-    const flags = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .95 })), rope = new THREE.Mesh(NR.merge(hold), new THREE.MeshStandardMaterial({ color: 0x5d4a35, roughness: .9 })); flags.castShadow = rope.castShadow = rope.receiveShadow = true; stageObj.add(flags, rope);
+    const flags = new THREE.Mesh(g, new THREE.MeshStandardNodeMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .95 })), rope = new THREE.Mesh(NR.merge(hold), new THREE.MeshStandardNodeMaterial({ color: 0x5d4a35, roughness: .9 })); flags.castShadow = rope.castShadow = rope.receiveShadow = true; stageObj.add(flags, rope);
   }
   function dress() {
-    if (stageObj) { scene.remove(stageObj); stageObj.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } stageObj = new THREE.Group(); const rnd = U.rng(st.bales.length + 7);
+    if (stageObj) { scene.remove(stageObj); NR.lodDrop(stageObj); stageObj.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } stageObj = new THREE.Group(); const rnd = U.rng(st.bales.length + 7);
     const ppl = []; st.bales.forEach(([x, z, a]) => { for (let k = 0; k < 3; k++) { const d = 1.2 + k * 1 + rnd() * .5, px = x + Math.cos(a) * d + (rnd() - .5) * 1.2, pz = z + Math.sin(a) * d + (rnd() - .5) * 1.2; if (rnd() < .72 && W.streetSD(px, pz) > .5 && st.sd(px, pz) < -.9 && ppl.length < 420) ppl.push([px, pz, a + Math.PI]); } });
-    NR.bales(stageObj, st.bales, W.height); NR.crowd(stageObj, ppl, W.height); crowd = ppl; W.life(stageObj, st);
+    const loose = [NR.bales(stageObj, st.bales, W.height), ...NR.clutter(stageObj, st, W)]; if (st.bales.length || loose.length > 1) NR.phys.stage(loose); NR.crowd(stageObj, ppl, W.height, true); crowd = ppl; W.life(stageObj, st);
     stageObj.add(banner(st.at(st.start), 'START · NARVA 1939', '#6d1f1b'), banner(st.at(st.finish), 'FINIŠ · ' + st.def.name.toUpperCase(), '#23405a')); st.splits.forEach((s, i) => stageObj.add(banner(st.at(s), 'VAHEAEG ' + (i + 1), '#4d4a35')));
     bunting();
-    scene.add(stageObj);
+    scene.add(stageObj); NR.still(stageObj);
   }
   function drawMini() {
     const c = $('#map'), n = 200, d = Math.min(devicePixelRatio, 2); c.width = c.height = n * d; const g = c.getContext('2d'); g.scale(d, d); const xs = st.line.map(p => p.x), zs = st.line.map(p => p.z), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), k = (n - 28) / Math.max(x1 - x0, z1 - z0), T = (x, z) => [n / 2 + (x - (x0 + x1) / 2) * k, n / 2 + (z - (z0 + z1) / 2) * k];
@@ -81,7 +85,7 @@
   // ---------- flow ----------
   function load(i) { sel = i; viewI = -1; viewT = 0; $('#mcap').innerHTML = '';  st = W.stage(NR.STAGES[i]); dress(); drawMini(); }
   function begin() {
-    A.start(); post.cut(); const p = st.at(9); car.reset(p.x, p.z, p.h); time = pen = acc = splitI = noteI = prog = wrong = offT = 0; splits = []; rec = []; inp.gas = inp.brake = inp.steer = 0; camH = car.h; prog = 9; cd = 4; state = 'count'; ghost = store.get('ghost:' + st.def.id); ghostMesh.visible = false;
+    A.start(); post.cut(); const p = st.at(9); car.reset(p.x, p.z, p.h); NR.phys.reset(); time = pen = acc = splitI = noteI = prog = wrong = offT = 0; splits = []; rec = []; inp.gas = inp.brake = inp.steer = 0; camH = car.h; prog = 9; cd = 4; state = 'count'; ghost = store.get('ghost:' + st.def.id); ghostMesh.visible = false;
     document.body.className = 'race'; msg(''); $('#notes').innerHTML = ''; $('#delta').textContent = ''; best(); $('#street').textContent = ''; shown = null; $('#sight').className = '';
   }
   const best = () => { const b = store.get('best:' + st.def.id); $('#best').textContent = b ? 'Best ' + U.fmt(b.t) : 'No time set'; return b; };
@@ -98,7 +102,7 @@
     $('#rtime').textContent = U.fmt(total); $('#rline').textContent = [medal && medal + ' medal', rekord ? (old ? 'New best by ' + (old.t - total).toFixed(2) + ' s' : 'First time on the board') : '+' + (total - old.t).toFixed(2) + ' s off your best', pen && 'includes ' + pen + ' s penalty'].filter(Boolean).join(' · ');
     $('#rlist').innerHTML = list.map(x => `<li${x.t === total ? ' class="me"' : ''}><b>${U.fmt(x.t)}</b><span>${x.d}${x.p ? ' · +' + x.p + ' s' : ''}</span></li>`).join(''); A.beep(880, .5); setTimeout(() => { if (state === 'done') document.body.className = 'done'; }, 1400);
   }
-  function recover() { if (state !== 'run') return; post.cut(); const p = st.at(Math.max(6, prog - 3)); car.reset(p.x, p.z, p.h); pen += 5; camH = car.h; msg('Back on the road, +5 s', 1.6, 'bad'); }
+  function recover(why) { if (state !== 'run') { car.tumble = false; return; } post.cut(); const p = st.at(Math.max(6, prog - 3)); car.reset(p.x, p.z, p.h); pen += 5; camH = car.h; msg(why || 'Back on the road, +5 s', 1.6, 'bad'); }
 
   addEventListener('keydown', (e) => {
     const k = e.code; if (e.repeat) { if (/Arrow|Space/.test(k)) e.preventDefault(); return; } keys[k] = 1; if (/Arrow|Space/.test(k)) e.preventDefault();
@@ -122,9 +126,11 @@
   function track() { let b = 1e9, bi = 0; const i0 = Math.max(0, Math.round(prog / 2) - 12), i1 = Math.min(st.line.length - 1, i0 + 32); for (let i = i0; i <= i1; i++) { const p = st.line[i], d = (p.x - car.x) ** 2 + (p.z - car.z) ** 2; if (d < b) { b = d; bi = i; } } prog = bi * 2; return bi; }
 
   const NAMES = ['hairpin', '1', 'two', 'three', 'four', 'five', 'six'];
+  const drive = (dt, o) => { const sd = NR.phys.ready ? st.sdCar : st.sd; if (!car.tumble) car.step(dt, o, sd); NR.phys.step(dt, car, sd); };
   function tick(dt) { // one physics step
     if (state === 'run') { auto ? autopilot() : readInput(dt); } else if (state === 'done') { inp.gas = 0; inp.steer *= .98; if (auto || car.vx > 1) autopilot(); inp.gas = 0; inp.brake = car.vx > .7 ? .8 : 0; inp.hand = car.vx < 1 && car.vx > -.5; } else return;
-    car.step(dt, inp, st.sd); track();
+    drive(dt, inp); track();
+    if (car.tumble && car.still > 1.2) { recover('Rolled over, +5 s'); return; }
     if (state !== 'run') return; time += dt;
     if (rec.length / HZ * 1 <= time) rec.push([car.x, car.y, car.z, car.h, car.pitch, car.roll].map(v => Math.round(v * 1000) / 1000));
     if (splitI < 3 && prog >= st.splits[splitI]) { const t = time + pen, b = store.get('best:' + st.def.id); splits.push(t); const d = b && b.s ? t - b.s[splitI] : null; $('#delta').textContent = 'Split ' + (splitI + 1) + '  ' + U.fmt(t) + (d == null ? '' : '  ' + (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2)); $('#delta').className = d == null ? '' : d < 0 ? 'good' : 'bad'; A.beep(660); splitI++; }
@@ -155,22 +161,21 @@
   }
   let last = 0, cdN = 0;
   function frame(now) { requestAnimationFrame(frame); const raw = (now - last) / 1000 || 0, dt = Math.min(.05, raw); last = now; adapt(raw); update(dt, now / 1000); }
-  // Lower the resolution if this machine cannot hold about 45 frames a second
-  function adapt(raw) { if (raw > .25 || document.hidden) { slowT = slowN = 0; return; } slowT += raw; if (++slowN < 100) return; if (slowT / slowN > .0225 && ratio > .7) { ratio = Math.max(.7, ratio * .82); resize(); } slowT = slowN = 0; }
+  function adapt(raw) { if (gfx !== 'auto' || raw > .25 || document.hidden) { slowT = slowN = 0; return; } slowT += raw; if (++slowN < 100) return; if (slowT / slowN > .0225) { if (level) setLevel(level - 1); else if (ratio > .5) { ratio = Math.max(.5, ratio * .82); resize(); } } slowT = slowN = 0; }
   function update(dt, t) {
     if (state === 'count') { const n = Math.ceil(cd - 1); cd -= dt; const m = Math.ceil(cd - 1); if (m !== cdN) { cdN = m; if (m > 0) { msg(String(m), 1.1, 'big'); A.beep(440); } else { msg('Läks!', 1, 'big'); A.beep(880, .5); state = 'run'; } } }
     if (state === 'run' || state === 'done') { acc += dt; while (acc >= STEP) { tick(STEP); acc -= STEP; }
-      if (car.impact > 1.2) { A.crash(Math.min(1, car.impact / 9)); shake = Math.min(1, shake + car.impact / 8); } car.impact = 0; if (car.landed > .15) { A.bump(car.landed * .8); shake = Math.min(1, shake + car.landed * .5); } car.landed = 0;
+      if (car.impact > 1.2) { A.crash(Math.min(1, car.impact / 9)); shake = Math.min(1, shake + car.impact / 8); } car.impact = 0; if (NR.phys.thud > .05) { A.bump(Math.min(1, NR.phys.thud * 1.6)); shake = Math.min(1, shake + NR.phys.thud * .4); } NR.phys.thud = 0; NR.phys.draw(); if (car.landed > .15) { A.bump(car.landed * .8); shake = Math.min(1, shake + car.landed * .5); } car.landed = 0;
       if (car.speed > 4 && !car.air && Math.random() < (car.grav ? .8 : car.slip)) { const c = Math.cos(car.h), s = Math.sin(car.h); for (const k of [-.7, .7]) dust.puff(car.x - c * 1.4 - s * k, car.y, car.z - s * 1.4 + c * k, car.grav ? .3 : .12 + car.slip * .16); }
       if (ghost && state === 'run') { const u = time * HZ, i = u | 0, a = ghost[i], b = ghost[i + 1]; ghostMesh.visible = !!b; if (b) { const f = u - i, l = (q) => U.lerp(a[q], b[q], f); NR.poseCar(ghostMesh, { x: l(0), y: l(1), z: l(2), h: a[3] + U.wrap(b[3] - a[3]) * f, pitch: l(4), roll: l(5), spin: time * 40 }); } } }
     if (state !== 'menu') { NR.poseCar(mesh, car); for (const b of mesh.userData.brake) b.emissiveIntensity = car.braking ? 3 : .35; if (state !== 'pause') hud(dt); } mesh.visible = state !== 'menu'; dust.tick(dt); A.update(car, state === 'run' || state === 'count' || state === 'done');
-    if (state !== 'pause') camera(dt, t); { const q = sun.target.position, e = 130 / 3072; for (const a of SX) q.addScaledVector(a, Math.round(q.dot(a) / e) * e - q.dot(a)); sun.target.updateMatrixWorld(); sun.position.copy(q).addScaledVector(SUN, 190); } // moves in whole shadow texels, so edges don't crawl
-    sky.mesh.position.copy(cam.position); NR.carAt.value.set(car.x, car.y, car.z); W.ambient(t, renderer.domElement.height); W.water.offset.set(t * .004, t * .009); post.car.set(car.x, car.y + .7, car.z); post.render(scene, cam, t, state === 'run' || state === 'done');
+    if (state !== 'pause') camera(dt, t); { const q = sun.target.position, e = 130 / sun.shadow.mapSize.x; for (const a of SX) q.addScaledVector(a, Math.round(q.dot(a) / e) * e - q.dot(a)); sun.target.updateMatrixWorld(); sun.position.copy(q).addScaledVector(SUN, 190); } // moves in whole shadow texels, so edges don't crawl
+    sky.mesh.position.copy(cam.position); NR.carAt.value.set(car.x, car.y, car.z); W.ambient(t); W.water.offset.set(t * .004, t * .009); NR.lodTick(cam); post.car.set(car.x, car.y + .7, car.z); post.render(scene, cam, t, state === 'run' || state === 'done');
   }
 
   // Headless run for tuning: NR.sim(0) drives stage 1 with the autopilot as fast as it can compute.
-  NR.sim = (i, grip = .5) => { load(i); const p = st.at(9); car.reset(p.x, p.z, p.h); prog = 9; let t = 0, hits = 0, air = 0, vmax = 0, slow = [], last = 0; const o = { gas: 0, brake: 0, steer: 0, hand: 0 }; while (t < 500 && prog < st.finish) { autopilot(o, grip); car.step(STEP, o, st.sd); track(); t += STEP; if (car.impact > 1.5) { hits++; slow.push([Math.round(prog), +car.impact.toFixed(1)]); } car.impact = 0; if (car.air) air += STEP; vmax = Math.max(vmax, car.speed); } const r = { stage: st.def.id, time: +t.toFixed(1), done: prog >= st.finish, prog, len: Math.round(st.len), hits, where: slow.slice(0, 12), air: +air.toFixed(2), vmax: Math.round(vmax * 3.6), notes: st.notes.length, bales: st.bales.length, minSD: +Math.min(...st.line.map(q => st.sd(q.x, q.z))).toFixed(2) }; menu(); return r; };
-  NR.debug = { car, cam, scene, renderer, post, sun, sky, get mesh() { return mesh; }, get ratio() { return ratio; }, render: () => post.render(scene, cam, 0, false), get st() { return st; }, get state() { return state; }, auto: (v) => { auto = v; }, advance: (s) => { for (let i = 0; i < s * 60; i++) update(1 / 60, last / 1000); }, begin, load, menu, warp: (s) => { const p = st.at(s); car.reset(p.x, p.z, p.h); prog = s; camH = p.h; } };
+  NR.sim = (i, grip = .5) => { load(i); const p = st.at(9); car.reset(p.x, p.z, p.h); prog = 9; let t = 0, hits = 0, air = 0, vmax = 0, slow = [], last = 0; const o = { gas: 0, brake: 0, steer: 0, hand: 0 }; while (t < 500 && prog < st.finish) { autopilot(o, grip); drive(STEP, o); track(); t += STEP; if (car.impact > 1.5) { hits++; slow.push([Math.round(prog), +car.impact.toFixed(1)]); } car.impact = 0; if (car.air) air += STEP; vmax = Math.max(vmax, car.speed); } const r = { stage: st.def.id, time: +t.toFixed(1), done: prog >= st.finish, prog, len: Math.round(st.len), hits, where: slow.slice(0, 12), air: +air.toFixed(2), vmax: Math.round(vmax * 3.6), notes: st.notes.length, bales: st.bales.length, minSD: +Math.min(...st.line.map(q => st.sd(q.x, q.z))).toFixed(2) }; menu(); return r; };
+  NR.debug = { car, cam, scene, renderer, post, sun, sky, get mesh() { return mesh; }, get ratio() { return ratio; }, get level() { return level; }, setGfx, setLevel, render: () => { renderer._nodes.nodeFrame.update(); post.render(scene, cam, 0, false); }, get st() { return st; }, get state() { return state; }, auto: (v) => { auto = v; }, advance: (s) => { for (let i = 0; i < s * 60; i++) { renderer._nodes.nodeFrame.update(); update(1 / 60, last / 1000); }; }, begin, load, menu, warp: (s) => { const p = st.at(s); car.reset(p.x, p.z, p.h); prog = s; camH = p.h; } };
 
-  setTimeout(() => { const t0 = performance.now(); W.build(scene); NR.bakeLight(renderer, W, SUN, new THREE.Vector3(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity)); mesh = NR.carModel(); ghostMesh = NR.carModel(true); ghostMesh.visible = false; scene.add(mesh, ghostMesh); resize(); findSights(); load(0); auto = /[?&]auto/.test(location.search); menu(); A.prepare(); NR.loadMs = Math.round(performance.now() - t0); requestAnimationFrame(frame); }, 60);
+  setTimeout(async () => { const t0 = performance.now(), say = (t) => { $('#load').textContent = t; return new Promise(r => setTimeout(r, 30)); }; try { await joltReady; NR.mark("start"); await say('Building the town…'); W.build(scene); NR.mark("town"); await say('Letting the sun in…'); NR.bakeLight(renderer, W, SUN, new THREE.Vector3(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity)); NR.mark("light"); mesh = NR.carModel(); ghostMesh = NR.carModel(true); ghostMesh.visible = false; mesh.userData.moves = ghostMesh.userData.moves = true; scene.add(mesh, ghostMesh); setGfx(gfx); findSights(); NR.still(scene); await say('Calling out the crowd…'); try { NR.phys.town(W); } catch (e) { NR.phys.ready = false; console.warn('Physics engine off, loose objects stay put', e); } NR.mark("physics"); load(0); NR.mark("stage"); auto = /[?&]auto/.test(location.search); menu(); A.prepare(); NR.loadMs = Math.round(performance.now() - t0); requestAnimationFrame((n) => { frame(n); NR.mark("first frame"); }); } catch (e) { console.error(e); $('#load').textContent = 'The game could not start on this computer. Try a current Chrome, Edge, Firefox or Safari.'; } }, 60);
 })();

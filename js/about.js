@@ -52,8 +52,8 @@
       ['Kirikud, kust kellad kostavad, on plaanil.', 'The churches the bells ring from are on the plan.'],
       ['Kõik helid on arvutatud, salvestusi pole. Kellade toonid ja ajad, sepikoda, turuhääled ja publik on oletus.', 'All sounds are computed; there are no recordings. The notes and times of the bells, the smithy, the market and the crowd are guesses.']],
     [['Autod ja ralli', 'Cars and the rally'],
-      ['Üldjoontes 1930. aastate lõpu autod.', 'In general, cars of the late 1930s.'],
-      ['Ralli on välja mõeldud. Auto kaal, mootor ja käigud on tüüpilised väärtused, mitte mõõdetud.', 'The rally is fictional. Weight, engine and gears are typical values, not measured ones.']],
+      ['Suur sedaan on üldjoontes 1930. aastate lõpu auto. DKW F8 (1939) on päris mudel: mootor, võimsus, kaal ja esivedu on teada.', 'The big saloon is a car of the late 1930s in general. The DKW F8 (1939) is a real model: engine, power, weight and front-wheel drive are known.'],
+      ['Ralli on välja mõeldud. Suure sedaani kaal, mootor ja käigud on tüüpilised väärtused, mitte mõõdetud. DKW ülekanded, vedrustus ja pidamine on oletus. Kas mõni F8 Narvas sõitis, ei ole teada.', 'The rally is fictional. Weight, engine and gears of the big saloon are typical values, not measured ones. Gear ratios, springs and grip of the DKW are guesses. Whether an F8 was ever driven in Narva is not known.']],
     [['Ilm ja valgus', 'Weather and light'],
       ['', ''],
       ['Ilm ei järgi ühtki kindlat päeva. Talv on lisatud lõbu pärast. Tänavalaternate kohad ja kuju on oletus.', 'The weather is of no particular day. Winter is an extra. The places and shape of the street lamps are guesses.']]] };

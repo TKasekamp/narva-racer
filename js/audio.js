@@ -87,7 +87,7 @@
     const cv = c.createConvolver(); cv.buffer = ir; n.wet = G(.25, lim); cv.connect(n.wet); n.send = G(1, cv);
     const white = new Float32Array(sr * 2 | 0); for (let i = 0; i < white.length; i++) white[i] = r() * 2 - 1; n.white = buf(white);
     // Engine
-    n.eng = G(0, n.cabin); n.eng.connect(n.send); const hp = F('highpass', 48, .6, n.eng); n.tone = F('lowpass', 3000, .4, hp); n.eb = BANDS.map((b, i) => [0, 1].map(k => { const g = G(0, n.tone); return { g, s: loop(buf(engine(b, k, sr, 40 + i * 2 + k)), g, .02) }; }));
+    n.kit = { G, F, buf, loop, sr, reso, norm }; n.eng = G(0, n.cabin); n.eng.connect(n.send); const hp = F('highpass', 48, .6, n.eng); n.tone = F('lowpass', 3000, .4, hp); n.eb = BANDS.map((b, i) => [0, 1].map(k => { const g = G(0, n.tone); return { g, s: loop(buf(engine(b, k, sr, 40 + i * 2 + k)), g, .02) }; }));
     n.air = G(0, n.cabin); n.airF = F('bandpass', 420, 1.1, n.air); loop(n.white, n.airF); // carburettor intake
     n.whine = G(0, n.cabin); n.w1 = c.createOscillator(); n.w2 = c.createOscillator(); n.w1.type = n.w2.type = 'triangle'; const wg = G(.4, n.whine); n.w1.connect(n.whine); n.w2.connect(wg); n.w1.start(); n.w2.start(); // straight-cut gears and axle
     // Road, sliding, wind, people
@@ -111,7 +111,8 @@
     const set = (p, v, k = .04) => p.setTargetAtTime(v, t, k), v = car.speed, rpm = U.clamp(car.rpm, 450, 5000), ld = U.clamp(car.load || 0, 0, 1), rn = (rpm - 600) / 3900;
     let i = 0; while (i < BANDS.length - 2 && rpm > BANDS[i + 1]) i++; const f = U.clamp((rpm - BANDS[i]) / (BANDS[i + 1] - BANDS[i]), 0, 1);
     n.eb.forEach((b, j) => { const w = j === i ? Math.cos(f * Math.PI / 2) : j === i + 1 ? Math.sin(f * Math.PI / 2) : 0; b.forEach((q, k) => { set(q.g.gain, w * Math.sqrt(k ? ld : 1 - ld), .03); set(q.s.playbackRate, rpm / BANDS[j], .02); }); });
-    set(n.eng.gain, on && !car.quiet ? .40 + .26 * ld + .12 * rn : 0, .05); set(n.tone.frequency, 1700 + 3000 * rn + 5000 * ld, .05); set(n.air.gain, on ? ld * (.05 + .16 * rn) : 0, .05); set(n.airF.frequency, 260 + rpm * .14, .05);
+    const own = NR.CAR.sound; NR.twostroke(n, car, on && own && !car.quiet, t, set); // the second car has another engine
+    set(n.eng.gain, on && !car.quiet && !own ? .40 + .26 * ld + .12 * rn : 0, .05); set(n.tone.frequency, 1700 + 3000 * rn + 5000 * ld, .05); set(n.air.gain, on && !own ? ld * (.05 + .16 * rn) : 0, .05); set(n.airF.frequency, 260 + rpm * .14, .05);
     const wh = Math.abs(car.wheels ? (car.wheels[2].w + car.wheels[3].w) / 2 : v / .36); set(n.w1.frequency, 20 + wh * 9 * 4.1 / TAU * 1, .02); set(n.w2.frequency, 20 + rpm / 60 * 17, .02); set(n.whine.gain, on ? (car.gear < 3 ? .020 : .007) * Math.min(1, wh / 20) * (.5 + ld * .5) : 0);
     const SF = car.surf ? car.surf.id : 'cobble', [id, loud, fast] = NR.PV.SOUND[SF] || [SF, 1, 1], soft = car.surf ? car.surf.soft : 0, lv = on && !car.air ? Math.min(1, Math.pow(v / 24, 1.15)) : 0; for (const k in n.road) { set(n.road[k].g.gain, k === id ? lv * loud * (k === 'sett' ? .75 : 1) * (1 + (car.jolt || 0) * .25) : 0, .07); set(n.road[k].s.playbackRate, U.clamp(v / 10 * (k === id ? fast : 1), .2, 3), .05); }
     const sl = on ? car.slip : 0; set(n.scr.gain, sl * (1 - soft) * .55, .04); set(n.s1.frequency, 620 + v * 9 + sl * 120, .08); set(n.dig.gain, sl * soft * .4, .04); set(n.digF.frequency, 600 + v * 22, .1);

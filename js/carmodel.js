@@ -42,6 +42,11 @@
     m.colorNode = vec4(mix(c.rgb, mud, md), c.a); m.roughnessNode = mix(TSL.materialRoughness, .95, md); m.metalnessNode = TSL.materialMetalness.mul(md.oneMinus()); if (m.isMeshPhysicalNodeMaterial) m.clearcoatNode = TSL.materialClearcoat.mul(md.oneMinus()); return m;
   }
 
+  // Rally number on a pale disc, and the number plate. Estonian plates from April 1939 to March 1940: white on black, letter, hyphen, number, a small 39 above the hyphen. E stood for Narva.
+  const roundel = (n) => canvasTex(256, 256, (g) => { g.clearRect(0, 0, 256, 256); g.fillStyle = '#ddd4bb'; g.beginPath(); g.arc(128, 128, 122, 0, 7); g.fill(); g.strokeStyle = '#1a1815'; g.lineWidth = 7; g.beginPath(); g.arc(128, 128, 113, 0, 7); g.stroke(); g.fillStyle = '#1a1815'; g.font = 'bold 150px Georgia'; g.textAlign = 'center'; g.fillText(n, 128, 180); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(110,90,60,${Math.random() * .16})`; g.beginPath(); g.arc(Math.random() * 256, 90 + Math.random() * 166, 1 + Math.random() * 5, 0, 7); g.fill(); } });
+  const plate = (n) => canvasTex(512, 128, (g) => { g.fillStyle = '#121212'; g.fillRect(0, 0, 512, 128); g.fillStyle = '#f6f3e8'; g.textAlign = 'center'; g.font = 'bold 104px Arial Narrow, Arial'; const w = g.measureText('E').width, v = g.measureText(n).width, h = 104, x = 256 - (w + h + v) / 2; g.fillText('E', x + w / 2, 102); g.fillText(n, x + w + h + v / 2, 102); g.fillRect(x + w + 14, 70, h - 28, 13); g.font = 'bold 42px Arial Narrow, Arial'; g.fillText('39', x + w + h / 2, 54); });
+  NR.carKit = { V, curve, grid, round, tube, wing, dirty, canvasTex, roundel, plate, cut, detail: (v) => { detail = v; } }; // for js/dkw.js
+
   NR.carModel = (ghost, simple) => { // simple: for parked cars and the ghost
     detail = ghost || simple ? .36 : 1;
     const G = new THREE.Group(), body = new THREE.Group(); G.add(body); const gm = ghost && new THREE.MeshBasicMaterial({ color: 0xf3e6c4, transparent: true, opacity: .16, depthWrite: false });
@@ -70,9 +75,9 @@
       }
       add(path((t) => [U.lerp(.66, 1.62, t), 0], .0075, .003, 40), chrome); for (const s of [-1, 1]) { const w = V(.60, 1.165, s * .20), e = S(.45, s * .07, .016); add(tube([w, w.clone().lerp(e, .5).add(V(.01, .01, 0)), e], .0045, 10), dark); add(tube([S(.41, s * .02, .014), S(.55, s * .16, .014)], .0055, 8), rubber); }
       // Interior seen through the screen, rally roundels, number plates
-      const num = canvasTex(256, 256, (g) => { g.clearRect(0, 0, 256, 256); g.fillStyle = '#ddd4bb'; g.beginPath(); g.arc(128, 128, 122, 0, 7); g.fill(); g.strokeStyle = '#1a1815'; g.lineWidth = 7; g.beginPath(); g.arc(128, 128, 113, 0, 7); g.stroke(); g.fillStyle = '#1a1815'; g.font = 'bold 150px Georgia'; g.textAlign = 'center'; g.fillText('29', 128, 180); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(110,90,60,${Math.random() * .16})`; g.beginPath(); g.arc(Math.random() * 256, 90 + Math.random() * 166, 1 + Math.random() * 5, 0, 7); g.fill(); } });
+      const num = roundel('29');
       const nm = new THREE.MeshStandardNodeMaterial({ map: num, transparent: true, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 }); for (const s of [-1, 1]) add(grid(14, 14, (u, v) => { const x = -.60 + (u - .5) * .46 * s; let lo = .5, hi = 1; const y = .93 + (v - .5) * .46 - .16; for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; S(x, m).y > y ? lo = m : hi = m; } return S(x, lo * s, .004); }, true), nm);
-      const plate = canvasTex(512, 128, (g) => { g.fillStyle = '#d9d3c0'; g.fillRect(0, 0, 512, 128); g.strokeStyle = '#151515'; g.lineWidth = 8; g.strokeRect(6, 6, 500, 116); g.fillStyle = '#151515'; g.font = 'bold 96px Arial Narrow, Arial'; g.textAlign = 'center'; g.fillText('N · 129', 256, 98); }), pm = dirty(new THREE.MeshStandardNodeMaterial({ map: plate, roughness: .5 }), .5);
+      const pm = dirty(new THREE.MeshStandardNodeMaterial({ map: plate('29'), roughness: .5 }), .5);
       add(new THREE.PlaneGeometry(.42, .105).rotateY(Math.PI / 2), pm, body, 2.015, .40, 0); add(new THREE.PlaneGeometry(.42, .105).rotateY(-Math.PI / 2), pm, body, -2.13, .60, -.42);
     }
     add(grid(1, 24, (r, v) => { const z = (v * 2 - 1) * .56; return V(-1.955 + z * z * .28 + r * .05, .64 - r * .24, z); }), paint); // panel below the tail
@@ -97,13 +102,13 @@
     const lat = (p, n = 44) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), cut(n)).rotateX(Math.PI / 2), tyre = lat([[.232, -.055], [.246, -.068], [.285, -.080], [.322, -.078], [.346, -.066], [.3535, -.054], [.3535, -.047], [.347, -.046], [.347, -.040], [.3575, -.039], [.359, -.022], [.352, -.021], [.352, -.014], [.36, -.013], [.36, .013], [.352, .014], [.352, .021], [.359, .022], [.3575, .039], [.347, .040], [.347, .046], [.3535, .047], [.3535, .054], [.346, .066], [.322, .078], [.285, .080], [.246, .068], [.232, .055]], 56);
     const disc = lat([[.236, .060], [.240, .068], [.232, .070], [.222, .052], [.205, .034], [.185, .030], [.150, .046], [.115, .054], [.09, .052]], 48), cap = lat([[.094, .050], [.092, .068], [.075, .084], [.045, .093], [0, .096]], 32), back = lat([[.23, -.05], [.2, -.03], [.0, -.03]], 28), drum = lat([[.15, -.075], [.155, -.02], [.0, -.018]], 28);
     const wheel = (w, s) => { const q = new THREE.Group(); if (s < 0) q.rotation.y = Math.PI; w.add(q); add(tyre, rubber, q); add(disc, cream, q); add(cap, chrome, q); if (!ghost) { add(back, dark, q); add(drum, dark, q); const blocks = []; for (let i = 0; i < 60; i++) { const a = i / 60 * 6.2832; for (const z of [-.058, .058]) blocks.push([new THREE.BoxGeometry(.010, .022, .016), new THREE.Matrix4().makeRotationZ(a).multiply(new THREE.Matrix4().makeTranslation(.349, 0, z))]); } add(NR.merge(blocks), rubber, q); const sl = []; for (let i = 0; i < 10; i++) sl.push([new THREE.CylinderGeometry(.013, .013, .006, 12).rotateX(Math.PI / 2).scale(1, 2.1, 1), new THREE.Matrix4().makeRotationZ(i * .6283).multiply(new THREE.Matrix4().makeTranslation(.186, 0, .0325))]); add(NR.merge(sl), dark, q); for (let i = 0; i < 5; i++) add(new THREE.CylinderGeometry(.009, .009, .012, 6).rotateX(Math.PI / 2), chrome, q, Math.cos(i * 1.2566) * .118, Math.sin(i * 1.2566) * .118, .058); } };
-    const wheels = []; for (const [x, z] of NR.WHEELS) { const piv = new THREE.Group(), w = new THREE.Group(); piv.position.set(x, .36, z); piv.add(w); G.add(piv); wheel(w, Math.sign(z)); wheels.push([piv, w]); }
+    const wheels = []; for (const [x, z] of NR.V8.wheels) { const piv = new THREE.Group(), w = new THREE.Group(); piv.position.set(x, .36, z); piv.add(w); G.add(piv); wheel(w, Math.sign(z)); wheels.push([piv, w]); }
     { const sp = new THREE.Group(); sp.position.set(-1.93, 1.13, 0); sp.rotation.set(0, -Math.PI / 2, 0, 'YXZ'); sp.rotation.x = -.62; const h = new THREE.Group(); sp.add(h); body.add(sp); add(tyre, rubber, h); add(disc, cream, h); add(cap, chrome, h); } // spare
     const big = (k) => k === paint || k === rubber || k === cream || k === black || k === dark || k === chrome; for (const [, w] of wheels) NR.join(w, (k) => k === rubber || k === cream); NR.join(body, big); // some 220 parts become about 40
     Object.assign(G.userData, { body, wheels }); return G;
   };
   NR.poseCar = (G, o) => { // o: x y z h pitch roll steer spin, and for the live car wheels: [{spin, up}]
     G.position.set(o.x, o.y, o.z); G.rotation.set(o.roll || 0, -o.h, o.pitch || 0, 'YZX');
-    G.userData.wheels.forEach(([p, w], i) => { const q = o.wheels && o.wheels[i]; if (i < 2) p.rotation.y = -(o.steer || 0); p.position.y = .36 + (q ? U.clamp(q.up, -.09, .10) : 0); w.rotation.z = -(q ? q.spin : o.spin || 0); });
+    G.userData.wheels.forEach(([p, w], i) => { const q = o.wheels && o.wheels[i]; if (i < 2) p.rotation.y = -(o.steer || 0); p.position.y = (G.userData.R || .36) + (q ? U.clamp(q.up, -.09, .10) : 0); w.rotation.z = -(q ? q.spin : o.spin || 0); });
   };
 })();

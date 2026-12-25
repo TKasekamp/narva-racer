@@ -222,7 +222,7 @@ NR.SOUTH = {
 NR.STAGES = [
   { id: 'forts', name: 'Kaks kindlust', en: 'Two Fortresses', gold: 120, silver: 134, bronze: 152, orbit: [2620, 2300, 330, 122, 17],
     route: [[2822,2345],[2695,2349],[2676,2342],[2600,2326],[2603,2308],[2612,2273],[2630,2220],[2646,2185],[2650,2150],[2654,2110],[2657,2084],[2622,2086],[2621,2063],[2612,2036],[2594,2010],[2565,1981],[2534,1956],[2476,1955],[2434,1962],[2408,1992],[2405,2020],[2397,2050],[2395,2100],[2396,2145],[2402,2200],[2412,2236],[2427,2262],[2441,2300],[2456,2341],[2464,2341],[2504,2329],[2544,2324],[2580,2325]] },
-  { id: 'town', name: 'Vanalinn', en: 'Old Town', gold: 105, silver: 117, bronze: 133, tour: true, reach: 24,
+  { id: 'town', name: 'Vanalinn', en: 'Old Town', gold: 105, silver: 117, bronze: 133, tour: true, reach: 24, shut: [[[2499.5,2323],[2509.5,2322.3], 75]], // bales right behind the turn into Mäe street, so that the road does not look open to the castle. Last number: metres around them without the outer ring
     route: [[2305,2146],[2396,2145],[2395,2100],[2396,2058],[2488,2044],[2490,2074],[2523,2076],[2524,2105],[2514,2146],[2509,2165],[2503,2209],[2503,2250],[2506,2297],[2504,2318],[2530,2309],[2551,2298.5],[2547.5,2290],[2542,2239],[2580,2239],[2591,2205],[2603,2162],[2560,2152],[2514,2146],[2450,2144]] },
   { id: 'joad', name: 'Joad ja vabrikud', en: 'Falls and Mills', gold: 125, silver: 138, bronze: 157, south: true, orbit: [2380, 3400, 330, 104, 22],
     intro: { from: [2425, 3309, 3], look: [2386, 3399], sight: 'Läänejuga' }, outro: [2538, 3465], // before the countdown: the western fall, near the finish. outro: where the camera turns after it, to the eastern fall

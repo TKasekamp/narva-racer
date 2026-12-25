@@ -393,7 +393,7 @@
     line.forEach((p, i) => { const a = line[Math.max(0, i - 2)], b = line[Math.min(n - 1, i + 2)]; p.h = Math.atan2(b.z - a.z, b.x - a.x); });
     line.forEach((p, i) => { const a = line[Math.max(0, i - 2)], b = line[Math.min(n - 1, i + 2)]; p.k = U.wrap(b.h - a.h) / Math.max(1, b.s - a.s); });
     const routeDist = (x, z) => { let m = 1e9; for (const g of segs) { const d = U.segDist(x, z, g[0], g[1]); if (d < m) m = d; } return m; };
-    const posts = [], off = (x, z, m) => { for (const q of posts) m = Math.min(m, Math.hypot(x - q[0], z - q[1]) - q[2]); return m; }, sd = (x, z) => off(x, z, Math.min(W.streetSD(x, z), R - routeDist(x, z))); // posts: things on the squares that stop a car
+    const shut = (def.shut || []).map(([a, b, r]) => [NR.toWorld(a), NR.toWorld(b), r]), posts = [], off = (x, z, m) => { for (const [a, b] of shut) m = Math.min(m, U.segDist(x, z, a, b) - .5); for (const q of posts) m = Math.min(m, Math.hypot(x - q[0], z - q[1]) - q[2]); return m; }, sd = (x, z) => off(x, z, Math.min(W.streetSD(x, z), R - routeDist(x, z))); // posts: things on the squares that stop a car
     const sdCar = (x, z) => off(x, z, Math.min(W.streetSD(x, z), R + 1.1 - routeDist(x, z))); // the car may push the bales back a little
     const start = 18, finish = len - 62, notes = [];
     for (let i = 0; i < n;) { // pace notes from curvature
@@ -407,6 +407,7 @@
     const T14 = new Map(), skip = (x, z) => { const i = Math.floor(x / 14), j = Math.floor(z / 14), k = i * 65536 + j; let v = T14.get(k); if (v === undefined) { const d = routeDist(i * 14 + 7, j * 14 + 7); T14.set(k, v = d > R + 11 || d < R - 11); } return v; };
     const b = [], X = raw.map(p => p[0]), Z = raw.map(p => p[1]);
     for (let x = Math.min(...X) - R - 2; x < Math.max(...X) + R + 2; x += .7) for (let z = Math.min(...Z) - R - 2; z < Math.max(...Z) + R + 2; z += .7) { if (skip(x, z)) continue; const d = routeDist(x, z); if (Math.abs(d - R - .5) < .36 && W.streetSD(x, z) > .3 && !b.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < 1.9)) { const e = .3; b.push([x, z, Math.atan2(routeDist(x, z + e) - routeDist(x, z - e), routeDist(x + e, z) - routeDist(x - e, z))]); } }
+    if (shut.length) { const keep = b.filter(q => shut.every(([a, c, r]) => U.segDist(q[0], q[1], a, c) > r)); b.length = 0; b.push(...keep); for (const [a, c] of shut) { const l = Math.hypot(c[0] - a[0], c[1] - a[1]), k = Math.round(l / 1.4), h = Math.atan2(c[1] - a[1], c[0] - a[0]) + Math.PI / 2; for (let i = 0; i <= k; i++) b.push([U.lerp(a[0], c[0], i / k), U.lerp(a[1], c[1], i / k), h]); } }
     return { def, line, len, start, finish, notes, sd, sdCar, posts, bales: b, at: (s) => line[U.clamp(Math.round(s / 2), 0, n - 1)], splits: [1, 2, 3].map(q => start + (finish - start) * q / 4) };
   };
 })();

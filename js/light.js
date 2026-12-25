@@ -54,6 +54,9 @@
         If(w.greaterThanEqual(1).or(shadowCoord.z.greaterThan(1)), () => { res.assign(fa); }).Else(() => { res.assign(mix(F.near(shadowCoord, TSL.screenCoordinate.xy), fa, w)); }); }); return res; })();
   };
 
+  // Share of direct sun at a point, from the height of the shade alone. For materials with their own shading.
+  NR.sunAt = (p) => { const c = p.xz.sub(H4.xy).mul(H4.zw), e = min(c, c.oneMinus()); return mix(float(1), smoothstep(-.35, .45, p.y.sub(shade.sample(c).level(0).r)), TSL.step(0, min(e.x, e.y))); };
+
   // ---------- the bake ----------
   NR.bakeLight = (R, W, SUN, sunE) => {
     const hs = W.solidClaims, m = 34, x0 = Math.min(...hs.map(h => h.x)) - m, x1 = Math.max(...hs.map(h => h.x)) + m, z0 = Math.min(...hs.map(h => h.z)) - m, z1 = Math.max(...hs.map(h => h.z)) + m, sx = x1 - x0, sz = z1 - z0;

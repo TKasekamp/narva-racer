@@ -63,10 +63,14 @@
       });
       best.forEach((b, k) => { const e = Math.max(0, b[0] - s.w - 1), w = 1 / (e * e * e * .02 + .02) * U.smooth(28, 16, e); acc[k] += w * b[1]; wt[k] += w; });
     }
+    const Q = 8, qx = Math.ceil(NX / Q), far = Array.from({ length: qx * Math.ceil(NZ / Q) }, (_, q) => U.polyDist(X0 + (q % qx + .5) * Q * C, Z0 + (Math.floor(q / qx) + .5) * Q * C, RIVER)), scarp = [2636, 2390].map((v, i) => NR.toWorld([v, v])[i]);
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
-      const k = j * NX + i, x = X0 + i * C, z = Z0 + j * C;
+      const k = j * NX + i, x = X0 + i * C, z = Z0 + j * C, fd = far[(j / Q | 0) * qx + (i / Q | 0)];
       let h = (acc[k] + .08 * base(x, z)) / (wt[k] + .08);
-      if (U.inside(x, z, RIVER)) h = U.lerp(Math.min(h, 2.2), -2.5, U.smooth(0, 7, U.polyDist(x, z, RIVER)));
+      const wet = U.inside(x, z, RIVER); if (wet || fd < 70) { // banks: a flat, muddy edge, then grass; steep below Ivangorod and at the bridge
+        const d = U.polyDist(x, z, RIVER), e = U.smooth(-5, -11, W.streetSD(x, z)), n = Math.sin(x * .043 + z * .021) + Math.sin(z * .067 - x * .017), s = x > scarp[0] && z > scarp[1] ? 1.1 : .36 + .14 * n, y = wet ? U.lerp(.45, -2.7, U.smooth(0, 13 + 3 * n, d)) : Math.min(h, .45 + d * .06 + Math.max(0, d - 2.5) * s);
+        h = U.lerp(wet ? U.lerp(Math.min(h, 2.2), -2.5, U.smooth(0, 7, d)) : h, y, e);
+      }
       G[k] = h;
     }
     bY0 = sampleG(...bA); bY1 = sampleG(...bB);
@@ -98,7 +102,7 @@
       const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = shadow; return m;
     }
   }
-  W.B = B;
+  W.B = B; W.box = (...a) => box(...a);
   const rgb = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
   const frame = (cx, cz, h) => { const c = Math.cos(h), s = Math.sin(h); return (lx, y, lz) => [cx + lx * c - lz * s, y, cz + lx * s + lz * c]; };
   // Walls are wound so that normals point outwards.
@@ -242,6 +246,7 @@
     for (const s of STREETS) for (const e of [0, 1]) { const c = s.pts[e ? s.pts.length - 1 : 0]; for (let a = 0; a < 6.28; a += 2.2 / s.w) { const x = c[0] + Math.cos(a) * (s.w + .2), z = c[1] + Math.sin(a) * (s.w + .2); if (W.streetSD(x, z) > .02 || s.bridge) continue; const o = { x, z, h: 0, w: .6, d: .6 }; o.c = corners(o); if (houses.some(q => overlap(o, q))) continue; const y = sampleG(x, z); box(bl.stone, frame(x, z, a + Math.PI / 2), -1.2, 1.2, -.2, .2, y - 1.5, y + 1, [.8, .78, .72], 3); } }
     // Bridge: deck on stone piers with a low riveted truss
     const h = Math.atan2(bD[1], bD[0]), n = 14, ir = [.2, .23, .22];
+    for (const [p, s] of [[bA, 1], [bB, -1]]) box(bl.stone, frame(...p, h), s > 0 ? -2 : -14, s > 0 ? 14 : 2, -BR.w - 1.3, BR.w + 1.3, -4, (s > 0 ? bY0 : bY1) - 1.02 - Math.max(0, s * (bY0 - bY1)) * 14 / bL, [.78, .75, .68], 3); // abutments
     for (let i = 0; i < n; i++) {
       const t0 = i / n, t1 = (i + 1) / n, cx = U.lerp(bA[0], bB[0], (t0 + t1) / 2), cz = U.lerp(bA[1], bB[1], (t0 + t1) / 2), y = U.lerp(bY0, bY1, (t0 + t1) / 2), l = bL / n / 2 + .03, f = frame(cx, cz, h), w = BR.w + .1;
       box(bl.plain, f, -l, l, -w - .6, w + .6, y - 1.1, y - .02, [.2, .17, .14], 3); for (let q = 0; q < 24; q++) { const u = -l + 2 * l * q / 24, v = .85 + rnd() * .3; box(bl.wood, f, u + .02, u + 2 * l / 24 - .02, -w, w, y - .1, y + .02 + rnd() * .012, [.42 * v, .37 * v, .31 * v], 1.4); } // planks
@@ -296,7 +301,7 @@
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeVertexNormals();
     // The ground is one surface: six stone and earth textures mixed by the painted masks. Returns colour, (roughness, shading), relief
     const { vec4, texture } = TSL, layer = (t) => { const n = texture(t); return { sample: (v) => ({ grad: (x, y) => n.sample(v.xy).depth(TSL.int(v.z)).grad(x, y) }) }; }, mat = new THREE.MeshStandardNodeMaterial({ metalness: 0, roughness: 1, envMapIntensity: .8 });
-    const G3 = NR.glsl(`mat3 gnd(vec2 uvm,vec2 w){
+    const G3 = NR.glsl(`mat3 gnd(vec2 uvm,vec2 w,float py){
         vec3 m1=texture(tMask,uvm).rgb, m2=texture(tM2,uvm).rgb; vec3 mac=texture(tMap,uvm).rgb*2.;
         vec2 dx=dFdx(w),dy=dFdy(w); float n1=textureGrad(tA,vec3(w/23.,5.),dx/23.,dy/23.).a, n2=textureGrad(tA,vec3(w.yx/7.3,5.),dx.yx/7.3,dy.yx/7.3).a, ks=step(.5,m2.r), yard=clamp(m2.g*(.35+1.3*n1),0.,1.), wG=max(0.,1.-m1.r-m1.g-m1.b); vec4 W4=vec4(m1.r,m1.g,m1.b,wG);
         vec4 z=vec4(0.),up=vec4(.5,.5,.8,1.),A=z,N=up,a2=z,b2=up,a3=z,b3=up,a4=z,b4=up,a5=z,b5=up; // only the layers that show here
@@ -312,22 +317,20 @@
         c=c*mac*(.74+.5*n1)*(.84+.32*n2)*vec3(1.+.10*(n2-.45),1.,1.-.12*(n1-.45));
         float pu=m2.b*(.62+.75*n2), damp=smoothstep(.06,.5,pu), wet=smoothstep(.0,.10,pu-.30-al.a*.34);
         c*=mix(1.,.52,damp); c=mix(c,vec3(.028,.024,.018),wet*.8); vec2 nx=(nr.xy*2.-1.)*(1.-wet*.985);
-        return mat3(c,vec3(clamp(mix(mix(nr.b,nr.b*.62,damp),.035,wet),.03,1.),mix(nr.a,1.,wet),0.),vec3(nx.x,0.,nx.y));}`, { tMap: texture(map), tMask: texture(mask), tM2: texture(mask2), tA: layer(tA), tN: layer(tN) }).gnd(TSL.uv(), TSL.positionWorld.xz).toVar();
+        float mu=(1.-smoothstep(.15,1.3,py+n2*1.1-.35))*step(m1.r+m1.g+m1.b,.5); c=mix(c,vec3(.088,.072,.048)*(.55+.9*n1),mu*.9);damp=max(damp,mu*(1.-smoothstep(.0,.5,py))); // mud at the waterline
+        return mat3(c,vec3(clamp(mix(mix(nr.b,nr.b*.62,damp),.035,wet),.03,1.),mix(nr.a,1.,wet),0.),vec3(nx.x,0.,nx.y));}`, { tMap: texture(map), tMask: texture(mask), tM2: texture(mask2), tA: layer(tA), tN: layer(tN) }).gnd(TSL.uv(), TSL.positionWorld.xz, TSL.positionWorld.y).toVar();
     mat.colorNode = vec4(G3.element(0), 1); mat.roughnessNode = G3.element(1).x; mat.aoNode = G3.element(1).y; mat.normalNode = TSL.cameraViewMatrix.mul(vec4(TSL.normalWorldGeometry.add(G3.element(2).mul(1.15)), 0)).xyz.normalize();
     const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; scene.add(NR.chunk(m, 190));
-    NR.land(scene, { ground: sampleG, bounds: W.bounds, river: RIVER });
-    const wm = new THREE.MeshStandardMaterial({ color: 0x10201f, roughness: .09, metalness: 0, envMapIntensity: 1.1 }), nc = canvas(256, 256), ng = nc.getContext('2d'), im = ng.createImageData(256, 256);
-    const wv = []; for (let i = 0; i < 26; i++) wv.push([Math.round((rnd() - .5) * 26), Math.round((rnd() - .3) * 22), rnd() * 6.28]);
-    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { let nx = 0, ny = 0; for (const [a, b, p] of wv) { const c = Math.cos((a * x + b * y) / 256 * 6.2832 + p) / Math.max(3, Math.hypot(a, b)); nx += a * c; ny += b * c; } const o = (y * 256 + x) * 4; im.data[o] = 128 + 9 * nx; im.data[o + 1] = 128 + 9 * ny; im.data[o + 2] = 240; im.data[o + 3] = 255; } ng.putImageData(im, 0, 0);
-    wm.normalMap = tex(nc, false); wm.normalMap.repeat.set(136, 176); wm.normalScale.set(.5, .5); W.water = wm.normalMap; const wt = new THREE.Mesh(new THREE.PlaneGeometry(5000, 6500).rotateX(-Math.PI / 2), wm); wt.position.set(X0 + WX / 2, 0, Z0 + WZ / 2); wt.userData.moves = true; scene.add(wt);
+    NR.land(scene, LAND);
   }
 
-  W.build = (scene) => {
+  const LAND = { ground: sampleG, bounds: W.bounds, river: RIVER };
+  W.build = (scene, sun) => {
     buildHeights();
     for (const k of ['plain', 'fac', 'roof', 'stone', 'fort', 'plast', 'art', 'wood']) bl[k] = new B();
     town = NR.town({ bl, rgb, frame, box, drum, wall, foot, claim, ground: sampleG, rnd, houses });
     const pic = tex(NR.keyAtlas(), true, false);
-    landmarks(); NR.keyBuildings({ bl, rgb, frame, claim, corners, fits, house, houses, spire, ground: sampleG }); placeHouses(); edges(); const n0 = scene.children.length; ground(scene); const n1 = scene.children.length; trees(scene); const n2 = scene.children.length; poles(scene);
+    landmarks(); NR.keyBuildings({ bl, rgb, frame, claim, corners, fits, house, houses, spire, ground: sampleG }); placeHouses(); edges(); const LK = { ...LAND, bl, box, frame, B, face: town.face, streetSD: W.streetSD }, sh = NR.riverside(LK); const n0 = scene.children.length; ground(scene); const n1 = scene.children.length; trees(scene); const n2 = scene.children.length; poles(scene);
     const X = NR.tex, face = (t, o = {}) => { const c = t.image; return X.weather(new THREE.MeshStandardNodeMaterial({ map: t, ...X.derive(t, c.width, c.height), vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: .8 }), o); };
     const { vec3, mix, smoothstep, vertexColor, positionWorld: P } = TSL, wn = X.wn.wn, one = vec3(1);
     const fac = face(tex(town.atlas(), true, false), { solid: true, tint: (b) => b.rgb.mul(mix(one, vertexColor().rgb, smoothstep(.6, .95, b.a))) }); // house colour only where the atlas says "wall"
@@ -341,8 +344,12 @@
       bl.art.mesh(X.weather(new THREE.MeshStandardNodeMaterial({ map: pic, ...X.derive(pic, 2048, 1024), vertexColors: true, alphaTest: .5, roughness: 1, envMapIntensity: .8 })))]) scene.add(NR.chunk(m, 150));
     W.solids = [...scene.children.slice(n0, n1), ...scene.children.slice(n3)]; W.treeMeshes = scene.children.slice(n1, n2); W.solidClaims = houses.filter(h => !h.res && !h.small); // for light.js
     NR.crowd(scene, town.people, sampleG); const st = town.stacks.filter((_, i) => i % 5 === 0), at = (x, y, h) => { const p = NR.toWorld([x, y]); return [p[0], sampleG(...p) + h, p[1]]; };
-    W.ambient = NR.ambient(scene, st, [at(2529, 2216, 34), at(2569, 2223, 30), at(2491, 2394, 48), at(2743, 2400, 30)]); W.life = (g, s) => town.life(g, s, STREETS); W.town = town;
+    W.ambient = NR.ambient(scene, st, [at(2529, 2216, 34), at(2569, 2223, 30), at(2491, 2394, 48), at(2743, 2400, 30)], [[2690, 2200], [2660, 2320], [2720, 2060], [2790, 2200], [2640, 2440]].map(p => { const q = NR.toWorld(p); return [q[0], 11, q[1]]; })); W.life = (g, s) => town.life(g, s, STREETS); W.town = town;
     W.houseAt = (x, z) => houses.find(q => !q.res && !q.small && Math.abs((x - q.x) * Math.cos(q.h) + (z - q.z) * Math.sin(q.h)) < q.w / 2 && Math.abs((z - q.z) * Math.cos(q.h) - (x - q.x) * Math.sin(q.h)) < q.d / 2);
+    // tops of ground and houses on a coarse grid, to tell quickly whether the river is in view
+    const TC = 4, tx = Math.ceil(WX / TC), tz = Math.ceil(WZ / TC), tops = new Float32Array(tx * tz); for (let j = 0; j < tz; j++) for (let i = 0; i < tx; i++) tops[j * tx + i] = sampleG(X0 + (i + .5) * TC, Z0 + (j + .5) * TC); for (const h of W.solidClaims) { const c = Math.cos(h.h), s = Math.sin(h.h), y = h.ey || sampleG(h.x, h.z) + 7; for (let a = -h.w / 2 + 1; a <= h.w / 2; a += 3) for (let b = -h.d / 2 + 1; b <= h.d / 2; b += 3) { const i = (h.x + a * c - b * s - X0) / TC | 0, j = (h.z + a * s + b * c - Z0) / TC | 0; if (i >= 0 && j >= 0 && i < tx && j < tz) tops[j * tx + i] = Math.max(tops[j * tx + i], y); } }
+    const cr = (a, b, t) => [U.lerp(bA[0], bB[0], t) + bD[1] * a, U.lerp(bA[1], bB[1], t) - bD[0] * a], piers = [4, 8, 12].map(i => [...cr(BR.w + 1.6, 0, i / 14), bD[1], -bD[0], 2.3]);
+    W.river = NR.river(scene, { ...LK, ...LAND, ...sh, piers, sun, show: [...W.solids, ...W.treeMeshes], tops: (x, z) => { const i = (x - X0) / TC | 0, j = (z - Z0) / TC | 0; return x < X0 || z < Z0 || i >= tx || j >= tz ? 0 : tops[j * tx + i]; } });
     W.houseCount = houses.filter(h => !h.wall && !h.small).length;
   };
 

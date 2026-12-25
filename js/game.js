@@ -47,7 +47,7 @@
     const end = (p, k) => { // walk sideways from the road centre to whatever can hold the rope
       const dx = -Math.sin(p.h) * k, dz = Math.cos(p.h) * k, at = (u) => [p.x + dx * u, p.z + dz * u], y = W.height(p.x, p.z); let u = 0; while (u < 9 && W.streetSD(...at(u)) > -.12) u += .04; if (u >= 9) return null;
       for (let q = u - .1; q < u + 1; q += .02) { const h = W.houseAt(...at(q)); if (h) return h.ey > y + H + .5 ? { p: at(q), y: y + H, dx, dz } : null; }
-      if (W.surface(p.x, p.z) === W.SURFACE.plank) u += .28; // bridge: on the railing girder
+      if (W.surface(p.x, p.z) === W.SURFACE.plank) u += 1.45; // bridge: on the railing
       return { p: at(u), y: y + H, pole: W.height(...at(u)) };
     };
     for (let s = st.start + 55; s < st.finish; s += 92) {

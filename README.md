@@ -41,7 +41,7 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 | Town Hall square | The taxi rank, newspaper kiosk, phone booth and loudspeakers are documented for the years between the wars. Where each stood and what it looked like is **guessed** |
 | Bastions, Pimeaed | The Victoria and Pax bastions stand where the plan has them. The written height of 16 m for Victoria's front is not reached here, because the ground is only estimated. Wall details, bandstand and the look of the fountain are **guessed** |
 | Hahn's staircase | 93 steps and six landings, built in 1875, are documented. Its line was not found; the end of Mäe street is a **guess** from a shape on the plan |
-| Road bridge obelisk | A photo of 1930 shows one at the east end. Size and exact spot are **guessed** |
+| Road bridge | Timber arches on stone piers, granite icebreakers, planks laid lengthwise, raised footways, pale iron railings with scrolls, one curved lamp on each side over a pier, and two obelisks at each end: photos of the 1920s in the archive of the University of Tartu, and a note that concrete was used only for the underwater part of the piers. **Guessed**: five spans (the photos show at least five), all measures, details of the railing, colours, and that the planks were still there in 1939, since no dated photo of the deck from the 1930s was found |
 | Hermann Castle | Outline from the plan. Four wings, courtyard with gallery, corner turret, privy tower and Great Stone Hall follow written descriptions and photos. Window positions, wall heights and yard buildings are **guessed** |
 | Ivangorod (Jaanilinn) | Outline from the plan. Round towers with low metal roofs, gun slits, inner wall, two churches and the wall down to the river follow photos taken before the war. Tower sizes and which tower stands where are **approximate** |
 | Twenty-two buildings and the churchyard front | Modelled from period photos or descriptions, see the next section |
@@ -138,6 +138,7 @@ The other shops and signs, horse carts, parked cars, back yards and people are i
 - `js/keybuildings.js`: the other real buildings, and the painted signs, posters and street plates
 - `js/squares.js`: Peetri market, Town Hall square, bastion walls, Pimeaed, Hahn's staircase
 - `js/paving.js`: what every street is paved with, its grip, roughness and sound
+- `js/bridge.js`: the road bridge
 - `js/town.js`: the invented houses, back yards and street life
 - `js/castles.js`: Hermann Castle and Ivangorod
 - `js/textures.js`: surface materials

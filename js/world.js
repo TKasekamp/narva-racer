@@ -43,7 +43,7 @@
   W.ground = sampleG;
   W.height = (x, z) => { // what a wheel stands on
     const t = (x - bA[0]) * bD[0] + (z - bA[1]) * bD[1], l = Math.abs(-(x - bA[0]) * bD[1] + (z - bA[1]) * bD[0]);
-    if (t > 0 && t < bL && l < BR.w + 1.5) return U.lerp(bY0, bY1, t / bL); if (z > Z1) return NR.south.height(x, z);
+    if (t > 0 && t < bL && l < BR.w + 1.5) return U.lerp(bY0, bY1, t / bL) + (l > BR.w + .1 ? .16 : 0); if (z > Z1) return NR.south.height(x, z);
     return sampleG(x, z);
   };
   function buildHeights() {
@@ -237,15 +237,7 @@
     }
     // Round caps at open street ends get the same low wall
     for (const s of STREETS) for (const e of [0, 1]) { const c = s.pts[e ? s.pts.length - 1 : 0]; for (let a = 0; a < 6.28; a += 2.2 / s.w) { const x = c[0] + Math.cos(a) * (s.w + .2), z = c[1] + Math.sin(a) * (s.w + .2); if (W.streetSD(x, z) > .02 || s.bridge) continue; const o = { x, z, h: 0, w: .6, d: .6 }; o.c = corners(o); if (houses.some(q => overlap(o, q))) continue; const y = sampleG(x, z); if (s.n === 'Ingeri tänav') NR.suburb.edge({ box, bl }, 2850, 1, frame(x, z, a + Math.PI / 2), y, Math.round(a * 9)); else box(bl.stone, frame(x, z, a + Math.PI / 2), -1.2, 1.2, -.2, .2, y - 1.5, y + 1, [.8, .78, .72], 3); } }
-    // Bridge: deck on stone piers with a low riveted truss
-    const h = Math.atan2(bD[1], bD[0]), n = 14, ir = [.2, .23, .22];
-    for (const [p, s] of [[bA, 1], [bB, -1]]) box(bl.stone, frame(...p, h), s > 0 ? -2 : -14, s > 0 ? 14 : 2, -BR.w - 1.3, BR.w + 1.3, -4, (s > 0 ? bY0 : bY1) - 1.02 - Math.max(0, s * (bY0 - bY1)) * 14 / bL, [.78, .75, .68], 3); // abutments
-    for (let i = 0; i < n; i++) {
-      const t0 = i / n, t1 = (i + 1) / n, cx = U.lerp(bA[0], bB[0], (t0 + t1) / 2), cz = U.lerp(bA[1], bB[1], (t0 + t1) / 2), y = U.lerp(bY0, bY1, (t0 + t1) / 2), l = bL / n / 2 + .03, f = frame(cx, cz, h), w = BR.w + .1;
-      box(bl.plain, f, -l, l, -w - .6, w + .6, y - 1.1, y - .02, [.2, .17, .14], 3); for (let q = 0; q < 24; q++) { const u = -l + 2 * l * q / 24, v = .85 + rnd() * .3; box(bl.wood, f, u + .02, u + 2 * l / 24 - .02, -w, w, y - .1, y + .02 + rnd() * .012, [.42 * v, .37 * v, .31 * v], 1.4); } // planks
-      for (const k of [-1, 1]) { const a = k * (w + .15), z0 = Math.min(a, a + k * .3), z1 = Math.max(a, a + k * .3); box(bl.plain, f, -l, l, z0, z1, y, y + .35, ir); box(bl.plain, f, -l, l, z0, z1, y + 1.75, y + 2.05, ir); box(bl.plain, f, -l, -l + .28, z0, z1, y, y + 2, ir); for (const s of [-1, 1]) for (const z of [z0 + .1, z1 - .1]) { const A = f(-l, y + (s > 0 ? .2 : 1.75), z), D = f(l, y + (s > 0 ? 1.75 : .2), z), up = (q) => [q[0], q[1] + .22, q[2]], uv = [[0, 0], [1, 0], [1, 1], [0, 1]]; bl.plain.quad(A, D, up(D), up(A), uv, ir); bl.plain.quad(D, A, up(A), up(D), uv, ir); } }
-      if (i % 4 === 3 && i < n - 1) { const e = frame(U.lerp(bA[0], bB[0], t1), U.lerp(bA[1], bB[1], t1), h); box(bl.stone, e, -2, 2, -w - 1.6, w + 1.6, -4, y - 1, [.8, .77, .7]); }
-    }
+    const span = W.bridge = NR.bridge({ bl, box, drum, frame, face: town.face, a: bA, b: bB, w: BR.w, y0: bY0, y1: bY1, sd: W.streetSD, ground: sampleG, houses, claim, water: 0 }); town.lanterns.push(...span.lamps);
   }
   // Tree zones: bastions and the Dark Garden
   NR.TREEZ = [[[2622, 2012], [2645, 2000], [2692, 2016], [2655, 2070], [2630, 2076]], [[2355, 1922], [2412, 1926], [2428, 1962], [2400, 1988], [2388, 2048], [2352, 2052]], [[2305, 2100], [2345, 2070], [2385, 2070], [2385, 2136], [2320, 2136]], [[2540, 1905], [2560, 1890], [2590, 1960], [2600, 1998], [2545, 1955]], [[2350, 2262], [2405, 2245], [2430, 2300], [2380, 2318], [2352, 2300]], [[2799, 2355], [2826, 2354], [2828, 2376], [2812, 2372]], [[2776, 2284], [2800, 2274], [2816, 2280], [2802, 2294]], [[2290, 2345], [2420, 2385], [2415, 2460], [2290, 2460]], [[2509, 2204], [2522, 2203], [2543, 2207], [2543, 2212], [2512, 2208], [2513, 2230], [2538, 2227], [2538, 2233], [2516, 2233], [2509, 2228]]].map(z => z.map(NR.toWorld));
@@ -357,7 +349,7 @@
     W.houseAt = (x, z) => houses.find(q => !q.res && !q.small && Math.abs((x - q.x) * Math.cos(q.h) + (z - q.z) * Math.sin(q.h)) < q.w / 2 && Math.abs((z - q.z) * Math.cos(q.h) - (x - q.x) * Math.sin(q.h)) < q.d / 2);
     // tops of ground and houses on a coarse grid, to tell quickly whether the river is in view
     const TC = 4, tx = Math.ceil(WX / TC), tz = Math.ceil(WZ / TC), tops = new Float32Array(tx * tz); for (let j = 0; j < tz; j++) for (let i = 0; i < tx; i++) tops[j * tx + i] = sampleG(X0 + (i + .5) * TC, Z0 + (j + .5) * TC); for (const h of W.solidClaims) { const c = Math.cos(h.h), s = Math.sin(h.h), y = h.ey || sampleG(h.x, h.z) + 7; for (let a = -h.w / 2 + 1; a <= h.w / 2; a += 3) for (let b = -h.d / 2 + 1; b <= h.d / 2; b += 3) { const i = (h.x + a * c - b * s - X0) / TC | 0, j = (h.z + a * s + b * c - Z0) / TC | 0; if (i >= 0 && j >= 0 && i < tx && j < tz) tops[j * tx + i] = Math.max(tops[j * tx + i], y); } }
-    const cr = (a, b, t) => [U.lerp(bA[0], bB[0], t) + bD[1] * a, U.lerp(bA[1], bB[1], t) - bD[0] * a], piers = [4, 8, 12].map(i => [...cr(BR.w + 1.6, 0, i / 14), bD[1], -bD[0], 2.3]);
+    const cr = (a, b, t) => [U.lerp(bA[0], bB[0], t) + bD[1] * a, U.lerp(bA[1], bB[1], t) - bD[0] * a], piers = W.bridge.piers.map(t => [...cr(BR.w + 2, 0, t), bD[1], -bD[0], 2.3]);
     W.river = NR.river(scene, { ...LK, ...LAND, ...sh, bounds: NR.south.whole, piers, sun, show: [...W.solids, ...W.treeMeshes, NR.south.box], tops: (x, z) => { if (z > Z1) return NR.south.tops(x, z); const i = (x - X0) / TC | 0, j = (z - Z0) / TC | 0; return x < X0 || z < Z0 || i >= tx || j >= tz ? 0 : tops[j * tx + i]; } });
     NR.kreenholm.water(NR.south.box, NR.waterKit); NR.wx.build(scene, { streets: [...STREETS, ...SOUTH], houses, height: W.height, sd: W.streetSD, lanterns: town.lanterns, bounds: NR.south.whole }); W.houseCount = houses.filter(h => !h.wall && !h.small).length;
   };

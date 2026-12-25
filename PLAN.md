@@ -8,7 +8,12 @@ Today there are four stages, 13 buildings modelled from period photos, one car a
 
 ## Must implement
 
-Asked for on 25 December 2026. Built in this order, except that 13 to 18 are done with the item they name.
+Asked for on 25 December 2026. The numbers are names, not the order. **Build order:**
+
+- **First, the stages:** 6 (review and rebuild) with 1 (broken road) and 14 (times by road condition). Fewer, shorter stages are welcome. Commit new routes early, so they can be driven and judged, with provisional medal times.
+- **Then what lies along the chosen routes:** 4 with 13 (road surfaces, bridge deck), 16 (back yards), 5 (trees), 2 (Kreenholm), 3 (waterfalls). Spend detail only where the routes pass.
+- **Then:** 7 with 15, 17 and 18 (look and sound), 8 (second car), 9 (tour), 10 (Estonian), 11 (about page), 12 (loose ends, final medal times).
+
 
 1. **Road at the start of Kreenholmi tee.** The road drops and looks broken. Find the cause and fix it, and check every other stage for the same fault.
 2. **Kreenholm from modern pictures.** Work out how the mills, gate, barracks, hospital and villas looked from present-day photos of the surviving buildings, and rebuild ours to match. Leave out later changes. The Georgi mill standing today is a replacement, so it can't be used.

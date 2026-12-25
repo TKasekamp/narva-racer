@@ -100,7 +100,7 @@ I suggest building overcast and rain as a trial and comparing them with today's 
 | **Then and now** | The same viewpoint as a period photo and as today's street. Needs photos with permission | M |
 | **1944 and after** | A short, sober page on how the Old Town was destroyed and what was rebuilt | S |
 | **Street names** | Fill in the unnamed streets and check spellings against a second source | S |
-| **Heights** | Replace the estimated ground heights with real elevation data | M |
+| **Heights** | ✅ Done with today's elevation data (Maa- ja Ruumiamet), corrected for 1939. Still estimated: Kreenholm island, the east bank and Ivangorod | M |
 | **Kreenholm** | The mill district and waterfalls. Outside the current map, so practically a second town | L |
 
 **The most useful help would be from Narva Museum or a local historian**: photos, corrections, and permission to use pictures.

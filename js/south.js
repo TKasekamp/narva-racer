@@ -1,5 +1,5 @@
 // South of the Old Town: ground, streets and houses of Joaorg, the two big churches, the avenue and the settlement round it.
-// Lines and places come from the plan (NR.SOUTH in data.js); heights, small houses, fences and gardens are invented.
+// Lines and places come from the plan (NR.SOUTH in data.js); small houses, fences and gardens are invented.
 // This part has its own ground, 2.5 m fine at the banks, 5 m along streets and 10 m elsewhere, joined to the Old Town's edge.
 // The mills and falls are in kreenholm.js, the railway in rail.js.
 (function () {
@@ -19,8 +19,7 @@
   Object.defineProperty(S, 'border', { get: () => [...S.streets().filter(s => s.p.some(p => p[1] < 2560)), ...LANES.map(l => { const rs = U.resample(l.pts, 6); return { ...l, rs, sides: 'LR', pave: 'gravel', opt: {} }; })] });
 
   // ---------- heights ----------
-  let G, SD; const HP = [...NR.HEIGHTS, ...D.heights].map(h => [...px(h[0], h[1]), h[2]]);
-  const base = (x, z) => { let a = 0, b = 0; for (const p of HP) { const d = (x - p[0]) ** 2 + (z - p[1]) ** 2 + 60, w = 1 / (d * Math.sqrt(d)); a += w * p[2]; b += w; } return a / b; };
+  let G, SD; const base = NR.landAt;
   S.ground = (x, z) => { const fx = U.clamp((x - X0) / C, 0, NX - 1.001), fz = U.clamp((z - Z0) / C, 0, NZ - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * NX + i; return U.cell(G[k], G[k + 1], G[k + NX], G[k + NX + 1], u, v); };
   const roads = (g, x0, z0, nx, nz, j0, list) => { const acc = new Float32Array(nx * nz), wt = new Float32Array(nx * nz); // how strongly each street sets the height round it
     for (const s of list) { if (s.deck) continue; let ys = s.rs.map(p => base(p.x, p.z)); for (let k = 0; k < 3; k++) ys = ys.map((y, i) => (ys[Math.max(0, i - 1)] + 2 * y + ys[Math.min(ys.length - 1, i + 1)]) / 4); ys = ys.map((y, i) => U.lerp(y, D.railY - .05, U.smooth(26, 9, S.railDist(s.rs[i].x, s.rs[i].z))));
@@ -36,8 +35,8 @@
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, x = X0 + i * C, z = Z0 + j * C, q = (j / Q | 0) * qx + (i / Q | 0); const near = Math.min(fr[q], fl[q] - 13, fu[q]); let h = (acc[k] + .08 * rough(x, z)) / (wt[k] + .08), fine = false, mid = wt[k] > .005; const wd = near < 60 ? O.wall(x, z) : -99;
       if (fr[q] < 45) { const d = S.railDist(x, z); if (d < 22) { h = U.lerp(h, D.railY - U.lerp(.32, .03, U.smooth(-4, -1, wd)), U.smooth(20, 4.5, d)); mid = true; if (wd > -8) fine = true; } }
       const dl = fl[q] < 75 ? segs(lowN(q, 60), x, z) : 99, du = fu[q] < 40 ? segs(highN(q, 25), x, z) : 99, up = du < 60 || fu[q] < 200 ? S.inUpper(x, z) : false, low = !up && U.inside(x, z, RIVER), str = U.smooth(-3, -7, wd);
-      if (low) h = U.lerp(.45, -2.8, U.smooth(0, 9, dl)); else if (up) h = U.lerp(LEVEL + .1, LEVEL - 1.9, U.smooth(0, 4, du));
-      else { if (du < 25) h = U.lerp(h, Math.max(LEVEL + .7, Math.min(h, LEVEL + 1 + du * .55)), str); if (dl < 60) LOWB.forEach((l, i) => { if (U.inside(x, z, l)) h = Math.min(h, U.lerp(h, i ? 3 : 2.4, U.smooth(0, i ? 5 : 13, U.polyDist(x, z, [...l, l[0]])))); }); if (dl < 60) h = U.lerp(h, Math.min(h, z > gorge ? .4 + dl * 1.55 : .45 + dl * .06 + Math.max(0, dl - 2.5) * .24), z > gorge ? U.smooth(-.5, -3, wd) : str); }
+      const wy = NR.riverY(z); if (low) h = wy + U.lerp(.45, -2.8, U.smooth(0, 9, dl)); else if (up) h = U.lerp(LEVEL + .1, LEVEL - 1.9, U.smooth(0, 4, du));
+      else { if (du < 25) h = U.lerp(h, Math.max(LEVEL + .7, Math.min(h, LEVEL + 1 + du * .55)), str); if (dl < 60) LOWB.forEach((l, i) => { if (U.inside(x, z, l)) h = Math.min(h, U.lerp(h, D.foot + (i ? 3 : 2.4), U.smooth(0, i ? 5 : 13, U.polyDist(x, z, [...l, l[0]])))); }); if (dl < 60) h = U.lerp(h, Math.min(h, wy + (z > gorge ? .4 + dl * 1.55 : .45 + dl * .06 + Math.max(0, dl - 2.5) * .55)), z > gorge ? U.smooth(-.5, -3, wd) : str); }
       if (dl < 24 && z > gorge || dl < 6 || du < 9) fine = true; const s = U.smooth(0, 70, z - Z0); if (s < 1) { h = U.lerp(edge(x), h, x < O.X0 ? U.smooth(0, 70, Math.hypot(z - Z0, O.X0 - x)) : s); if (j < 2) fine = true; } G[k] = h; SD[k] = fine ? 0 : mid ? 50 : 99; }
     // squares without detail keep every fourth point; the rest is put on the straight line between them, so mesh and height agree
     const cx = (NX - 1) / SUB, cz = (NZ - 1) / SUB; S.fine = new Uint8Array(cx * cz); for (let b = 0; b < cz; b++) for (let a = 0; a < cx; a++) { let n = 99; for (let j = 0; j <= SUB && n; j += 2) for (let i = 0; i <= SUB; i += 2) n = Math.min(n, SD[(b * SUB + j) * NX + a * SUB + i]); S.fine[b * cx + a] = n ? n > 50 ? 4 : 2 : 1; }

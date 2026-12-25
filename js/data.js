@@ -6,7 +6,7 @@ NR.MAP = { S: 1.8315, OX: 2480, OY: 2180, x0: 2270, x1: 2860, y0: 1905, y1: 2545
 NR.toWorld = (p) => [(p[0] - NR.MAP.OX) * NR.MAP.S, (p[1] - NR.MAP.OY) * NR.MAP.S];
 
 // w = half width in metres, wall to wall. sides: houses on 'L'/'R' of travel direction, 'LR' both, '' none.
-// n = name: read on the plan, or (t: 1) from the table of streets on Estonian Wikipedia, matched by shape. then: another name from that map row on. surf: c cobble, g gravel.
+// n = name: read on the plan, or (t: 1) from the table of streets on Estonian Wikipedia, matched by shape. y: height in metres at each point, where today's ground cannot tell that of 1939; else NR.landAt. then: another name from that map row on. surf: c cobble, g gravel.
 NR.STREETS = [
   { n: 'Vestervalli tänav', w: 5.6, sides: 'LR', p: [[2434,1962],[2408,1992],[2405,2020],[2397,2050],[2395,2100],[2396,2145],[2402,2200],[2412,2236],[2427,2262],[2441,2300],[2458,2338]] },
   { w: 4.5, sides: 'LR', p: [[2416,1915],[2418,1928],[2434,1962]] },
@@ -38,12 +38,12 @@ NR.STREETS = [
   { n: 'Koidu tänav', t: 1, w: 4.3, sides: 'LR', p: [[2603,2162],[2591,2205],[2580,2239],[2579,2288]] },
   { n: 'Rahu tänav', t: 1, w: 4.2, sides: 'LR', p: [[2542,2239],[2548,2299]] },
   { n: 'Mäe tänav', t: 1, w: 4.8, sides: 'LR', p: [[2590,2285],[2579,2288],[2548,2299],[2530,2309],[2504,2318]] },
-  { n: 'Hermanni tänav', w: 6.2, sides: 'L', p: [[2413,2371],[2438,2357],[2458,2342],[2504,2329],[2544,2324],[2600,2326]] },
+  { n: 'Hermanni tänav', w: 6.2, sides: 'L', y: [23.4,22.8,21.9,20,15.6,10.3], p: [[2413,2371],[2438,2357],[2458,2342],[2504,2329],[2544,2324],[2600,2326]] },
   { n: 'Narva sild', w: 4.6, sides: '', bridge: 1, p: [[2600,2326],[2676,2342]] },
   { n: 'Ingeri tänav', w: 6.2, sides: '', p: [[2676,2342],[2695,2349],[2820,2345],[2850,2342]] },
-  { n: 'Kalda tänav', t: 1, w: 4.8, sides: '', surf: 'g', p: [[2600,2326],[2603,2308],[2612,2273],[2630,2220],[2646,2185],[2650,2150],[2654,2110],[2657,2084]] },
-  { w: 4.2, sides: '', surf: 'g', p: [[2657,2084],[2680,2058],[2696,2030]] },
-  { w: 4.8, sides: '', surf: 'g', p: [[2657,2084],[2622,2086]] },
+  { n: 'Kalda tänav', t: 1, w: 4.8, sides: '', surf: 'g', y: [10.3,10.3,9,5.6,4.6,5.2,6.6,9.6,12.6], p: [[2600,2326],[2601,2320],[2603,2308],[2612,2273],[2630,2220],[2646,2185],[2650,2150],[2654,2110],[2657,2084]] },
+  { w: 4.2, sides: '', surf: 'g', y: [12.6,6.6,3.6], p: [[2657,2084],[2680,2058],[2696,2030]] },
+  { w: 4.8, sides: '', surf: 'g', y: [12.6,12.8,18.4,18.5], p: [[2657,2084],[2650,2084],[2628,2085.6],[2622,2086]] },
   { n: 'Peetri plats', w: 6.5, sides: 'LR', p: [[2292,2330],[2340,2345],[2390,2360],[2413,2371]] },
   { w: 5, sides: 'R', p: [[2413,2371],[2425,2440]] },
 ];
@@ -92,11 +92,53 @@ NR.SUBURB = {
   walls: [[2655,2427],[2680,2394],[2717,2404],[2743,2382],[2800,2403],[2774,2442],[2825,2478],[2812,2520],[2760,2502],[2692,2456]], moat: [[2743,2382],[2800,2403],[2774,2442],[2825,2478],[2812,2520]],
   path: [[2697,2352],[2703,2368],[2728,2372],[2759,2375],[2765,2382],[2767,2391]], bushes: [[2699,2356,.5],[2707,2360,.3],[2734,2354,.34],[2738,2353,.26],[2771,2354,.3],[2787,2356,.4],[2790,2359,.28],[2724,2384,.3],[2750,2270,.5],[2734,2277,.42],[2782,2270,.55],[2690,2330,.45],[2687,2322,.35],[2729,2337,.32],[2800,2330,.42],[2807,2326,.42],[2812,2314,.42],[2806,2312,.4],[2850,2362,.42],[2856,2358,.4]], hay: [[2722,2362],[2732,2366],[2745,2361],[2782,2368],[2792,2372],[2712,2378]] };
 
-// Elevation guesses in metres above the river: [x, y, height]. The plan has hachures but no spot heights.
-NR.HEIGHTS = [[2290,2146,20],[2396,2145,22.5],[2396,2057,22.5],[2434,1960,20.5],[2476,1955,20.5],[2535,1955,19.5],[2527,1905,17],[2488,2075,24],[2500,2150,24],[2503,2239,22.5],[2427,2246,22],
-  [2458,2335,19],[2413,2371,17.5],[2330,2340,17],[2504,2328,17],[2550,2325,13.5],[2597,2326,9.5],[2590,2285,16],[2579,2240,19.5],[2612,2160,19.5],[2621,2086,14.5],[2612,2036,17],[2594,2010,18],
-  [2657,2084,6.5],[2650,2160,4.2],[2630,2222,4.2],[2612,2275,5.4],[2694,2035,4],[2690,2347,9.5],[2820,2345,13],[2850,2342,13.5],[2740,2430,15],[2700,2410,12],[2800,2480,15],[2500,2405,18],[2575,2380,15],[2540,2440,10],
-  [2655,2030,15],[2360,1960,21],[2360,2100,22],[2370,2290,21],[2290,2280,19],[2425,2440,15],[2760,2300,7]];
+// Heights in metres above the river below the town. Basis: elevation data of the Republic of Estonia Land and Spatial Development Board
+// (Maa- ja Ruumiamet), X-GIS maps saved on 25 December 2026, https://geoportaal.maaruum.ee/opendata-licence: contours every 2.5 m, spot heights and
+// relief, read by hand, laid over the plan with 18 fixed points (14 m mean error, less after a local correction) and lowered by 1 m, the
+// river's own height above the sea. Corrected for 1939: today's mounds and cuttings left out, Hermanni street and the river road led to the old bridge, the low ground
+// of Joaorg (dug away since) filled in again. The maps give no figures for the Kreenholm island and the east bank: those heights are estimates.
+// A net of points every 12 map pixels (22 m), row by row, one letter each: ( code - 35, skipping ' \ ` ) x 0.38 m. Read with a smooth curve (cubic B-spline).
+NR.HEIGHTS = { x: 2186, y: 1886, d: 12, nx: 60, ny: 155, step: .38, s:
+  'pppooonmlkigeb^[ZZ[_cmgc_^]]][YWTQMID@;70.+&)*+-.024579;<>?@pppooonnmkjheb]ZXYZ]aida_]]]][ZXUQMID@<72.,&(*+-.024579;=>@Appppooonmlkifb[U]WV]XWY^^^^^^^[ZWRMIE@<84/-(()+-.024579;=?@BpppppooonmlkhcVY?TS^[JVX[]^^^^]cXRMIEA=950.*&)+,.023579;=?BCppppppoooonnkhXIWVeRTTSZ^___^^[XRMHEB>:62.,((*,.023579;=?BG' +
+  'pppppppppppuotZT{vkp^ZVcabaa_^]ZZ@JEB?;73/,)&*,.023579;<>AAppppppppqqrqujLP}tpt{jmkdedcba^^[fMGGC@=95.-*&*,.013579:<>?@qqqqqqqqqrrsqzFqwusrqnjkifeeca_]^^[JGHC@;61,*&*,.013578:;=>?qqqqqqqqrrrtrCjttrssrmlkgfdb_]^]aZL>>>?<3-*&*,.023578:;<=>qqqqqqqrrrstsvfWtstsssssnkkeeca^]^]^cnkVE77-)&*,.023578:;<=>' +
+  'qqqqqqrrrrssszbRsrsssssrrmmgecb_^]^^__agknL#((+,.023578:;<=>qqqqqrrrrsssstlAzrtsttvssplkdeca_^^]aaba_Xx#))+-/024578:;<=>qqqqqrrrrsssssnttsttttttssmlfdcba^]^]^___Z5&(*,-/124679:;<=>qqqqqrrrrssssrsrstttttttsrolkdeca_]Z^^^]aUC#**,./134679:<=>?qqqqqrrrssstttstttttttttsrsmmfedba^^^][cR@%%*+-.0135689;<>??' +
+  'qqqqqqrrssstuuttuuuuuuttssspljdecb_]X]dSU9&)*,-/023578:;=>@Aqqqqqqrrrstttttuuuuuuuuttsspmlfedca^WXPM4#()+,-/124579:<>?ABpppqqqqrrssuuuuuuuuuuuuuutrsokjfeeeaWSHC1$)*+-./134679;<>@CEpppppqqqrsstttuuuuuuuuuuutsrslljhfegWSK?-%)*,-.0134689;=?AEJppppppqqrrstttuuuuuuuuuttttssqmljhfdcUKD#))+,-/023568:;=?ACD' +
+  'ooooppppqrssttttttuuuuutttvtsqnklhedbYC#)(*+-./124578:;=?@BCooooooopprsssstttttuuuuttttsspnmlhfcaXF#&*+,-.0134679:;=>@ABnnnnnnooopqrvustttuuttuttsssspnlkhfcaSC6**+,./0234679:<=>?@AnnnnnnnnnmlgWrurstttttttssssromljhfcbUG%)+,-./1235689:<=>?@Ammmmmmmmlkjgh]oursstsssssrsspnlljhfccU>%)+,-/01345789;<=>?@@' +
+  'mmmmmlllkjigfa]qssssssrrrrqpomlkigfbaW=-,,-./0234678:;<=>?@AlllllllkkjigefdgvrssrsrqqponmkljigfcZT%*+,-.01245689:;=>?@@Alllllkkkjjihfg^nqsrrrqpponnllljihgecTE#)+,./02345789;<=>?@AAkkkkkkkjjiihgfaoorrqpponmlllkjihgfffT))*+-.01235679:;<>?@ABBkkkkkkjjjjiiidlmnoooonnmlkkjjihgffdYB#+*,./02345789:<=>?@ABC' +
+  'kkkjjjjjjjjjjmllmnnnmmmllkjihhgffeec)%)+-/01245678:;<=?@ABDEjjjjjjjjjjjjklllllllllllljihgffedf_t#&+-.012345789:<=>?@BCDFjjjjjjjjjjjjkkllllllkkkkihgfeeeddab>+--/0124556789;<>?@ABCDEjjiiiiiijjjjkklllllkkjiihgedcccecac6///1234566789:;=>@ABCCDEiiiiiiiiiijjkkllllkkjihgffd^a_afaWL%/123456678886:<>?@ABCDDE' +
+  'iiiiiiiiiiijjklllllljhdeeff^]_ZYUMD:4344567899998<=?@ABCDDEEiiiiiiiiiiiijjkkllllkfeedb[YXUMIJFB;6556799::;;<<=?@BCCDEEEEhhhhhhhhhhiiiijjkkllmfdb^]ZYPVVWIBA;55679;<<<==>>?ABCDEEFFFFhhhhhhhhhhhhhiiijjjkifd]][^^^bUVdQ=%4468;A>?>>?@AABCDGFGGFFFhhhggghhhhhhhhhiihhgfba__^^^][YVNk8,2469<>?@@@AACCCDEFFGGGGG' +
+  'gggggggggggggghhhgfdebaa____^^[[WW:+2479<>?@AABCCDDEFFGGGGGGgggggggggggggggggfeddbaaab_b_^__Wq..1479<>@ABBCDDEEFFGGGGGHHgggfffffffffffffffeecba_aaaa__ab^d#1157:=?ABCDDEEFFFGGGGHHHHfffffffffffffeeeeeehf[^_______^[bO$1258;>@BCDEFFFFGGGGHHHHHHffffffffeeeeeeeeeeeeb[^__a_^]agir,+0258<@CDFEFGGGGGGHHHHHHII' +
+  'ffffeeeeeeeeeeeedddca]]^b_^cdU?:4&00358<@IDEFGKIHHHHHHHHIIIIeeeeeeeeeeeeeddddddd_]]^]bdP@>@<)0.0258;?ACEFHKIIHHHHIIIIIJJeeeeeeeeeeeddddddccc_]^[e]C?B?93../0247:=@BDFGHIHIIIIIIIIIIJeeeeeedddddddcccbba_^^ZdP;A;;962.../1469;>ACGIHHHIIIIIIIIIIIeddddddddddcccbba__^^[WW9@<:9731/+*.0358:=?BFGFGHHIKJIIIIIII' +
+  'dddddddddcccbbba_^^]ZX_5D:787430/)(-/2469;>@BDEFGHIKJIIIIIIIddddddddcccbbaa_^][XUK@D@=9775400)(,.1358:<>@BCEFGIIIIIIIIIIddddddccccbbba__^][WWJNHC7<99862.%)+-02468;=>@BCEGIIHHHHHHIIddddccccccbbaa_^^][YXXUQJEB:9=94.%)+-/13579;=?@BDFLGGGGHHHHIcccccccccbbba__^]][ZXXQWUNJBCE?6,((*,.024689;=?@BDEFFFGGHHHI' +
+  'cccccccccbbba_^]]][ZY]RRXVSSVWE:0((*,-/13568:;=>@BCDEEFGGHHIccccccccccbaa_^^]][[ZYXWWXWXV[K</)&)+,.023578:;=>@ABCDEFGHHIccccccccbbbaa__^^]][[ZYYYXWWVWJ>-,%**,-/1245689;<>?@BCDEGHIJccccccccbbbaa__^^^^][[ZZYYYWQbS:20,#)*,.01345679:<=?@BCEFHIJcccccccbcbbaaa__^^^^][[ZZYYUS9);7($=#+,.012334678:;=?ACDFHJM' +
+  'ccccccbbbbbaaa___^^^^]][ZZXWT[h/(QR2#%+/00112345679;>@BDFHJMccccbbbbbbbaaa____^^^^]][ZYXWUT_fcaeO#/300000123357:<?ACEGIJccccbbbbbbbaaaa___^^^^^][[ZYXYXUVYXS]UL/0000,-110158;>ACEGHIbbbbbbbbbbbaaaaa___^^^^^]][ZZYYYZZYYXXT0,-000/00/&47;>@CEFHIbbbbbbbbbbbbaaaa____^^^^]^][ZZZYYYYZWa4:530332110248;>@CEGHI' +
+  'bbbbbbbbbbbbbbbaa___^^^^^^^][[ZYYYYYX[E142:874212368;>@CEGIJbbbbbbbbbbabbbcaa___^^^^^^^^][[ZZYYYXXZUWM/==8,13479<>ACFHJKbcbbbbbbaaaaabaaa___^^^^^^^^^][ZZYYYYXVX[[W_E:42357:<?ADFILMbbbbbbbaaaaaaaaaa____^^^^^^^^^[ZZYYYYXYYXVWM>:64458:=?BDGIMRbbbbbbaaaaaaaaaa_____^^^^^^^^][[ZYYYYYYZYX^H4:63/58;=@BEGJLM' +
+  'bbbbbbaaa^aaaaaa____^^^^^^^]]][[ZZYYYYYYYW^H4:64069<>ACEHJKMbbbbbbaaabaaaaa_____^^^^^^^]]][[ZZZYYYYXXWXL=;7668:=?BDFHJKMbbbbbaaaabbaaaa_____^^^^^^^]]][[ZZZZYYYXXWW[D=668:<>@CEGIKLMbbbbbaaaaaaaaaa_____^^^^^^]]]][[YZZZYYYXWWTLE?-69;=?BDFHJKMNbbbbaaaaaaaaaaa_____^^^^^^^]]][[[ZZZZYYXXUQKE?<:;=?ACEGIKMNP' +
+  'bbbbaaaaaa___aaa____^^^^^^^^]]][[[ZZZYYXYVNID@=<=?@BDFHJLNPQbbbbaaaa______bb____^^^^^^^^^]]]][[ZZZYZXRMGB?>>?@BDEGIKMORVbbbbaaa___^^^_ab___^^^^^^^^^^^^^]][[ZZYWVRKC==>?@ACEGIKMNPRTbbcaaa___^^]^^____^^^^^^^^^^^^^^]]][[ZZVWTJ@/<=?ABDFHJLNOQRSabaaaa___^^^^^^^^^^^^^^^^^^^^^^^^]]][ZYXUWJ@<;=?ACFHJLMOQRSS' +
+  'aaaaa___^^^^^^]]^^^^^^^^^^^^^^^_^^^]][ZXUZI<8:=@BEGIKMOQRSSTaaaa____^^^^^^^^^^^^^^^^^^^^^^^^^^^^^]ZZUZF#59=@CFHJLOQSTTTT_______^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^]ZY_:+59>BEGJLNPRWXUUU______^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^_^[[J-/5;?CGILNOQSUVVUU_____^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[Yk&17=BFILNOQRTUUVVV' +
+  '____^^^^^^^^^__^^^^^^^^^^^^^^^^^^^^^^^^Y]@%59?EIMOPQRSTUUVVV__^^^^^^^^^^^__^^^^^^^^^^^^^^^^^^^^^]^]Z[./6<BHNQSSSSTUUVVVV^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^]]^^^^^^ZcB(28?FLSbUUTUUUVVVVV^^^^^^^^^^^^^^^^^^^^^^^^^^^^^]]]]]]][[Y^5+5:BIOVYWVVVVVVVVWW^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^]][[[[ZYYT(06<DLZXXWWVVVVVWWWW' +
+  '^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^][[ZZZYW[F(27>EMZXWWWWWWWWWWWW^^^^^^^^^^^^^^^^^^^^^^^]]]^^][[ZZZYYYWY4,28?FMRVWWWWWWWWWWWW^^^^^^^^^^^^__^^^^^^^^^]Y[[[[[ZZYYXXXXW*/29?FLSWWWWWWWWWWXXX^^^^^^^^^^^^__^^^^^^^^^[ZZZZZZYYYXXXU^E/.29?FLVYVWWWWWXXXXXX^^^^^^^^^^^^^^_^^^^^^^][[ZZYYYYXXWWWV]24.09?EKPTUVWWWXXXXXXX' +
+  '^^^^^^^^^^^^^^_^^^^^^^][[ZZYYXXXWWWVSJ90.09?EKOSUVWWWXXXXXXX^^^^^^^^^^^^^^^^^^^^^][[ZZYYXXXWVWQQNQ,3-19@FKORUVWWXXXXXXXY^^^^^^^^^]]]]]]]]]^^]][[ZZYYXXWVYMONPI12,4;AGLPSUVWXXXXXYYYY^^^^]]]]]]]]]]]]]]]][[[ZZYYXXWVWQNOKN52,07=CHMSVVWXXXXYYYYYY^^^]]]]]]]]]][[[[[[[[[ZZYYXXWWVWONNJR(.05:?EJOWZWXXXYYYYYYYY' +
+  '^^]]]]]]]]][[[[[[[[[ZZZZYYXXWVVVONKR6*359=BGKPTWXYYYYYYYYYYY^^]]]]]]]][[[ZZ[[[ZZZZZYYYXWVVURPNGU#249<@EIMQUX^YYYYYYYYZZZ^^]]]]]]]][[[YZZZZZYZZZYYYXWVUSRPHY$558<@CGKORUXYYYYYYYZZZZZ^^]]]]]]][[[[ZZZZZZZZYYYYYXWWTRPPT*879<?CFJMQSVWYYYYYZZZZZZZ^^^]]]]]][[[[ZZZZZZZZYYYYXXWWSOQM@09:=@CFILOSXWXXYYYZZZZZZZZ' +
+  '^^^^]]]]][[[[[ZZ[ZZZYYYYXXWWUNOHN*::=@CFIKNQUYWXXYYYZZZZZZ[[^^^^^]]]][[[[[ZZ[ZZZYYYYXXWXMOGU$;:>ADFILNPRUVWXXYYYZZZZ[[[[^^^^^^]]][[[[[ZZZZZYYZYXXXWWMFX(9:>ADGJMOPRTUWWXYYYZZZZ[[[[[^^^^^^]]][[[[ZZZZZYYYYXXXVaKGX(9:>AEHKNPRSTUVWXXYYYZZZZ[[[[[^^^^_^]]][[[[ZZZZZYYYXXWWXMJZ(9;>BEHKOSXUVVWWXXXYYYZZZ[[[]]]' +
+  '^^^^^]]][[[[ZZZZZYYYXXWVURLS#:;?CFILORV[WWZXXXXYYYZZZZ[[[]^]]]]]]]]][[[[ZZZZYYYXXWVWOIK$><@DGJMORUXXXXXXXXYYYYZZZZ[[[[]]]]]]]]][[[[ZZZZZYYXXXWWVOKFEACFHKOQSTVYXXXYYYYYYYZZZZZ[[[[[[]]]]]][[[[ZZZZZYYYXXWWYSMMJGHIJMOS[VWWXXXYYYYYYYYZZZZZ[[[[[[]]]][[[[[[ZZZZYYYXXWWVWSOOMLMNOQSUZZXXXXYYYYYYYYZZZZZZ[[[[[[' +
+  ']][[[[[[[ZZZZYYYXXXWVVVTRQPPPRTTUVXXXXXYYYYYYYYZZZZZZZ[[[[[[[[[[[[[[ZZZZYYYXXXXWVVUTSRRRSU[VWWXXXYYYYYYYYYYZZZZZZZ[[[[[[[[[[[[[ZZZZZYYYYXWXWVVUTTTTTUWWXWXXXYYYYYYYYYYZZZZZZZZZ[[[[[[[[[[[[ZZZZYYYXXWVUVVVUUUUUVWXXXXXXYYYYYYYYYYZZZZZZZZZZ[[[[[[[[[[[ZZZZZYYXXWVVVVVVUUUUVVX[XXXYYYYYYYYYYYYZZZZZZZZZZZ[[[[' +
+  '[[[[[ZZZZZYYYXWVVVVVVVUUUVVWXXYYYYYYYYYYYYYYZZZZZZZZZZZZ[[[[[[[[ZZZZZZZYXXYUVVVVVVUVUVVWXXYYYYYYYYYYYYYYZZZZZZZZZZZZZ[[[[[[[ZZZZZZYYXVVWVVVVVVVVVVVWXXYYYYZZYYYYYYYZZZZZZZZZZZZZZ[[[[[[[ZYZZYYYXYVVVVVVVVVVVVVVWXYZYYYZZYYYYYYYZZZZZZZZZZZZZZZ[[[[[]ZYZZYYXXUVVVVVVVVVVVVVVWXXYZYYYYYYYYYYYYZZZZZZZZZZZZZZ[[' +
+  '[[[[ZZZZZXXWWVVVVVVVVVVVVVUWXXYZYYYYYYYYYYYYZZZZZZZZZZZZZZ[[[[[[ZZZYYXWVWVVVVVVVVVVVVVWWXXYYYYYYYYYYYYYYZZZZZZZZZZZZZZ[[[[[[ZZZYYXVVVVVVVVVVVVVVVWWWWXXXYYYYYYYYYYYYYZZZZZZZZZZZZZ[[][[[ZZYYXXWVVVVVVVVVVVVWWWWWWXXXXYYYYYYYYYYYYZZZZZZZZZZZZZ[[^[][[ZYYYXWWVVVVVVVVVVVVWWWWWXXXXXXYYYYYYYYYYYZZZZZZZZZZZ[[[' +
+  '^]^][ZYYYXWVVVVVVVVVVVVVWWWWWWXXXXXXYYYYYYYYYYZZZZZZZZZZZ[[[^^^]][ZZZXXVVVVVVVVVVVVVWWWWWWXXXXXXXYYYYYYYYYYZZZZZZZZZ[[[[]]^]][[ZZYXWWVVVVVVVVVVVVWWWWWWXXXXXXXYYYYYYYYYZZZZZZZZZ[[[[]]^^^][[ZYXWVVVVVVVVVVVVVVVWWWWWXXXXXXXYYYYYYYYYZZZZZZZZ[[[[]Y[]^^][ZZYUVWWVVVVVVVVVVVVWWWWWXXXXXXXYYYYYYYYYZZZZZZZZ[[[[' +
+  '_[]]]^][ZZYXWWWWVVVVVVVVVVVWWWWWWXXXXXXXYYYYYYYYZZZZZZZZ[[[[aa^]^][ZZYXXWWWWVVVVVVVVVVVWWWWWWXXXXXXXYYYYYYYYYZZZZZZZZ[[[^^^^^[ZZYYXXWWWWVVVVVVVVVVVWWWWWWWXXXXXXXYYYYYYYYZZZZZZZZZ[[^^^^]ZYYXXXXWWWWVVVVVVVVVVVWWWWWWWWXXXXXXYYYYYYYYYZZZZZZZZZZ]]]^[YVWXXXWWWWVVVVVVVVVVVVWWWWWWWWWXXXXXXYYYYYYYYZZZZZZZZZZ' +
+  '[]]^[YVWXXXWWWWVVVVVVVVVVVVVWWWWWWWWXXXXXXYYYYYYYYYZZZZZZZZZZ[]^[ZYXXXXWWWVVVVVVVVVVVVVVWWWWWWWWXXXXXXXYYYYYYYYZZZZZZZZZYY[^][ZYYXXXWWVVVVVVVVVVVVVVVWWWWWWWXXXXXXXYYYYYYYYYZZZZZZZZXSY^][ZZYXXXWWVUUVVVVVVVVVVVVWWWWWWWXXXXXXXYYYYYYYYYZZZZZZZZXYZ]^][ZYYXXWWVVVVVVVVVVVVVVVVWWWWWWXXXXXXXYYYYYYYYYYZZZZZZZ' +
+  'YYZ[^][ZYYXXWWWVVVVVVVVVVVVVVVWWWWWWXXXXXXXXYYYYYYYYYZZZZZZZZZZ[]^[ZYYXXWWWVVVVVVVVVVVVVVVWWWWWWWXXXXXXXYYYYYYYYYYZZZZZZZZZ[[][ZYYXXWWWWVVVVVVVVVVUVVVVWWWWWWXXXXXXXYYYYYYYYYYZZZZZZZZZZ[[ZZYYXXWWWWVVVVVVVVVVVVVVVWWWWWWXXXXXXXYYYYYYYYYYYZZZZZZZZZZZZYYYXXWWWWVVVVVVVVVVVVVVWWWWWWWXXXXXXXXYYYYYYYYYYZZZZZ' +
+  'YYYZZYYYYXXXWWWWVVVVVVVVVVVVVVWWWWWWWXXXXXXXXYYYYYYYYYYZZZZZYYYYYYYYYXXXWWWWVVVVVVVVVVVVVVWWWWWWWXXXXXXXXYYYYYYYYYYZZZZZYYYYYYYYXXXXWWWVVVVVVVVVVVVVVVWWWWWWWXXXXXXXXYYYYYYYYYYZZZZZYYYYYYYXXXXXWWWVVVVVVVVVVVVVVVWWWWWWWXXXXXXXXYYYYYYYYYYZZZZZYYYYYYXXXXXWWWWVVVUVVVVVVVVVVWWWWWWWWXXXXXXXXYYYYYYYYYYZZZZZ' };
+{ const H = NR.HEIGHTS, N = H.nx * H.ny, A = new Float32Array(N), M = NR.MAP; for (let i = 0; i < N; i++) { const c = H.s.charCodeAt(i); A[i] = (c - 35 - (c > 39) - (c > 92) - (c > 96)) * H.step; }
+  const kx = 1 / (M.S * H.d), ox = (M.OX - H.x) / H.d, oy = (M.OY - H.y) / H.d;
+  NR.landAt = (x, z) => { // the bare land at a place in the game, before streets, banks and terraces are cut into it
+    const a = Math.min(H.nx - 1.001, Math.max(0, x * kx + ox)), b = Math.min(H.ny - 1.001, Math.max(0, z * kx + oy)), i = a | 0, j = b | 0, u = a - i, v = b - j, q = (1 - u) ** 3 / 6, r = (3 * u * u * u - 6 * u * u + 4) / 6, t = u * u * u / 6, s = 1 - q - r - t, i0 = i ? i - 1 : 0, i3 = Math.min(H.nx - 1, i + 2);
+    const row = (n) => { const k = Math.min(H.ny - 1, Math.max(0, n)) * H.nx; return q * A[k + i0] + r * A[k + i] + s * A[k + i + 1] + t * A[k + i3]; }, o = (1 - v) ** 3 / 6, p = (3 * v * v * v - 6 * v * v + 4) / 6, w = v * v * v / 6;
+    return o * row(j - 1) + p * row(j) + (1 - o - p - w) * row(j + 1) + w * row(j + 2); }; }
+// Height of the river itself: level past the town, rapids in the gorge up to the foot of the falls. The rock of the falls stood at 10 m (foot) and
+// up to 17 m (edge) above the sea (Estonian klint guide, looduskalender.ee); how the drop of 9 m was spread along the gorge is a guess
+NR.riverY = (z) => { const t = Math.min(1, Math.max(0, (z / NR.MAP.S + NR.MAP.OY - 2890) / 410)); return NR.SOUTH.foot * t * t * (3 - 2 * t); };
 
 // The south: Joaorg, the railway, the Kreenholm road and the mills, traced from the same plan.
 // Streets: n name where the plan gives one, w half width in metres, e what lines the edge, lots: houses beside it ('t' detailed, 'p' plain), pave.
@@ -137,18 +179,14 @@ NR.SOUTH = {
   ],
   // streets of the western suburb inside the Old Town's ground, painted and built up but not driven: [half width, points]
   lanes: [[3.6,[2296,2396],[2345,2389],[2406,2377]],[4,[2300,2425],[2320,2480],[2338,2528]],[4,[2340,2440],[2383,2500]],[4,[2290,2465],[2352,2442],[2424,2412]]],
-  // Water above the falls. Its level is a guess from the height of the falls. lip: the edge the water falls over
-  level: 7, upper: [
+  // Water above the falls, and the foot of the falls: the rock stood 17 and 10 m above the sea (see NR.riverY). lip: the edge the water falls over
+  level: 16, foot: 9, upper: [
     [[2367,3398],[2406,3404],[2400,3446],[2388,3460],[2372,3500],[2362,3535],[2340,3600],[2310,3660],[2292,3680],[2290,3740],[2340,3715],[2385,3670],[2420,3640],[2460,3575],[2462,3552],[2490,3545],[2515,3480],[2517,3450],[2566,3487],[2572,3500],[2556,3508],[2540,3540],[2515,3590],[2480,3640],[2440,3690],[2395,3735],[2350,3760],[2310,3790],[2280,3840],[2295,3920],[2310,4000],[2075,4000],[2095,3930],[2130,3850],[2175,3770],[2210,3720],[2235,3670],[2275,3605],[2310,3545],[2325,3505],[2340,3485],[2358,3440]],
     [[2337,3390],[2344,3398],[2320,3430],[2300,3460],[2280,3484],[2315,3501],[2341,3484],[2325,3506],[2266,3501],[2225,3546],[2170,3610],[2120,3670],[2060,3780],[2030,3780],[2100,3650],[2150,3598],[2200,3548],[2248,3495],[2280,3455],[2305,3420]]],
   falls: [{ a: [2367,3398], b: [2406,3404], kind: 'step' }, { a: [2517,3450], b: [2566,3487], kind: 'sheer' }, { a: [2337,3390], b: [2344,3398], kind: 'gate' }], // 60 m stepped, 7 m sheer, the canal's sluice
   views: [[[2379,3212],[2385,3240],[2402,3290],[2416,3404],[2360,3404],[2364,3322],[2367.5,3290],[2374,3262]], [[2482,3318],[2512,3360],[2570,3487],[2508,3455],[2497,3412],[2486,3345]]], // kept free of trees, so that both falls can be seen from the road
   terrace: [[[2369,3301],[2384,3297],[2397,3297.5],[2404,3303],[2401,3321],[2385,3338],[2373,3350],[2362,3352],[2360,3338],[2367,3322]], [[2480,3321],[2489,3331],[2507,3372],[2503,3400],[2499.5,3413],[2513,3428],[2515,3440],[2507,3436],[2499,3424],[2495,3411],[2497,3400],[2499.5,3386],[2499,3374],[2494,3358],[2488,3344],[2480,3331]]], // low banks. The first lies at the end of the avenue, below the slope drawn on the plan: from the avenue one looks over it at the western fall. The second is a guess
-  heights: [[2433,2475,15],[2385,2500,16],[2300,2560,17],[2240,2610,18],[2314,2658,17.5],[2430,2610,15.2],[2424,2672,16],[2500,2620,14],[2500,2680,15],[2568,2680,14.6],[2560,2627,13.6],[2640,2635,12.5],[2640,2690,13.5],[2700,2690,13],[2700,2748,13.5],[2640,2795,16],[2660,2800,15.5],[2560,2790,17],[2490,2730,16.5],[2410,2722,17.4],[2379,2768,18.6],[2300,2730,18.6],[2200,2690,18.6],[2480,2811,18.6],[2555,2844,18.6],[2635,2880,18.4],
-    [2600,2590,5],[2560,2565,7],[2545,2520,8],[2480,2512,12],[2560,2595,8],[2620,2612,7],[2690,2660,4.5],[2740,2680,4],[2760,2720,4],[2730,2760,5],[2700,2820,8],
-    [2403,2850,18.4],[2400,2950,18.5],[2390,3050,18],[2384,3150,17],[2376,3240,15],[2368,3295,13],[2230,3190,17.5],[2300,3100,18],[2300,3000,18.5],[2250,2900,19],[2480,3000,17.5],[2560,3010,17],[2620,3010,16],[2480,3120,16],[2520,3160,15],[2470,3200,13.5],[2430,3250,12.5],[2406,3288,11.6],[2350,3338,11.4],[2317,3373,10.6],[2330,3395,10],[2300,3340,12.5],[2220,3370,13.5],[2200,3430,12.2],[2260,3440,10.6],[2200,3500,10.4],
-    [2345,3430,9.8],[2320,3490,9.6],[2320,3450,10],[2460,3360,9.8],[2465,3420,9.8],[2430,3510,9.8],[2490,3490,9.4],[2370,3600,9],[2200,3600,9.4],[2260,3560,9],[2550,3380,12],[2600,3350,15],[2600,3550,11],[2500,3650,9.5],[2600,3700,11],[2600,3250,15],[2650,3200,16],[2650,3020,16],[2740,2960,17],[2760,3100,17]],
-  rail: [[1100,2540],[1400,2585],[1680,2607],[1905,2612],[1990,2618],[2080,2638],[2185,2683],[2290,2728],[2380,2768],[2480,2811],[2555,2844],[2635,2880],[2685,2900],[2740,2925],[2801,2953],[2901,3000],[3011,3004],[3180,2989],[3500,2950],[3900,2890]], railY: 18.9, crossing: [2379,2768],
+  rail: [[1100,2540],[1400,2585],[1680,2607],[1905,2612],[1990,2618],[2080,2638],[2185,2683],[2290,2728],[2380,2768],[2480,2811],[2555,2844],[2635,2880],[2685,2900],[2740,2925],[2801,2953],[2901,3000],[3011,3004],[3180,2989],[3500,2950],[3900,2890]], railY: 21.9, crossing: [2379,2768],
   bridge: [[2680,2898],[2742,2926]], station: [2503,2810], goods: [2499,2842], // station of 1922; the red building beside the line
   spur: [[2470,3408],[2464,3385],[2455,3360],[2448,3336],[2432,3315],[2410,3292],[2390,3283],[2370,3286],[2361,3318],[2349,3338],[2331,3357],[2314,3374],[2290,3388],[2260,3394],[2215,3440],[2160,3495]], // works railway
   churches: { alex: [2568,2681], resur: [2312,2657] },
@@ -182,14 +220,14 @@ NR.SOUTH = {
 
 // Rally stages; what the title screen says of each stands in lang.js under its id. route is a polyline on the streets above; it runs on past the finish line.
 NR.STAGES = [
-  { id: 'forts', name: 'Kaks kindlust', en: 'Two Fortresses', gold: 120, silver: 134, bronze: 152, orbit: [2620, 2300, 330, 120, 16],
+  { id: 'forts', name: 'Kaks kindlust', en: 'Two Fortresses', gold: 120, silver: 134, bronze: 152, orbit: [2620, 2300, 330, 122, 17],
     route: [[2822,2345],[2695,2349],[2676,2342],[2600,2326],[2603,2308],[2612,2273],[2630,2220],[2646,2185],[2650,2150],[2654,2110],[2657,2084],[2622,2086],[2621,2063],[2612,2036],[2594,2010],[2565,1981],[2534,1956],[2476,1955],[2434,1962],[2408,1992],[2405,2020],[2397,2050],[2395,2100],[2396,2145],[2402,2200],[2412,2236],[2427,2262],[2441,2300],[2456,2341],[2464,2341],[2504,2329],[2544,2324],[2580,2325]] },
-  { id: 'town', name: 'Vanalinn', en: 'Old Town', gold: 105, silver: 117, bronze: 133, tour: true, reach: 24,
+  { id: 'town', name: 'Vanalinn', en: 'Old Town', gold: 107, silver: 119, bronze: 136, tour: true, reach: 24,
     route: [[2305,2146],[2396,2145],[2395,2100],[2396,2058],[2488,2044],[2490,2074],[2523,2076],[2524,2105],[2514,2146],[2509,2165],[2503,2209],[2503,2250],[2506,2297],[2504,2318],[2530,2309],[2551,2298.5],[2547.5,2290],[2542,2239],[2580,2239],[2591,2205],[2603,2162],[2560,2152],[2514,2146],[2450,2144]] },
-  { id: 'joad', name: 'Joad ja vabrikud', en: 'Falls and Mills', gold: 125, silver: 138, bronze: 157, south: true, orbit: [2380, 3400, 330, 95, 14],
+  { id: 'joad', name: 'Joad ja vabrikud', en: 'Falls and Mills', gold: 125, silver: 138, bronze: 157, south: true, orbit: [2380, 3400, 330, 104, 22],
     intro: { from: [2425, 3309, 3], look: [2386, 3399], sight: 'Läänejuga' }, outro: [2538, 3465], // before the countdown: the western fall, near the finish. outro: where the camera turns after it, to the eastern fall
     route: [[2571,2665],[2545,2664],[2543,2681],[2500,2678],[2424,2673],[2419,2700],[2414,2722],[2398,2745],[2379,2768],[2373,2779],[2378,2795],[2396,2818],[2403,2835],[2405,2850],[2404,2880],[2399,2950],[2396,3000],[2391,3050],[2389,3100],[2384,3150],[2380,3200],[2376,3240],[2372,3270],[2366,3292],[2362,3298],[2343,3311],[2310,3330],[2268,3351],[2238,3364],[2240,3380],[2246,3388],[2262,3387],[2284,3377.5],[2317,3373],[2332,3358],[2350,3338],[2362,3318],[2366,3292],[2369,3283],[2399,3289],[2409,3292],[2432,3315],[2448,3336],[2457,3335.5],[2467,3331],[2476,3334.5],[2484,3346],[2490,3360],[2494.5,3375],[2495,3386],[2491,3394.5],[2482,3397.5]] },
-  { id: 'station', name: 'Jaamast Jaanilinna', en: 'From the Station to Ivangorod', gold: 165, silver: 182, bronze: 207, south: true, orbit: [2470, 2640, 330, 110, 18],
+  { id: 'station', name: 'Jaamast Jaanilinna', en: 'From the Station to Ivangorod', gold: 165, silver: 182, bronze: 207, south: true, orbit: [2470, 2640, 330, 114, 22],
     route: [[2575,2791],[2560,2790],[2535,2778],[2500,2762],[2493.5,2752],[2496,2730.5],[2416,2724],[2410,2728],[2399,2742],[2392,2740],[2350,2720],[2283,2690],[2290,2673],[2322,2677],[2334,2668],[2335,2659],[2360,2662],[2424,2673],[2500,2678],[2543,2681],[2545,2664],[2571,2665],[2574,2628],[2500,2620],[2433,2612],[2432,2592],[2415,2562],[2400,2532],[2385,2504],[2430,2480],[2434,2468],[2425,2440],[2413,2371],[2438,2357],[2458,2342],[2504,2329],[2544,2324],[2600,2326],[2676,2342],[2695,2349],[2822,2345],[2848,2342]] },
 ];
 // The real buildings, by the names used in keybuildings.js: Estonian name, English name, address, and what their shape rests on:

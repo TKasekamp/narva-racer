@@ -7,10 +7,10 @@
     const { X0, Z0, WX, WZ } = K.bounds, X1 = X0 + WX, Z1 = Z0 + WZ;
     const S = K.south, oN = (x, z) => Math.hypot(Math.max(X0 - x, 0, x - X1), Math.max(Z0 - z, 0, z - Z1)), out = (x, z) => Math.min(oN(x, z), S.out(x, z)), B = S.bounds; // metres outside the two detailed parts
     const edge = (x, z) => { const a = oN(x, z) + .01, b = S.out(x, z) + .01, u = 1 / (a * a), v = 1 / (b * b); return (u * K.ground(U.clamp(x, X0, X1), U.clamp(z, Z0, Z1)) + v * S.ground(U.clamp(x, B.X0, B.X0 + B.WX), U.clamp(z, B.Z0, B.Z0 + B.WZ))) / (u + v); };
-    // Ground height anywhere. The plan gives none out here: a plateau some 20 m above the river is assumed
+    // Ground height anywhere. A plateau some 20 m above the river is assumed out here
     return K.height = (x, z) => {
       const d = out(x, z); if (d <= 0) return S.inside(x, z) && z > Z1 - 2.6 ? S.ground(x, z) : K.ground(x, z); const e = edge(x, z); const far = 19 + (noise(x / 700, z / 700) - .5) * 9 + (noise(x / 190, z / 190) - .5) * 2.5, inR = U.inside(x, z, K.river), b = d < 1800 || inR ? U.polyDist(x, z, K.river) : 400;
-      if (inR) return U.lerp(.4, -3, U.smooth(0, 9, b)); return S.beyond(x, z, Math.min(U.lerp(Math.max(e, 1.5), far, U.smooth(0, 260, d)), .6 + b * (z > Z1 + 640 ? .9 : .10) + U.smooth(20, 90, b) * 30));
+      const wy = NR.riverY(z); if (inR) return wy + U.lerp(.4, -3, U.smooth(0, 9, b)); return S.beyond(x, z, Math.min(U.lerp(Math.max(e, 1.5), far, U.smooth(0, 260, d)), wy + .6 + b * (z > Z1 + 640 ? .9 : .10) + U.smooth(20, 90, b) * 30));
     };
   };
   NR.land = (scene, K) => { // K also: height, town (the suburb: rect, tex, trees, keep)

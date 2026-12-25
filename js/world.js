@@ -32,8 +32,7 @@
 
   // ---------- heights ----------
 
-  const HP = NR.HEIGHTS.map(h => [...NR.toWorld(h), h[2]]);
-  const base = (x, z) => { let a = 0, b = 0; for (const p of HP) { const d = (x - p[0]) ** 2 + (z - p[1]) ** 2 + 60, w = 1 / (d * Math.sqrt(d)); a += w * p[2]; b += w; } return a / b; };
+  const base = NR.landAt; // measured: see data.js
   const C = 2.5, X0 = (M.x0 - M.OX) * S, Z0 = (M.y0 - M.OY) * S, WX = (M.x1 - M.x0) * S, WZ = (M.y1 - M.y0) * S;
   const NX = Math.floor(WX / C) + 1, NZ = Math.floor(WZ / C) + 1;
   const G = new Float32Array(NX * NZ);
@@ -55,8 +54,8 @@
     const acc = new Float32Array(NX * NZ), wt = new Float32Array(NX * NZ);
     for (const s of STREETS) {
       if (s.bridge) continue;
-      let ys = s.rs.map(p => base(p.x, p.z));
-      for (let k = 0; k < 2; k++) ys = ys.map((y, i) => (ys[Math.max(0, i - 1)] + 2 * y + ys[Math.min(ys.length - 1, i + 1)]) / 4);
+      const way = [0]; s.pts.forEach((p, i, l) => { if (i) way.push(way[i - 1] + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1])); }); let ys = s.rs.map(p => { if (!s.y) return base(p.x, p.z); let i = 1; while (i < way.length - 1 && way[i] < p.s) i++; return U.lerp(s.y[i - 1], s.y[i], U.clamp((p.s - way[i - 1]) / (way[i] - way[i - 1]), 0, 1)); });
+      for (let k = 0; k < 9; k++) ys = ys.map((y, i) => (ys[Math.max(0, i - 1)] + 2 * y + ys[Math.min(ys.length - 1, i + 1)]) / 4);
       const best = new Map(), R = 28 + s.w;
       s.rs.forEach((p, i) => {
         const i0 = Math.max(0, Math.ceil((p.x - R - X0) / C)), i1 = Math.min(NX - 1, (p.x + R - X0) / C | 0), j0 = Math.max(0, Math.ceil((p.z - R - Z0) / C)), j1 = Math.min(NZ - 1, (p.z + R - Z0) / C | 0);
@@ -74,7 +73,7 @@
       const k = j * NX + i, x = X0 + i * C, z = Z0 + j * C, fd = far[(j / Q | 0) * qx + (i / Q | 0)];
       let h = (acc[k] + .08 * base(x, z)) / (wt[k] + .08);
       const wet = U.inside(x, z, RIVER); if (wet || fd < 70) { // banks: a flat, muddy edge, then grass; steep below Ivangorod and at the bridge
-        const d = U.polyDist(x, z, RIVER), e = U.smooth(-5, -11, W.streetSD(x, z)), n = Math.sin(x * .043 + z * .021) + Math.sin(z * .067 - x * .017), s = x > scarp[0] && z > scarp[1] ? 1.1 : .36 + .14 * n, y = wet ? U.lerp(.45, -2.7, U.smooth(0, 13 + 3 * n, d)) : Math.min(h, .45 + d * .06 + Math.max(0, d - 2.5) * s);
+        const d = U.polyDist(x, z, RIVER), e = U.smooth(-5, -11, W.streetSD(x, z)), n = Math.sin(x * .043 + z * .021) + Math.sin(z * .067 - x * .017), s = x > scarp[0] && z > scarp[1] ? 1.1 : .62 + .16 * n, y = wet ? U.lerp(.45, -2.7, U.smooth(0, 13 + 3 * n, d)) : Math.min(h, .45 + d * .06 + Math.max(0, d - 2.5) * s);
         h = U.lerp(wet ? U.lerp(Math.min(h, 2.2), -2.5, U.smooth(0, 7, d)) : h, y, e);
       }
       G[k] = NR.squares.raise(x, z, NR.suburb.dig(x, z, h));

@@ -9,13 +9,17 @@
   const RIVER = NR.RIVER.map(NR.toWorld);
   W.streets = STREETS;
 
+  // The southern streets (south.js) join at Malmi. The two sets are looked up apart, except in a strip where they meet.
+  const SOUTH = NR.south.streets(), SEG2 = [], both = [], JOIN = [NR.toWorld([0, 2425])[1], NR.toWorld([0, 2475])[1]]; SOUTH.forEach(s => { for (let i = 1; i < s.pts.length; i++) SEG2.push({ a: s.pts[i - 1], b: s.pts[i], w: s.w, st: s }); }); both.push(...SEGS, ...SEG2);
+  const near = (z) => z < JOIN[0] ? SEGS : z > JOIN[1] ? SEG2 : both;
+
   // Signed distance to the nearest street edge, positive inside a street.
   W.streetSD = (x, z) => {
-    let m = -1e9;
-    for (let i = 0; i < SEGS.length; i++) { const g = SEGS[i], d = g.w - U.segDist(x, z, g.a, g.b); if (d > m) m = d; }
+    let m = -1e9; const S = near(z);
+    for (let i = 0; i < S.length; i++) { const g = S[i], d = g.w - U.segDist(x, z, g.a, g.b); if (d > m) m = d; }
     return m;
   };
-  W.streetAt = (x, z) => { let m = -2, n = null; for (const g of SEGS) if (g.st.n) { const d = g.w - U.segDist(x, z, g.a, g.b); if (d > m) { m = d; n = g.st.n; } } return n; };
+  W.streetAt = (x, z) => { let m = -2, n = null; for (const g of near(z)) if (g.st.n) { const d = g.w - U.segDist(x, z, g.a, g.b); if (d > m) { m = d; n = g.st.n; } } return n; };
 
   // What each street is paved with. The plan does not say, so this is a guess: setts on the main streets, fieldstones elsewhere.
   const SETTS = ['Suur tänav', 'Rüütli tänav', 'Raekoja plats', 'Viru tänav', 'Kooli plats'], ROADS = ['Ingeri tänav', 'Peetri plats'];
@@ -23,7 +27,7 @@
   // grip and roughness (amplitude in metres, wavelength in metres) under a tyre
   const SURFACE = W.SURFACE = { sett: { mu: .84, amp: .0035, len: .5, soft: 0 }, cobble: { mu: .79, amp: .007, len: .45, soft: 0 }, worn: { mu: .74, amp: .010, len: .6, soft: .2 }, macadam: { mu: .72, amp: .005, len: 1.1, soft: .5 }, gravel: { mu: .64, amp: .011, len: 1.6, soft: 1 }, plank: { mu: .70, amp: .005, len: .25, soft: 0 } };
   Object.entries(SURFACE).forEach(([k, v]) => { v.id = k; });
-  W.surface = (x, z) => { let m = -1e9, b = 'cobble'; for (let i = 0; i < SEGS.length; i++) { const g = SEGS[i], d = g.w - U.segDist(x, z, g.a, g.b) + (g.st.bridge ? 3 : 0); if (d > m) { m = d; b = g.st.pave; } } return SURFACE[b]; };
+  W.surface = (x, z) => { let m = -1e9, b = 'cobble'; const S = near(z); for (let i = 0; i < S.length; i++) { const g = S[i], d = g.w - U.segDist(x, z, g.a, g.b) + (g.st.bridge ? 3 : 0); if (d > m) { m = d; b = g.st.pave; } } return SURFACE[b]; };
 
   // ---------- heights ----------
 
@@ -35,14 +39,15 @@
   W.bounds = { X0, Z0, WX, WZ };
   const BR = STREETS.find(s => s.bridge), bA = BR.pts[0], bB = BR.pts[1], bL = Math.hypot(bB[0] - bA[0], bB[1] - bA[1]), bD = [(bB[0] - bA[0]) / bL, (bB[1] - bA[1]) / bL];
   let bY0, bY1;
-  const sampleG = (x, z) => {
+  const Z1 = Z0 + (NZ - 1) * C, sampleG = (x, z) => {
+    if (z > Z1) return NR.south.ground(x, z);
     const fx = U.clamp((x - X0) / C, 0, NX - 1.001), fz = U.clamp((z - Z0) / C, 0, NZ - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * NX + i;
     return (G[k] * (1 - u) + G[k + 1] * u) * (1 - v) + (G[k + NX] * (1 - u) + G[k + NX + 1] * u) * v;
   };
   W.ground = sampleG;
   W.height = (x, z) => { // what a wheel stands on
     const t = (x - bA[0]) * bD[0] + (z - bA[1]) * bD[1], l = Math.abs(-(x - bA[0]) * bD[1] + (z - bA[1]) * bD[0]);
-    if (t > 0 && t < bL && l < BR.w + 1.5) return U.lerp(bY0, bY1, t / bL);
+    if (t > 0 && t < bL && l < BR.w + 1.5) return U.lerp(bY0, bY1, t / bL); if (z > Z1) return NR.south.height(x, z);
     return sampleG(x, z);
   };
   function buildHeights() {
@@ -73,7 +78,7 @@
       }
       G[k] = NR.suburb.dig(x, z, h);
     }
-    bY0 = sampleG(...bA); bY1 = sampleG(...bB);
+    NR.south.shape({ G, NX, NZ, X0, Z0, C, base, wall: W.streetSD }); bY0 = sampleG(...bA); bY1 = sampleG(...bB);
   }
 
   // ---------- textures ----------
@@ -102,7 +107,7 @@
       const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = shadow; return m;
     }
   }
-  W.B = B; W.box = (...a) => box(...a);
+  W.B = B; W.box = (...a) => box(...a); W.frameAt = (...a) => frame(...a);
   const rgb = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
   const frame = (cx, cz, h) => { const c = Math.cos(h), s = Math.sin(h); return (lx, y, lz) => [cx + lx * c - lz * s, y, cz + lx * s + lz * c]; };
   // Walls are wound so that normals point outwards.
@@ -265,20 +270,24 @@
     const tf = yardT; for (const s of STREETS) if (!s.bridge) { const loose = s.pave === 'gravel' || s.pave === 'macadam'; for (const p of s.rs) for (const o of [-1, 1]) for (let k = 0; k < (loose ? 14 : 2); k++) { const d = s.w + (loose ? -.35 + rnd() * rnd() * 7 : -.05 + rnd() * .3), u = rnd() * 6, x = p.x - Math.sin(p.h) * d * o + Math.cos(p.h) * u, z = p.z + Math.cos(p.h) * d * o + Math.sin(p.h) * u; if (W.streetSD(x, z) < .5 && !(houses.some(h => (h.x - x) ** 2 + (h.z - z) ** 2 < 150 && Math.abs((x - h.x) * Math.cos(h.h) + (z - h.z) * Math.sin(h.h)) < h.w / 2 && Math.abs((z - h.z) * Math.cos(h.h) - (x - h.x) * Math.sin(h.h)) < h.d / 2))) tf.push([x, z, loose ? .5 + rnd() * .8 : .22 + rnd() * .3]); } } NR.tufts(scene, tf, sampleG); W.tufts = tf.length;
 
   }
-  function poles(scene) { // wooden telegraph poles and wires along the main streets
-    const g = new B(), wire = []; for (const s of STREETS) { if (!s.n || s.bridge || s.w > 8) continue; let prev = null; for (const p of U.resample(s.pts, 32)) { const x = p.x + Math.sin(p.h) * (s.w - .3), z = p.z - Math.cos(p.h) * (s.w - .3); if (W.streetSD(x, z) > .45) { prev = null; continue; } const y = sampleG(x, z); drum(g, x, z, .13, .1, y - .5, y + 7.6, [.35, .27, .2], 6); box(g, frame(x, z, p.h + Math.PI / 2), -.9, .9, -.06, .06, y + 6.9, y + 7.05, [.35, .27, .2]); if (prev) for (const k of [-.8, .8]) for (let i = 0; i < 6; i++) for (const u of [i / 6, (i + 1) / 6]) wire.push(U.lerp(prev[0], x, u) + k * Math.sin(p.h), U.lerp(prev[1], y, u) + 7.1 - 3 * u * (1 - u), U.lerp(prev[2], z, u) - k * Math.cos(p.h)); prev = [x, y, z]; } }
+  function poles(scene, list = STREETS, out = -.3) { // wooden telegraph poles and wires along the main streets
+    const g = new B(), wire = []; for (const s of list) { if (!s.n || s.bridge || s.w > 8) continue; let prev = null; for (const p of U.resample(s.pts, 32)) { const x = p.x + Math.sin(p.h) * (s.w + out), z = p.z - Math.cos(p.h) * (s.w + out); if (W.streetSD(x, z) > .45) { prev = null; continue; } const y = sampleG(x, z); drum(g, x, z, .13, .1, y - .5, y + 7.6, [.35, .27, .2], 6); box(g, frame(x, z, p.h + Math.PI / 2), -.9, .9, -.06, .06, y + 6.9, y + 7.05, [.35, .27, .2]); if (prev) for (const k of [-.8, .8]) for (let i = 0; i < 6; i++) for (const u of [i / 6, (i + 1) / 6]) wire.push(U.lerp(prev[0], x, u) + k * Math.sin(p.h), U.lerp(prev[1], y, u) + 7.1 - 3 * u * (1 - u), U.lerp(prev[2], z, u) - k * Math.cos(p.h)); prev = [x, y, z]; } }
     scene.add(NR.chunk(g.mesh(NR.tex.std('wood')), 190)); const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); scene.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x2a2622 })));
   }
 
   // ---------- ground ----------
-  function ground(scene) {
+  function ground(scene, o = {}) { // o: another area with its own streets, houses, chance and mesh
+    const { X0: x0, Z0: z0, WX: wx, WZ: wz } = o.bounds || W.bounds; return paintGround(scene, o, x0, z0, wx, wz, o.streets || STREETS, o.houses || houses, o.rnd || rnd); }
+  function paintGround(scene, o, X0, Z0, WX, WZ, STREETS, houses, rnd) {
     // mc: shading painted around mid grey. kc: stone / pavement / gravel. sc: setts / dirt / puddles
-    const T = 4096, mc = canvas(T, T), g = mc.getContext('2d'), kc = canvas(T, T), k = kc.getContext('2d'), T2 = 2048, sc = canvas(T2, T2), e = sc.getContext('2d');
-    for (const [q, n] of [[g, T], [k, T], [e, T2]]) q.setTransform(n / WX, 0, 0, n / WZ, -X0 * n / WX, -Z0 * n / WZ);
+    const T = o.streets ? 2048 : 4096, TY = 4096, mc = canvas(T, TY), g = mc.getContext('2d'), kc = canvas(T, TY), k = kc.getContext('2d'), T2 = 2048, sc = canvas(o.streets ? 1024 : T2, T2), e = sc.getContext('2d');
+    for (const q of [g, k, e]) { const n = q.canvas.width, m = q.canvas.height; q.setTransform(n / WX, 0, 0, m / WZ, -X0 * n / WX, -Z0 * m / WZ); }
     g.fillStyle = '#808080'; g.fillRect(X0, Z0, WX, WZ); for (const q of [k, e]) { q.fillStyle = '#000'; q.fillRect(X0, Z0, WX, WZ); } e.globalCompositeOperation = 'lighter';
     const path = (q, pts, w, st) => { q.lineCap = q.lineJoin = 'round'; q.lineWidth = w; q.strokeStyle = st; q.beginPath(); pts.forEach((p, i) => i ? q.lineTo(...p) : q.moveTo(...p)); q.stroke(); };
     const blob = (q, x, z, r, col, a) => { const n = q.createRadialGradient(x, z, 0, x, z, r); n.addColorStop(0, `rgba(${col},${a})`); n.addColorStop(1, `rgba(${col},0)`); q.fillStyle = n; q.fillRect(x - r, z - r, r * 2, r * 2); };
     for (let i = 0; i < 2600; i++) blob(g, X0 + rnd() * WX, Z0 + rnd() * WZ, 3 + rnd() * 14, rnd() < .5 ? '70,66,52' : '176,168,140', .28);
+    if (o.under) o.under({ path, blob, g, k, e });
+    const lay = (STREETS, rnd) => {
     for (const s of STREETS) if (s.sides && !s.from) path(e, s.pts, s.w * 2 + 30, 'rgb(0,200,0)'); // trodden yards
     e.globalCompositeOperation = 'source-over'; for (const s of STREETS) path(e, s.pts, s.w * 2 + 1.2, '#000');
     const loose = (s) => s.pave === 'gravel' || s.pave === 'macadam'; for (const s of STREETS) path(k, s.pts, s.w * 2 + .8, loose(s) ? '#00f' : '#0f0');
@@ -288,7 +297,7 @@
     for (const s of STREETS) {
       const w = s.w > 5 ? s.w - 1.5 : s.w - .7, dirt = { sett: 70, cobble: 115, worn: 190, macadam: 90, gravel: 60, plank: 0 }[s.pave], L = s.rs[s.rs.length - 1].s; if (s.bridge) continue;
       path(e, s.pts, w * 2, `rgb(0,${dirt * .45 | 0},0)`); for (const o of [-1, 1]) { path(e, off(s, o * (w - .3)), .9, `rgb(0,${dirt},0)`); if (s.w < 9) { path(g, off(s, o * .78), .62, loose(s) ? 'rgba(78,70,58,.50)' : 'rgba(52,47,40,.36)'); if (loose(s)) path(e, off(s, o * .78), .5, 'rgb(0,0,26)'); } }
-      if (s.w < 9 && !loose(s)) path(g, off(s, 0), .7, 'rgba(60,54,44,.18)'); if (loose(s)) for (const o of [0, -1, 1]) { const q = off(s, o * (s.w + .1), 2.2); for (const p of q) if (rnd() < (o ? .8 : .42)) blob(k, p[0], p[1], .35 + rnd() * .55, '0,0,0', .55 + rnd() * .4); }
+      if (s.w < 9 && !loose(s)) path(g, off(s, 0), .7, 'rgba(60,54,44,.18)'); if (loose(s)) for (const o of [0, -1, 1]) { const q = off(s, o * (s.w + .1), 2.2); for (const p of q) if (rnd() < (o ? .8 : .42)) { const R = .35 + rnd() * .55, a = .55 + rnd() * .4; if (o || s.pave === 'gravel' && s.w < 4) blob(k, p[0], p[1], R, '0,0,0', a); } } // grass creeps in from the sides, and down the middle of narrow lanes only
       for (let u = 4; u < L; u += 5 + rnd() * 8) { // repairs, puddles, stains, horse droppings and spilled earth
         const p = s.rs[Math.min(s.rs.length - 1, u / 6 | 0)], a = (rnd() - .5) * 2 * w, x = p.x - Math.sin(p.h) * a + Math.cos(p.h) * rnd() * 5, z = p.z + Math.cos(p.h) * a + Math.sin(p.h) * rnd() * 5, r = rnd();
         if (r < .24 && !loose(s)) { e.save(); e.translate(x, z); e.rotate(p.h + (rnd() - .5) * .2); e.globalCompositeOperation = 'source-over'; const pw = 1 + rnd() * 3.4, ph = .8 + rnd() * 1.6; e.fillStyle = s.pave === 'sett' ? `rgb(0,${60 + rnd() * 120 | 0},0)` : '#f00'; e.fillRect(-pw / 2, -ph / 2, pw, ph); e.restore(); g.save(); g.translate(x, z); g.rotate(p.h); g.fillStyle = rnd() < .5 ? 'rgba(70,66,58,.35)' : 'rgba(170,164,150,.30)'; g.fillRect(-pw / 2, -ph / 2, pw, ph); g.restore(); }
@@ -296,12 +305,13 @@
         else if (r < .8) blob(g, x, z, .5 + rnd() * 2.6, rnd() < .7 ? '46,40,32' : '184,172,146', .25 + rnd() * .25); else blob(e, x, z, .6 + rnd() * 1.6, '0,255,0', .7);
       }
     }
-    for (const s of NR.suburb.streets()) if (s.pts[0][0] < X0 + WX + 40) { path(k, s.pts, s.w * 2, '#00f'); path(e, s.pts, s.w * 1.4, 'rgb(0,40,0)'); } path(k, NR.suburb.path(), 2.6, '#00f'); { const p = NR.toWorld([2700, 2300]), q = NR.toWorld([2776, 2330]); path(e, [p, [q[0], U.lerp(p[1], q[1], .3)]], 34, 'rgb(0,120,0)'); for (let i = 0; i < 60; i++) { const a = (i * .618) % 1, b = (i * .371) % 1; blob(e, U.lerp(p[0], q[0] + 40, a), U.lerp(p[1], q[1], b), 12, '0,255,0', .6); } } // side streets and the sawmill yard
+    }; lay(STREETS, rnd); if (!o.streets) lay(NR.south.border, U.rng(6)); if (o.over) o.over({ path, blob, g, k, e });
+    if (!o.streets) for (const s of NR.suburb.streets()) if (s.pts[0][0] < X0 + WX + 40) { path(k, s.pts, s.w * 2, '#00f'); path(e, s.pts, s.w * 1.4, 'rgb(0,40,0)'); } if (!o.streets) { path(k, NR.suburb.path(), 2.6, '#00f'); { const p = NR.toWorld([2700, 2300]), q = NR.toWorld([2776, 2330]); path(e, [p, [q[0], U.lerp(p[1], q[1], .3)]], 34, 'rgb(0,120,0)'); for (let i = 0; i < 60; i++) { const a = (i * .618) % 1, b = (i * .371) % 1; blob(e, U.lerp(p[0], q[0] + 40, a), U.lerp(p[1], q[1], b), 12, '0,255,0', .6); } } } // side streets and the sawmill yard
     for (const h of houses) if (!h.res) { g.save(); g.translate(h.x, h.z); g.rotate(h.h); g.shadowColor = 'rgba(18,16,12,.85)'; g.shadowBlur = 9; g.fillStyle = 'rgba(40,36,30,1)'; g.fillRect(-h.w / 2, -h.d / 2, h.w, h.d); g.restore(); } // occlusion along the house fronts
     const map = tex(mc, false, false), mask = tex(kc, false, false), mask2 = tex(sc, false, false); map.flipY = mask.flipY = mask2.flipY = false; const [tA, tN] = NR.tex.arrays(['cobble', 'sett', 'slab', 'gravel', 'grass', 'dirt']);
-    const geo = new THREE.BufferGeometry(), pos = new Float32Array(NX * NZ * 3), uv = new Float32Array(NX * NZ * 2), idx = new Uint32Array((NX - 1) * (NZ - 1) * 6); let q = 0;
+    let geo = o.geo; if (!geo) { geo = new THREE.BufferGeometry(); const pos = new Float32Array(NX * NZ * 3), uv = new Float32Array(NX * NZ * 2), idx = new Uint32Array((NX - 1) * (NZ - 1) * 6); let q = 0;
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const n = j * NX + i; pos.set([X0 + i * C, G[n], Z0 + j * C], n * 3); uv.set([i * C / WX, j * C / WZ], n * 2); if (i < NX - 1 && j < NZ - 1) { idx.set([n, n + NX, n + 1, n + 1, n + NX, n + NX + 1], q); q += 6; } }
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeVertexNormals();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeVertexNormals(); }
     // The ground is one surface: six stone and earth textures mixed by the painted masks. Returns colour, (roughness, shading), relief
     const { vec4, texture } = TSL, layer = (t) => { const n = texture(t); return { sample: (v) => ({ grad: (x, y) => n.sample(v.xy).depth(TSL.int(v.z)).grad(x, y) }) }; }, mat = new THREE.MeshStandardNodeMaterial({ metalness: 0, roughness: 1, envMapIntensity: .8 });
     const G3 = NR.glsl(`mat3 gnd(vec2 uvm,vec2 w,float py){
@@ -322,17 +332,17 @@
         c*=mix(1.,.52,damp); c=mix(c,vec3(.028,.024,.018),wet*.8); vec2 nx=(nr.xy*2.-1.)*(1.-wet*.985);
         float mu=(1.-smoothstep(.15,1.3,py+n2*1.1-.35))*step(m1.r+m1.g+m1.b,.5); c=mix(c,vec3(.088,.072,.048)*(.55+.9*n1),mu*.9);damp=max(damp,mu*(1.-smoothstep(.0,.5,py))); // mud at the waterline
         return mat3(c,vec3(clamp(mix(mix(nr.b,nr.b*.62,damp),.035,wet),.03,1.),mix(nr.a,1.,wet),0.),vec3(nx.x,0.,nx.y));}`, { tMap: texture(map), tMask: texture(mask), tM2: texture(mask2), tA: layer(tA), tN: layer(tN) }).gnd(TSL.uv(), TSL.positionWorld.xz, TSL.positionWorld.y).toVar();
-    mat.colorNode = vec4(G3.element(0), 1); mat.roughnessNode = G3.element(1).x; mat.aoNode = G3.element(1).y; mat.normalNode = TSL.cameraViewMatrix.mul(vec4(TSL.normalWorldGeometry.add(G3.element(2).mul(1.15)), 0)).xyz.normalize();
-    const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; const gm = NR.chunk(m, 190); gm.traverse(o => { o.userData.flat = true; }); scene.add(gm);
+    mat.colorNode = vec4(o.streets ? NR.south.rock(G3.element(0)) : G3.element(0), 1); mat.roughnessNode = G3.element(1).x; mat.aoNode = G3.element(1).y; mat.normalNode = TSL.cameraViewMatrix.mul(vec4(TSL.normalWorldGeometry.add(G3.element(2).mul(1.15)), 0)).xyz.normalize();
+    const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; for (const g of [geo, o.low]) if (g) { m.geometry = g; const gm = o.streets ? NR.chunk(m, 320, X0, Z0) : NR.chunk(m, 190); gm.traverse(q => { q.userData.flat = true; if (g !== geo) q.userData.low = q.userData.noMirror = q.userData.noBake = true; }); scene.add(gm); if (g !== geo) { const a = o.whole = new THREE.Mesh(g, mat); a.receiveShadow = true; a.visible = false; a.userData.flat = a.userData.noMirror = a.userData.noBake = true; scene.add(a); } } // low: the same ground with few points, for far away
   }
 
-  const LAND = { ground: sampleG, bounds: W.bounds, river: RIVER };
+  const LAND = { ground: sampleG, bounds: W.bounds, river: RIVER, south: NR.south };
   W.build = (scene, sun) => {
     buildHeights();
     for (const k of ['plain', 'fac', 'roof', 'stone', 'fort', 'plast', 'art', 'wood']) bl[k] = new B();
     town = NR.town({ bl, rgb, frame, box, drum, wall, foot, claim, ground: sampleG, rnd, houses });
     const pic = tex(NR.keyAtlas(), true, false);
-    landmarks(); NR.keyBuildings({ bl, rgb, frame, claim, corners, fits, house, houses, spire, ground: sampleG }); placeHouses(); { const keep = dice; dice = U.rng(81); NR.suburb.near({ bl, box, drum, frame, claim, fits, houses, town, ground: sampleG }); dice = keep; } edges(); const LK = { ...LAND, bl, box, frame, B, face: town.face, streetSD: W.streetSD }, sh = NR.riverside(LK); const n0 = scene.children.length; ground(scene); const n1 = scene.children.length; trees(scene); const n2 = scene.children.length; poles(scene);
+    landmarks(); NR.keyBuildings({ bl, rgb, frame, claim, corners, fits, house, houses, spire, ground: sampleG }); placeHouses(); { const keep = dice; dice = U.rng(81); NR.suburb.near({ bl, box, drum, frame, claim, fits, houses, town, ground: sampleG }); dice = U.rng(1884); NR.south.near({ bl, box, drum, lathe, spire, wall, rgb, frame, B, claim, corners, overlap, fits, houses, town, ground: sampleG }); dice = keep; } edges(); const LK = { ...LAND, bl, box, frame, B, face: town.face, streetSD: W.streetSD }, sh = NR.riverside({ ...LK, bounds: NR.south.whole }); const n0 = scene.children.length; ground(scene); const n1 = scene.children.length; trees(scene); const n2 = scene.children.length; poles(scene); poles(NR.south.box, SOUTH.filter(s => s.e && s.w > 4.5 && !s.trees), .75);
     const X = NR.tex, face = (t, o = {}) => { const c = t.image; return X.weather(new THREE.MeshStandardNodeMaterial({ map: t, ...X.derive(t, c.width, c.height), vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: .8 }), o); };
     const { vec3, mix, smoothstep, vertexColor, positionWorld: P } = TSL, wn = X.wn.wn, one = vec3(1);
     const fac = face(tex(town.atlas(), true, false), { solid: true, tint: (b) => b.rgb.mul(mix(one, vertexColor().rgb, smoothstep(.6, .95, b.a))) }); // house colour only where the atlas says "wall"
@@ -341,19 +351,20 @@
     fort.roughnessNode = TSL.texture(st3.roughnessMap, su).g; fort.normalNode = mix(TSL.normalMap(TSL.texture(st3.normalMap, su)), TSL.normalViewGeometry, lime.mul(.55).add(.30)).normalize();
     town.mats = {
  plain: X.weather(new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: .88, envMapIntensity: .7 })), wood: X.std('wood') };
-    const n3 = scene.children.length; for (const m of [bl.plain.mesh(town.mats.plain),
+    NR.south.mats({ face: (c, o) => face(tex(c, true, true), o), fac, plain: town.mats.plain, wood: town.mats.wood }); const n3 = scene.children.length; for (const m of [bl.plain.mesh(town.mats.plain),
  bl.fac.mesh(fac), bl.roof.mesh(X.std('roof')), bl.stone.mesh(X.std('stone')), bl.fort.mesh(fort), bl.plast.mesh(X.std('plaster')), bl.wood.mesh(town.mats.wood),
       bl.art.mesh(X.weather(new THREE.MeshStandardNodeMaterial({ map: pic, ...X.derive(pic, 2048, 1024), vertexColors: true, alphaTest: .5, roughness: 1, envMapIntensity: .8 })))]) scene.add(NR.chunk(m, 150));
-    LAND.town = NR.suburb.far(scene, { B, town, box, drum, lathe, frame, wall, claim, overlap, height: NR.landHeight(LAND), streetSD: W.streetSD, river: RIVER, houses: houses.filter(h => h.x > X0 + WX - 90), bounds: W.bounds, want: (x) => x > NR.toWorld([2826, 0])[0], mats: { plain: town.mats.plain, wood: town.mats.wood, fac, roof: X.std('roof') } }); NR.land(scene, LAND);
-    W.solids = [...scene.children.slice(n0, n1), ...scene.children.slice(n3)]; W.treeMeshes = scene.children.slice(n1, n2); W.solidClaims = houses.filter(h => !h.res && !h.small); // for light.js
+    LAND.town = NR.suburb.far(scene, { B, town, box, drum, lathe, frame, wall, claim, overlap, height: NR.landHeight(LAND), streetSD: W.streetSD, river: RIVER, houses: houses.filter(h => h.x > X0 + WX - 90 && !h.south), bounds: W.bounds, want: (x) => x > NR.toWorld([2826, 0])[0], mats: { plain: town.mats.plain, wood: town.mats.wood, fac, roof: X.std('roof') } }); NR.land(scene, LAND);
+    W.solids = [...scene.children.slice(n0, n1), ...scene.children.slice(n3)]; W.treeMeshes = scene.children.slice(n1, n2); W.solidClaims = houses.filter(h => !h.res && !h.small && !h.south); W.southClaims = houses.filter(h => h.south && !h.res && !h.small); // for light.js
+    NR.south.build(scene, { B, town, box, drum, lathe, frame, wall, claim, overlap, spire, rgb, streetSD: W.streetSD, river: RIVER, houses, height: LAND.height, ground: sampleG, paint: (o) => ground(NR.south.box, o) });
     NR.crowd(scene, town.people, sampleG); const st = town.stacks.filter((_, i) => i % 5 === 0), at = (x, y, h) => { const p = NR.toWorld([x, y]); return [p[0], sampleG(...p) + h, p[1]]; };
-    W.ambient = NR.ambient(scene, st, [at(2529, 2216, 34), at(2569, 2223, 30), at(2491, 2394, 48), at(2743, 2400, 30)], [[2690, 2200], [2660, 2320], [2720, 2060], [2790, 2200], [2640, 2440]].map(p => { const q = NR.toWorld(p); return [q[0], 11, q[1]]; })); W.life = (g, s) => town.life(g, s, STREETS); W.town = town;
+    W.ambient = NR.ambient(scene, st, [at(2529, 2216, 34), at(2569, 2223, 30), at(2491, 2394, 48), at(2743, 2400, 30)], [[2690, 2200], [2660, 2320], [2720, 2060], [2790, 2200], [2640, 2440]].map(p => { const q = NR.toWorld(p); return [q[0], 11, q[1]]; })); W.life = (g, s) => town.life(g, s, s.def.south ? [...STREETS, ...SOUTH] : STREETS); W.streets = [...STREETS, ...SOUTH]; W.town = town;
     W.houseAt = (x, z) => houses.find(q => !q.res && !q.small && Math.abs((x - q.x) * Math.cos(q.h) + (z - q.z) * Math.sin(q.h)) < q.w / 2 && Math.abs((z - q.z) * Math.cos(q.h) - (x - q.x) * Math.sin(q.h)) < q.d / 2);
     // tops of ground and houses on a coarse grid, to tell quickly whether the river is in view
     const TC = 4, tx = Math.ceil(WX / TC), tz = Math.ceil(WZ / TC), tops = new Float32Array(tx * tz); for (let j = 0; j < tz; j++) for (let i = 0; i < tx; i++) tops[j * tx + i] = sampleG(X0 + (i + .5) * TC, Z0 + (j + .5) * TC); for (const h of W.solidClaims) { const c = Math.cos(h.h), s = Math.sin(h.h), y = h.ey || sampleG(h.x, h.z) + 7; for (let a = -h.w / 2 + 1; a <= h.w / 2; a += 3) for (let b = -h.d / 2 + 1; b <= h.d / 2; b += 3) { const i = (h.x + a * c - b * s - X0) / TC | 0, j = (h.z + a * s + b * c - Z0) / TC | 0; if (i >= 0 && j >= 0 && i < tx && j < tz) tops[j * tx + i] = Math.max(tops[j * tx + i], y); } }
     const cr = (a, b, t) => [U.lerp(bA[0], bB[0], t) + bD[1] * a, U.lerp(bA[1], bB[1], t) - bD[0] * a], piers = [4, 8, 12].map(i => [...cr(BR.w + 1.6, 0, i / 14), bD[1], -bD[0], 2.3]);
-    W.river = NR.river(scene, { ...LK, ...LAND, ...sh, piers, sun, show: [...W.solids, ...W.treeMeshes], tops: (x, z) => { const i = (x - X0) / TC | 0, j = (z - Z0) / TC | 0; return x < X0 || z < Z0 || i >= tx || j >= tz ? 0 : tops[j * tx + i]; } });
-    W.houseCount = houses.filter(h => !h.wall && !h.small).length;
+    W.river = NR.river(scene, { ...LK, ...LAND, ...sh, bounds: NR.south.whole, piers, sun, show: [...W.solids, ...W.treeMeshes, NR.south.box], tops: (x, z) => { if (z > Z1) return NR.south.tops(x, z); const i = (x - X0) / TC | 0, j = (z - Z0) / TC | 0; return x < X0 || z < Z0 || i >= tx || j >= tz ? 0 : tops[j * tx + i]; } });
+    NR.kreenholm.water(NR.south.box, NR.waterKit); W.houseCount = houses.filter(h => !h.wall && !h.small).length;
   };
 
   // ---------- rally stage: smoothed line, corridor, notes, bales ----------
@@ -377,8 +388,10 @@
       i = Math.max(j, i + 1);
     }
     notes.forEach((q, i) => { const g = (i < notes.length - 1 ? notes[i + 1].s : finish) - q.e; q.gap = g < 25 ? 0 : Math.round(g / 10) * 10; });
+    // squares of 14 m that the ring of bales cannot touch are skipped
+    const T14 = new Map(), skip = (x, z) => { const i = Math.floor(x / 14), j = Math.floor(z / 14), k = i * 65536 + j; let v = T14.get(k); if (v === undefined) { const d = routeDist(i * 14 + 7, j * 14 + 7); T14.set(k, v = d > R + 11 || d < R - 11); } return v; };
     const b = [], X = raw.map(p => p[0]), Z = raw.map(p => p[1]);
-    for (let x = Math.min(...X) - R - 2; x < Math.max(...X) + R + 2; x += .7) for (let z = Math.min(...Z) - R - 2; z < Math.max(...Z) + R + 2; z += .7) { const d = routeDist(x, z); if (Math.abs(d - R - .5) < .36 && W.streetSD(x, z) > .3 && !b.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < 1.9)) { const e = .3; b.push([x, z, Math.atan2(routeDist(x, z + e) - routeDist(x, z - e), routeDist(x + e, z) - routeDist(x - e, z))]); } }
+    for (let x = Math.min(...X) - R - 2; x < Math.max(...X) + R + 2; x += .7) for (let z = Math.min(...Z) - R - 2; z < Math.max(...Z) + R + 2; z += .7) { if (skip(x, z)) continue; const d = routeDist(x, z); if (Math.abs(d - R - .5) < .36 && W.streetSD(x, z) > .3 && !b.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < 1.9)) { const e = .3; b.push([x, z, Math.atan2(routeDist(x, z + e) - routeDist(x, z - e), routeDist(x + e, z) - routeDist(x - e, z))]); } }
     return { def, line, len, start, finish, notes, sd, sdCar, bales: b, at: (s) => line[U.clamp(Math.round(s / 2), 0, n - 1)], splits: [1, 2, 3].map(q => start + (finish - start) * q / 4) };
   };
 })();

@@ -31,6 +31,12 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 | Eleven buildings and the churchyard front on Suur and Rüütli | Modelled from period photos, see the next section |
 | All other houses, including the rest of Suur and Rüütli | **Invented**, see "The invented houses". Individual houses are not accurate |
 | Land outside the town | The river's course is traced from the plan. Fields, forests and heights are **invented** |
+| Joaorg (the southern suburb) | Streets, street names that can be read and the places of both churches are traced from the plan. The Alexander church (1881–84) and the Resurrection cathedral (1890–96) have their known general shapes, simplified; details and sizes are **approximate**. The houses, gardens and fences are **invented** |
+| Kreenholm mills | Places and outlines from the plan. The Joala, Georgi and Old mills follow an aerial photo of the 1930s: roofs, dormers, towers and rows of windows. Storeys follow written sources where I found them. Window counts, colours, tower details and most chimneys are **guessed**, and so is the look of the mills on the east bank |
+| Kreenholm settlement | The hospital (1913), clock and water tower (1897), director's villa (1893), head office (1901) and red-brick barracks (about 1901) stand on their places on the plan, with sizes from present-day map data. Their fronts are simplified from written descriptions. The height of the clock tower is **guessed**. Kulgu tee is the name the plan's lettering seems to give the tree-lined road |
+| Waterfalls | Places from the plan and map data. The western fall is 60 m wide and stepped, the eastern over 100 m wide and sheer, about 7 m high. How much water ran over each in 1939 is **not known**. The canals are simplified, and the sluice is a **guess** |
+| Railway | Line, level crossing, bridge and station stand where the plan has them. The bridge is known from postcards as a steel through truss with a curved top; two equal spans are a **guess**, because the photos do not settle it. No photo of the 1922 station was found, so its look is **invented**, as are signals, gates, siding and the keeper's hut |
+| The train | In general a Russian O class engine with wooden carriages. That one ran here in the summer of 1939 is a **guess**. It is always held at the signal until the rally car has crossed |
 | River | Banks and the line of the current are traced from the plan. The steamer harbour's landing stage stands where the plan marks Laevasadam (no. 98); its form, the other landing stages, the boats, stones and reeds are **invented**. Depth is **guessed** |
 | Jaanilinn suburb | Streets, the cemetery and the larger buildings are traced from the plan, as are the main sheds of the Silva sawmill (no. 81). The look of the sawmill, its boiler house, chimney and timber stacks, the wooden houses on the lots, fences, gardens and hay are **invented**. The church of the Sign (Snamenia, no. 32) stands in its place on the plan, but its shape is **guessed** |
 | Ivangorod moat | The plan marks a slope before the walls. A shallow dry ditch is a **guess**, and the path to the gate is only partly after the plan |
@@ -43,6 +49,8 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 ## The real buildings
 
 To see them, pick stage 4, **Kuulsad majad (Famous Houses)**. It passes every building in the table below, shows each one's name and address as you drive by, and marks them as yellow squares on the map. While the stage is selected, the title screen shows them one at a time.
+
+Stage 5, **Kreenholmi tee (The Mill Road)**, does the same for the mills, the falls, the railway and the two churches of Joaorg. Those are simpler shapes, and the table does not cover them.
 
 Window counts, portals, gables, oriels and signs follow the photos. **Colours are guesses**: the photos are black and white. Except for the Poorten house, sizes are estimated from the plan's lots and the photos. Sides and backs that no photo shows are guessed.
 
@@ -71,19 +79,19 @@ The shops, their signs, the market, horse carts, parked cars, back yards and peo
 
 ## How it looks, drives and sounds
 
-- **Materials** are computed at start-up, with no photographs: stone, plaster, tiles, straw and grass each have colour, relief, gloss and shading. Loading took about 7 seconds on the development computer, and about 20 the first time a browser opens the game.
-- **Light** comes from the sun and from the sky itself, which also shows up in paint, chrome, windows and puddles. Sky light and light bounced off walls and ground are worked out at start-up for a grid of points 3 m apart, so lanes and courtyards are darker than open ground, and a sunlit wall warms the shade opposite. This works because the sun stands still during a stage. Shadow edges soften with distance from what casts them, and shadows reach across the whole town. People, bales, parked cars and the rally car are lit by this light but do not change it.
+- **Materials** are computed at start-up, with no photographs: stone, plaster, tiles, straw and grass each have colour, relief, gloss and shading. Loading took about 8.5 seconds on the development computer, and about 20 the first time a browser opens the game.
+- **Light** comes from the sun and from the sky itself, which also shows up in paint, chrome, windows and puddles. Sky light and light bounced off walls and ground are worked out at start-up for a grid of points 3 m apart, so lanes and courtyards are darker than open ground, and a sunlit wall warms the shade opposite. This works because the sun stands still during a stage. The grid covers the Old Town and Jaanilinn; south of them the shade gets plain sky light. Shadow edges soften with distance from what casts them, and shadows reach across the whole town. People, bales, parked cars and the rally car are lit by this light but do not change it.
 - **Sky**: air, sun and two layers of cloud are computed into one panorama picture, redrawn strip by strip as the clouds drift. The dome, reflections, haze and baked light all follow from it, so they agree with each other. All settings for sun, cloud and haze stand together at the top of `js/sky.js`; `NR.debug.setAir({ ... })` in the console tries others, for example `{ sun: [-.9, .1, .3], light: 2.2, lightColor: [1, .45, .18] }`.
-- **River**: a map of depth and current is worked out from the traced banks and midline in `js/data.js`, so a longer river only needs more points. Ripples travel with the current, eddies trail behind the bridge piers, and the far bank and bridge are mirrored by a small second picture, drawn only while water is in view and not on Low.
+- **River**: a map of depth and current is worked out from the traced banks and midline in `js/data.js`, so a longer river only needs more points. Ripples travel with the current, eddies trail behind the bridge piers, and the far bank and bridge are mirrored by a small second picture, drawn only while water is in view and not on Low. The river above the falls is a separate, higher sheet of water. Falling water, foam and spray are computed.
 - **Physics**: a sprung body on four wheels, each with its own load, spin and tyre slip. A V8 torque curve drives the rear wheels through a three-speed box. Each surface has its own grip and roughness. On level setts the model gives 0 to 100 km/h in 12.3 s and stops from 100 km/h in about 49 m.
 - **Collisions**: the Jolt physics engine handles straw bales, crates, barrels and milk churns, which the car can knock about, and takes over the car itself if it tips too far. A car left lying is put back on the road after a moment, +5 s. If Jolt cannot start, the game runs without it and loose things stay put.
-- **Speed**: buildings are drawn in blocks so that those out of view are skipped, distant trees and people use simple shapes, and things that never move are not updated every frame.
+- **Speed**: buildings are drawn in blocks so that those out of view are skipped, distant trees and people use simple shapes, and things that never move are not updated every frame. The ground, houses and trees south of the Old Town are joined into large pieces and left out where they cannot be seen.
 - **Keyboard help**: full steer means the front tyres at their peak grip, and the wheels follow a slide when you let go. The throttle eases off when the rear wheels spin.
-- **Sound**: the engine is a simulation of single exhaust pulses through a pipe. Road noise, sliding, gears, wind, crowd and echo are computed too. No recordings are used.
+- **Sound**: the engine is a simulation of single exhaust pulses through a pipe. Road noise, sliding, gears, wind, crowd, waterfalls, the train and echo are computed too. No recordings are used.
 
 ## Code
 
-- `js/data.js`: traced streets, river, heights and stages, in pixel coordinates of the scan
+- `js/data.js`: traced streets, river, heights and stages, in pixel coordinates of the scan; the south is in `NR.SOUTH`
 - `js/world.js`: terrain, shared building parts, churches, stage corridor and pace notes
 - `js/keybuildings.js`: the real buildings on Suur and Rüütli
 - `js/town.js`: the invented houses, back yards and street life
@@ -92,6 +100,9 @@ The shops, their signs, the market, horse carts, parked cars, back yards and peo
 - `js/nature.js`: trees, grass, spectators, straw bales, horses, chimney smoke, birds
 - `js/sky.js`: sun, sky, clouds and haze, with all weather settings in one place
 - `js/suburb.js`: Jaanilinn: sawmill, moat, side streets and plain houses
+- `js/south.js`: Joaorg and everything south of the Old Town: ground, streets, houses, the two churches
+- `js/kreenholm.js`: the mills, the settlement, the gorge and the waterfalls
+- `js/rail.js`: railway, level crossing, bridge, station and the train
 - `js/land.js`: the country round the town, out to the horizon
 - `js/river.js`: water, mirror image, banks, landing stages and boats
 - `js/post.js`: camera effects
@@ -118,5 +129,7 @@ The shops, their signs, the market, horse carts, parked cars, back yards and peo
 - Addresses: O. Burdakova and J. Nõmm in *Mäetagused* [92 (Suur street)](https://www.folklore.ee/tagused/nr92/burdakova_nomm.pdf) and 93 (the squares), and [Rüütli tänav](https://et.wikipedia.org/wiki/R%C3%BC%C3%BCtli_t%C3%A4nav_(Narva)) on Estonian Wikipedia
 - Building photos: Wikimedia Commons, [Rüütli tänav](https://commons.wikimedia.org/wiki/Category:R%C3%BC%C3%BCtli_t%C3%A4nav_(Narva)) and [Town Hall Square](https://commons.wikimedia.org/wiki/Category:Town_Hall_Square_(Narva)); University of Tartu: [Poorten façade drawing](https://dspace.ut.ee/handle/10062/35928), [Old Pharmacy](https://dspace.ut.ee/bitstreams/3b0946c4-eb4d-464c-a525-afa1d65d6287/download). None are included in the game
 - Castles: [Medieval Heritage on Hermann Castle](https://medievalheritage.eu/en/main-page/heritage/estonia/narva-hermann-castle/), Wikipedia on [Hermann Castle](https://en.wikipedia.org/wiki/Hermann_Castle) and [Ivangorod Fortress](https://en.wikipedia.org/wiki/Ivangorod_Fortress), [Northern Fortress on Ivangorod](https://www.nortfort.ru/ivangorod/index_e/), and the prewar photos RM Fn 1040-314, RM Fn 1040-315 and ERM Fk 214:6 on Wikimedia Commons. None are included in the game
+- Kreenholm and the railway: Estonian Wikipedia on the [Narva falls](https://et.wikipedia.org/wiki/Narva_juga) and [Narva station](https://et.wikipedia.org/wiki/Narva_raudteejaam), Wikipedia on the [Kreenholm company](https://en.wikipedia.org/wiki/Kreenholm_Manufacturing_Company), [Visit Narva](https://qr.visitnarva.ee) on the single buildings, an undated history of the works and a book of 1957 in the University of Tartu repository ([1](https://dspace.ut.ee/bitstreams/8c53c7a1-c689-4f93-ad6e-1303233bdeaf/download), [2](https://dspace.ut.ee/bitstreams/de1a5a1b-2bc8-4b22-b7c6-d5d5922424b1/download)), an [aerial photo of the 1930s](https://tellis.ucoz.ru/2021/keenh.jpg) and postcards of the railway bridge in [DIGAR](https://digar.ee/arhiiv/en/graphics/1482). None are included in the game
+- Places and sizes of buildings that still stand in Kreenholm and Joaorg were checked against [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, ODbL
 - Wooden houses: [study of Karlova's tenements](https://journals.vilniustech.lt/index.php/JAU/article/view/5620), [History Files on Estonian houses](https://www.historyfiles.co.uk/FeaturesEurope/HousesEstonia/HousesEstonia2022_01.html), [Kalamaja](https://www.arrivalguides.com/en/Travelguide/TALLINN/thecity/kalamaja-32309)
 - [three.js](https://threejs.org) r188 and [Jolt Physics](https://github.com/jrouwe/JoltPhysics.js) 1.1.2, both MIT licence (`vendor/`)

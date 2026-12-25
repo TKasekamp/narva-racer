@@ -22,9 +22,9 @@
     gone.forEach(o => o.removeFromParent()); for (const [k, l] of by) { const m = new THREE.Mesh(NR.merge(l), k); m.castShadow = l.some(e => e[2]) && (!shadows || shadows(k)); m.receiveShadow = m.castShadow || l.some(e => e[2]); root.add(m); } return root;
   };
   // Cut a mesh into square blocks of `size` metres
-  NR.chunk = (mesh, size) => {
+  NR.chunk = (mesh, size, ox = 0, oz = 0) => {
     const g = mesh.geometry, P = g.attributes.position, I = g.index, n = I ? I.count : P.count, at = (i) => I ? I.getX(i) : i, cells = new Map(), out = new THREE.Group();
-    for (let i = 0; i < n; i += 3) { const a = at(i), b = at(i + 1), c = at(i + 2), k = Math.floor((P.getX(a) + P.getX(b) + P.getX(c)) / 3 / size) * 4096 + Math.floor((P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3 / size); let l = cells.get(k); if (!l) cells.set(k, l = []); l.push(a, b, c); }
+    for (let i = 0; i < n; i += 3) { const a = at(i), b = at(i + 1), c = at(i + 2), k = Math.floor(((P.getX(a) + P.getX(b) + P.getX(c)) / 3 - ox) / size) * 4096 + Math.floor(((P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3 - oz) / size); let l = cells.get(k); if (!l) cells.set(k, l = []); l.push(a, b, c); }
     const map = new Int32Array(P.count).fill(-1); for (const l of cells.values()) {
       const used = [], ix = l.length > 65535 ? new Uint32Array(l.length) : new Uint16Array(l.length); l.forEach((a, i) => { if (map[a] < 0) { map[a] = used.length; used.push(a); } ix[i] = map[a]; }); const h = new THREE.BufferGeometry();
       for (const k in g.attributes) { const A = g.attributes[k], s = A.itemSize, src = A.array, d = new Float32Array(used.length * s); used.forEach((a, i) => { for (let j = 0; j < s; j++) d[i * s + j] = src[a * s + j]; }); h.setAttribute(k, new THREE.BufferAttribute(d, s)); } used.forEach(a => { map[a] = -1; });

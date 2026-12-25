@@ -11,19 +11,19 @@
     for (let i = 0; i < 620; i++) { const a = r() * 6.28, d = Math.pow(r(), .62) * 232, x = 256 + Math.cos(a) * d, y = 256 + Math.sin(a) * d, s = 9 + r() * 9, l = 26 + r() * 30 * (i / 620) + r() * 10, h = 70 + r() * 28; g.save(); g.translate(x, y); g.rotate(r() * 6.28); g.fillStyle = `hsl(${h},${34 + r() * 18}%,${l * .72}%)`; g.beginPath(); g.moveTo(-s, 0); g.quadraticCurveTo(0, -s * .8, s, 0); g.quadraticCurveTo(0, s * .8, -s, 0); g.fill(); g.strokeStyle = `hsla(${h},30%,${l}%,.7)`; g.lineWidth = 1; g.beginPath(); g.moveTo(-s, 0); g.lineTo(s, 0); g.stroke(); g.restore(); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
   }
-  NR.trees = (scene, spots, height) => { // spots: [x, z]
+  NR.trees = (scene, spots, height, { cell = 70, kinds = 3 } = {}) => { // spots: [x, z]; cell: metres of the squares drawn together
     const r = U.rng(77), leaf = new THREE.MeshStandardNodeMaterial({ map: leafTex(), alphaTest: .42, side: THREE.DoubleSide, roughness: .72, envMapIntensity: .55 }), bark = NR.tex.std('wood', { color: 0x6d5f50, vertexColors: false });
     leaf.normalNode = TSL.normalViewGeometry; // the same for both faces of a leaf
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < kinds; k++) {
       const wood = [limb(v3(0, -.4, 0), v3(.08, 2.6, .05), .27, .2, 9), limb(v3(.08, 2.6, .05), v3(-.05, 5.6, .1), .2, .1, 8)], tips = [v3(0, 6.3, .1)]; for (let i = 0; i < 9; i++) { const a = i * 2.4 + r(), y = 2.3 + i * .36, l = 1.7 + r() * .9 - i * .06, b = v3(Math.cos(a) * l, y + 1 + r() * .8, Math.sin(a) * l), m = v3(Math.cos(a) * l * .5, y + .35, Math.sin(a) * l * .5); wood.push(limb(v3(0, y, 0), m, .1, .065, 6), limb(m, b, .065, .025, 5)); tips.push(b, m.clone().lerp(b, .5)); }
       const p = [], n = [], u = [], c = v3(0, 4.3, 0), q = new THREE.Quaternion(); for (let i = 0; i < 74; i++) { const t = tips[i % tips.length], o = t.clone().add(v3((r() - .5) * 1.7, (r() - .5) * 1.4, (r() - .5) * 1.7)), s = .75 + r() * .55; q.setFromEuler(new THREE.Euler(r() * 6.3, r() * 6.3, r() * 6.3)); const a = v3(s, 0, 0).applyQuaternion(q), b = v3(0, s, 0).applyQuaternion(q), V = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]; for (const [i1, j1] of V) { const w = o.clone().addScaledVector(a, i1).addScaledVector(b, j1), d = w.clone().sub(c).normalize().add(v3(0, .25, 0)).normalize(); p.push(w.x, w.y, w.z); n.push(d.x, d.y, d.z); u.push(i1 * .5 + .5, j1 * .5 + .5); } }
       const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); lg.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); lg.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
       const lo = new THREE.BufferGeometry(), few = 26 * 6, grow = 1.55; { const P = new Float32Array(few * 3); for (let i = 0; i < few; i += 6) { const o = v3(); for (let j = 0; j < 6; j++) o.add(v3(p[(i + j) * 3], p[(i + j) * 3 + 1], p[(i + j) * 3 + 2])); o.multiplyScalar(1 / 6); for (let j = 0; j < 6; j++) for (let a = 0; a < 3; a++) P[(i + j) * 3 + a] = o.getComponent(a) + (p[(i + j) * 3 + a] - o.getComponent(a)) * grow; } lo.setAttribute('position', new THREE.BufferAttribute(P, 3)); lo.setAttribute('normal', new THREE.Float32BufferAttribute(n.slice(0, few * 3), 3)); lo.setAttribute('uv', new THREE.Float32BufferAttribute(u.slice(0, few * 2), 2)); } // far away: fewer, larger leaf cards
-      const trunk = merge(wood), post = merge([limb(v3(0, -.4, 0), v3(-.05, 5.6, .1), .24, .11, 5)]), cells = {}, m = new THREE.Matrix4(), col = new THREE.Color(); spots.forEach((s, i) => { if (i % 3 === k) { const id = Math.floor(s[0] / 70) + ',' + Math.floor(s[1] / 70); (cells[id] = cells[id] || []).push(s); } });
+      const trunk = merge(wood), post = merge([limb(v3(0, -.4, 0), v3(-.05, 5.6, .1), .24, .11, 5)]), cells = {}, m = new THREE.Matrix4(), col = new THREE.Color(); spots.forEach((s, i) => { if (i % kinds === k) { const id = Math.floor(s[0] / cell) + ',' + Math.floor(s[1] / cell); (cells[id] = cells[id] || []).push(s); } });
       for (const id in cells) { const mine = cells[id], a = new THREE.InstancedMesh(trunk, bark, mine.length), b = new THREE.InstancedMesh(lg, leaf, mine.length); let cx = 0, cz = 0;
         mine.forEach(([x, z, big], i) => { cx += x / mine.length; cz += z / mine.length; const s = (big || 1) * (.85 + r() * .75); m.compose(v3(x, height(x, z), z), q.setFromAxisAngle(v3(0, 1, 0), r() * 6.3), v3(s, s * (.95 + r() * .25), s)); a.setMatrixAt(i, m); b.setMatrixAt(i, m); b.setColorAt(i, col.setHSL(.17 + r() * .07, .22 + r() * .2, .62 + r() * .2)); });
         const a2 = new THREE.InstancedMesh(post, bark, mine.length), b2 = new THREE.InstancedMesh(lo, leaf, mine.length); a2.instanceMatrix = a.instanceMatrix; b2.instanceMatrix = b.instanceMatrix; b2.instanceColor = b.instanceColor; a2.userData.noBake = b2.userData.noBake = true;
-        for (const o of [a, b, a2, b2]) { o.castShadow = true; o.computeBoundingSphere(); scene.add(o); } b.receiveShadow = b2.receiveShadow = true; NR.lod(scene, cx, cz, 48, 1e9, [a, b], [a2, b2]); }
+        for (const o of [a, b, a2, b2]) { o.castShadow = true; o.computeBoundingSphere(); scene.add(o); } b.receiveShadow = b2.receiveShadow = true; NR.lod(scene, cx, cz, cell > 70 ? 74 : 48, 1e9, [a, b], [a2, b2]); }
     }
   };
 
@@ -99,13 +99,13 @@
     return (v) => { t.value = v; };
   };
   // Dust: soft round puffs in one draw call
-  NR.dust = (scene, n) => {
+  NR.dust = (scene, n, { color = [.539, .434, .262], rise = .8, fade = 1.1, size = .6, grow = 3.4, alpha = .5 } = {}) => {
     const { vec4, attribute, varying } = TSL, dyn = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; }, P = dyn(4), A = dyn(1), L = Array.from({ length: n }, () => ({ l: 0 })), g = new THREE.InstancedBufferGeometry(); let k = 0, live = false;
     g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('puffAt', P); g.setAttribute('puffA', A); g.instanceCount = n;
     const m = new THREE.NodeMaterial(), a = attribute('puffAt', 'vec4'), c = TSL.positionGeometry.xy; m.transparent = true; m.depthWrite = false; m.fog = false; m.vertexNode = TSL.cameraProjectionMatrix.mul(TSL.cameraViewMatrix.mul(vec4(a.xyz, 1)).add(vec4(c.mul(a.w), 0, 0)));
-    m.fragmentNode = vec4(.539, .434, .262, varying(attribute('puffA', 'float')).mul(varying(c).length().mul(2).oneMinus().clamp(0, 1)).mul(.5)); const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.visible = false; q.userData.moves = true; scene.add(q);
+    m.fragmentNode = vec4(...color, varying(attribute('puffA', 'float')).mul(varying(c).length().mul(2).oneMinus().clamp(0, 1)).mul(alpha)); const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.visible = false; q.userData.moves = true; scene.add(q);
     return {
       puff(x, y, z, a) { const p = L[k = (k + 1) % n]; p.l = 1; p.a = a; p.x = x + (Math.random() - .5) * .4; p.y = y + .2; p.z = z + (Math.random() - .5) * .4; live = true; },
-      tick(dt) { if (!live) { q.visible = false; return; } live = false; L.forEach((p, i) => { if (p.l > 0) { p.l -= dt * 1.1; p.y += dt * .8; live = true; } const f = Math.max(0, p.l); P.setXYZW(i, p.x || 0, p.y || 0, p.z || 0, f ? .6 + (1 - f) * 3.4 : 0); A.setX(i, f * (p.a || 0)); }); P.needsUpdate = A.needsUpdate = true; q.visible = live; } };
+      tick(dt) { if (!live) { q.visible = false; return; } live = false; L.forEach((p, i) => { if (p.l > 0) { p.l -= dt * fade; p.y += dt * rise; live = true; } const f = Math.max(0, p.l); P.setXYZW(i, p.x || 0, p.y || 0, p.z || 0, f ? size + (1 - f) * grow : 0); A.setX(i, f * (p.a || 0)); }); P.needsUpdate = A.needsUpdate = true; q.visible = live; } };
   };
 })();

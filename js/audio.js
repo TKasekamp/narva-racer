@@ -2,7 +2,7 @@
 // a pipe and silencer, rendered at six speeds with and without load, then blended by revs and throttle.
 // The co-driver uses the browser's speech voice.
 (function () {
-  const U = NR.U; let ctx, N = null; const A = NR.audio = { muted: false, voice: true, crowd: 0, inside: false };
+  const U = NR.U; let ctx, N = null; const A = NR.audio = { muted: false, voice: true, crowd: 0, falls: 0, train: 0, trainV: 0, inside: false };
   const BANDS = [650, 1100, 1700, 2500, 3500, 4600], TAU = 2 * Math.PI;
   // Two-pole resonator
   const reso = (f, r, sr) => { const w = TAU * f / sr, a = 2 * r * Math.cos(w), b = -r * r, g = (1 - r * r) * Math.sin(w) + 1e-4; let p = 0, q = 0; return (x) => { const y = g * x + a * p + b * q; q = p; p = y; return y; }; };
@@ -53,6 +53,9 @@
     n.dig = G(0, n.cabin); n.digF = F('bandpass', 900, .8, n.dig); loop(n.white, n.digF);
     n.wind = G(0, n.bus); n.windF = F('bandpass', 380, .6, n.wind); loop(n.white, n.windF);
     n.ppl = G(0, n.bus); { const l = sr * 4 | 0, d = new Float32Array(l); for (let v = 0; v < 26; v++) { const f0 = v % 3 ? 105 + r() * 60 : 190 + r() * 90, a = reso(480 + r() * 380, .985, sr), b = reso(1050 + r() * 900, .98, sr), sy = 2.5 + r() * 2.5, ph = r() * 9, vib = r() * 6; let p = 0; for (let i = 0; i < l; i++) { const t = i / sr, g = Math.max(0, Math.sin(TAU * Math.round(sy * 4) / 4 * t + ph)) * Math.max(0, Math.sin(TAU * t / 4 * (1 + v % 3) + ph * 2)); p += f0 * (1 + .06 * Math.sin(t * vib + ph)) / sr; p -= Math.floor(p); const x = (p < .08 ? 1 : -.08) * g; d[i] += a(x) + b(x) * .6; } } const e = sr * .1 | 0; for (let i = 0; i < e; i++) d[i] = d[i] * i / e + d[l - e + i] * (1 - i / e); loop(buf(norm(d.slice(0, l - e), .2)), n.ppl); n.ppl.connect(n.send); }
+    // The waterfall, and the beat of a steam engine: four puffs to a turn of the wheels
+    n.fall = G(0, n.bus); loop(n.white, F('lowpass', 750, .4, n.fall)); loop(n.white, F('bandpass', 2600, .5, G(.22, n.fall)), .3);
+    { const l = sr * 1.2 | 0, d = new Float32Array(l), a = reso(210, .93, sr), b = reso(640, .88, sr); let y = 0; for (let i = 0; i < l; i++) { const q = i / l * 4, f = q % 1, e = Math.min(1, f * 14) * Math.exp(-f * 5.5) * (q < 1 ? 1.15 : .95), x = (r() * 2 - 1) * e; y += (x - y) * .3; d[i] = a(x) * .8 + b(x) * .9 + y * .6; } n.chuff = G(0, n.bus); n.chuff.connect(n.send); n.chS = loop(buf(norm(d, .25)), n.chuff); }
     return n;
   }
   function drive(n, car, on, t) {
@@ -64,6 +67,7 @@
     const id = { worn: 'cobble', macadam: 'gravel' }[car.surf && car.surf.id] || (car.surf ? car.surf.id : 'cobble'), soft = car.surf ? car.surf.soft : 0, lv = on && !car.air ? Math.min(1, Math.pow(v / 24, 1.15)) : 0; for (const k in n.road) { set(n.road[k].g.gain, k === id ? lv * (car.surf && car.surf.id === 'macadam' ? .5 : k === 'sett' ? .75 : 1) * (1 + (car.jolt || 0) * .25) : 0, .07); set(n.road[k].s.playbackRate, U.clamp(v / 10, .2, 3), .05); }
     const sl = on ? car.slip : 0; set(n.scr.gain, sl * (1 - soft) * .55, .04); set(n.s1.frequency, 620 + v * 9 + sl * 120, .08); set(n.dig.gain, sl * soft * .4, .04); set(n.digF.frequency, 600 + v * 22, .1);
     set(n.wind.gain, on ? Math.min(.35, v * v * .00030) : 0, .1); set(n.windF.frequency, 240 + v * 16, .1); set(n.ppl.gain, on ? A.crowd * .5 : 0, .25); set(n.gate.gain, on ? 1 : 0, .05);
+    set(n.fall.gain, on ? A.falls * .55 : 0, .2); set(n.chuff.gain, on && A.trainV > .3 ? A.train * .8 : 0, .1); set(n.chS.playbackRate, U.clamp(A.trainV / 3.77 * 1.2, .15, 4), .1);
     set(n.cabin.frequency, A.inside ? 2600 : 16000, .1); set(n.wet.gain, car.surf && car.surf.id === 'plank' ? .06 : .24, .3);
   }
   const burst = (n, t, { f = 300, q = .8, type = 'lowpass', g = .5, l = .25, r = 1 }) => { const c = n.c, s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = n.white; s.playbackRate.value = r; b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0008, t + l); s.connect(b); b.connect(a); a.connect(n.bus); a.connect(n.send); s.start(t, Math.random()); s.stop(t + l); };
@@ -79,6 +83,7 @@
   A.hold = () => { if (ctx) N.gate.gain.setTargetAtTime(0, ctx.currentTime, .05); if (window.speechSynthesis) speechSynthesis.cancel(); }; // at once, without waiting for a frame; the next running frame opens it again
   A.beep = (f, l = .15) => { if (!ctx) return; const t = ctx.currentTime; for (const [k, g] of [[1, .25], [2.01, .06], [3.02, .03]]) { const o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.value = f * k; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .005); a.gain.exponentialRampToValueAtTime(.001, t + l); o.connect(a); a.connect(N.master); o.start(t); o.stop(t + l); } };
   A.crash = (v) => { if (ctx) crash(N, ctx.currentTime, v); }; A.bump = (v) => { if (ctx) bump(N, ctx.currentTime, v); };
+  A.whistle = (g) => { if (!ctx || g < .02) return; const t = ctx.currentTime; for (const [a, l] of [[0, .9], [1.15, .35]]) for (const [f, v] of [[587, 1], [740, .8], [880, .6]]) { const o = ctx.createOscillator(), q = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f * .94, t + a); o.frequency.linearRampToValueAtTime(f, t + a + .12); q.gain.setValueAtTime(0, t + a); q.gain.linearRampToValueAtTime(.10 * v * g, t + a + .09); q.gain.setValueAtTime(.10 * v * g, t + a + l); q.gain.linearRampToValueAtTime(0, t + a + l + .15); o.connect(q); q.connect(N.bus); q.connect(N.send); o.start(t + a); o.stop(t + a + l + .2); } };
   A.mute = () => { A.muted = !A.muted; if (N) N.master.gain.value = A.muted ? 0 : .62; return A.muted; };
   A.say = (t) => { if (!A.voice || A.muted || !window.speechSynthesis) return; if (speechSynthesis.pending) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; u.rate = 1.35; speechSynthesis.speak(u); };
   // Off-line rendering of a constant driving state, to measure level and spectrum without listening

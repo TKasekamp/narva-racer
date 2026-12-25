@@ -10,7 +10,7 @@ Today there are four stages, 13 buildings modelled from period photos, one car a
 
 Asked for on 25 December 2026. The numbers are names, not the order. **Build order:**
 
-- **First, the stages:** 6 (review and rebuild) with 1 (broken road) and 14 (times by road condition). Fewer, shorter stages are welcome. Commit new routes early, so they can be driven and judged, with provisional medal times.
+- **First, the stages:** 6 (review and rebuild) with 1 (broken road) and 14 (times by road condition). Aim for 3 or 4 stages in all, each showing a different side of the city. Commit new routes early, so they can be driven and judged, with provisional medal times.
 - **Then what lies along the chosen routes:** 4 with 13 (road surfaces, bridge deck), 16 (back yards), 5 (trees), 2 (Kreenholm), 3 (waterfalls). Spend detail only where the routes pass.
 - **Then:** 7 with 15, 17 and 18 (look and sound), 8 (second car), 9 (tour), 10 (Estonian), 11 (about page), 12 (loose ends, final medal times).
 

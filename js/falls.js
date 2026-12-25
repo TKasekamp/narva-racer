@@ -50,7 +50,7 @@
         float w=(h-.60)*2.1+raft*.75+(streak-.5)*1.1+smoothstep(38.,2.,u.y)*.55+amp*.20-.10+(lace-.5)*.75*smoothstep(90.,15.,q);return vec4((hx-h)/e,(hy-h)/e,smoothstep(.02,.48,w),h);}
       vec4 spray(vec3 o,vec3 s){float l=fract(s.x+t*(.09+.06*s.y));return vec4(o.x+sin(s.y*40.)*2.5*l+l*l*5.,o.y+l*(3.5+8.*s.y*s.y)*s.z,o.z+cos(s.y*31.)*2.5*l-l*3.,l);}
       float puff(vec2 c,float k){float d=length(c)*2.;return smoothstep(1.,.1,d+(n(c*5.+k*30.)-.5)*.9);}`, { t, N });
-    const NY = TSL.normalWorldGeometry.y.abs(), BROWN = vec3(.066, .056, .034), WHITE = vec3(.84, .85, .83);
+    const BROWN = vec3(.066, .056, .034), WHITE = vec3(.84, .85, .83);
     // curtains
     const E3 = attribute('e', 'vec3'), sheet = Fn(() => { const far = cameraPosition.sub(P).length().toVar(), f = G.fall(uv(), E3, far).toVar(), [sun, amb] = light(), ice = snow.mul(smoothstep(.45, .62, NR.tex.wn.wn(vec3(uv().x.mul(.21), P.y.mul(.10), 3)).mul(.75).add(NR.tex.wn.wn(vec3(uv().x.mul(1.9), P.y.mul(.22), 7)).mul(.35)).add(smoothstep(13, 1, E3.z).mul(.42)).sub(.08))).toVar(), rib = NR.tex.wn.wn(vec3(uv().x.mul(3.1), P.y.mul(.35), 1)); // ice stands still, in ribs, thickest at the ends
       TSL.Discard(f.y.max(ice).lessThan(.45)); const lit = sun.mul(.62).add(amb.mul(1.02)), dark = BROWN.add(NR.skyAt(vec3(0, 1, 0)).rgb.mul(.10)), col = mix(mix(dark, WHITE.mul(f.z.mul(1.0).add(.36)), f.x), mix(vec3(.42, .52, .58), vec3(.82, .87, .92), smoothstep(.3, .65, rib)), ice); return vec4(NR.hazed(col.mul(lit), P), 1); })();

@@ -106,7 +106,7 @@
     const F = NR.glsl(`float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
       float since(vec2 q,float ph){float a=clamp(atan(q.x,q.y)/.92,-1.,1.),k=acos(a);return min(mod(ph-k,6.28318),mod(ph+k,6.28318));}
       vec4 bead(vec2 p,float n,float wet,float o){vec2 g=p*n,i=floor(g),f=fract(g)-.5;float k=h(i+o),b=h(i*1.7+o+4.);vec2 e=f-(vec2(k,b)-.5)*.55;e.y*=.82;float r=(.10+.26*fract(k*7.3))*step(fract(b*9.1),wet),d=length(e);return vec4(e/max(r,.01),smoothstep(r,r*.72,d)*step(.02,r),0.);}
-      vec4 glass(vec2 v,float ar,float t){vec2 p=vec2((v.x-.5)*ar,v.y);float ph=t*4.6,sx=abs(p.x)-ar*.23;vec2 q=vec2((abs(p.x)-ar*.23)*sign(p.x),p.y+.10);float r=length(q),swept=smoothstep(.93,.90,r)*smoothstep(.16,.20,r)*step(abs(atan(q.x,q.y)),.90),age=since(q,ph)/4.6,wet=mix(.72,clamp(age*.24,0.,.34),swept);
+      vec4 glass(vec2 v,float ar,float t){vec2 p=vec2((v.x-.5)*ar,v.y);float ph=t*4.6;vec2 q=vec2((abs(p.x)-ar*.23)*sign(p.x),p.y+.10);float r=length(q),swept=smoothstep(.93,.90,r)*smoothstep(.16,.20,r)*step(abs(atan(q.x,q.y)),.90),age=since(q,ph)/4.6,wet=mix(.72,clamp(age*.24,0.,.34),swept);
         vec4 a=bead(p,46.,wet,0.),b=bead(p+.31,21.,wet*.55,9.);vec2 e=a.xy;float m=a.z;if(b.z>m){e=b.xy;m=b.z;}
         float ang=.90*cos(ph);vec2 u=vec2(sin(ang),cos(ang));float along=dot(q,u),off=abs(q.x*u.y-q.y*u.x),blade=smoothstep(.0055,.0035,off)*step(.0,along)*step(along,.92)*step(.12,along)+smoothstep(.0105,.0085,off)*step(.42,along)*step(along,.92);
         return vec4(e,m,clamp(blade,0.,1.));}`), gm = new THREE.NodeMaterial(); Object.assign(gm, { transparent: true, depthWrite: false, depthTest: false, fog: false }); gm.vertexNode = vec4(c.x, c.y.mul(2).sub(1), NR.webgpu ? .5 : 0, 1);

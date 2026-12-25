@@ -60,7 +60,7 @@
         if (C > 0) { N = P.k[f] * C + cd * (cd > 0 ? P.bump : P.reb) + P.arb[f] * (C - Math.max(0, cs[i ^ 1])); if (C > .19) N += (C - .19) * 160000; N = U.clamp(N, 0, 26000); down++; if (cd > 1.1) this.landed = Math.max(this.landed, Math.min(1, (cd - 1.1) / 2.6)); }
         q.N = N; q.up = U.clamp(C, .0, .22) - N0 / P.k[f]; Ny += N; Tp += N * a; Tr -= N * b;
       }
-      this.air = down === 0; const mean = Ny / (P.m * g);
+      this.air = down === 0;
       // Drive: engine, clutch, gearbox, slightly limited differential
       const G = (this.gear < 0 ? -P.rev : P.gears[this.gear - 1]) * P.final, dw = P.fwd ? 0 : 2, wr = (w[dw].w + w[dw + 1].w) / 2, er = Math.abs(wr * G) * RPM, open = this.cut > 0;
       // A freewheel lets the car run on when the throttle is closed. On snow its lever is locked, which is what the lever is for.

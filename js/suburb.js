@@ -60,7 +60,7 @@
     return { P, F, R, W, face, plain, shed, fence };
   };
   S.far = (scene, K) => { // K: { B, town, box, drum, lathe, frame, wall, claim, corners, overlap, height, river, houses, mats, bounds }
-    prep(); const { box, drum, frame, claim, height } = K, mine = [], { P, F, R, W, face, plain, shed, fence } = S.kit(K, r, sd, mine), trees = [], beds = [], [rx0, rz0] = px(S.RECT.slice(0, 2)), [rx1, rz1] = px(S.RECT.slice(2)), X1 = K.bounds.X0 + K.bounds.WX;
+    prep(); const { box, drum, frame, claim, height } = K, mine = [], { P, F, R, W, face, plain, shed, fence } = S.kit(K, r, sd, mine), trees = [], beds = [], [rx0, rz0] = px(S.RECT.slice(0, 2)), [rx1, rz1] = px(S.RECT.slice(2));
     const dirOf = (f, x, y, z) => { const a = f(0, 0, 0), c = f(x, y, z); return [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; };
     const free = (o, m) => { for (const u of [-.5, 0, .5]) for (const v of [-.5, 0, .5]) { const p = frame(o.x, o.z, o.h)(u * o.w, 0, v * o.d); if (sd(p[0], p[2]) > m || K.streetSD(p[0], p[2]) > -1 || U.inside(p[0], p[2], K.river) || U.polyDist(p[0], p[2], K.river) < 7) return false; } return !mine.some(q => Math.abs(q.x - o.x) < 40 && K.overlap(q, o)) && !K.houses.some(q => Math.abs(q.x - o.x) < 40 && K.overlap(q, o)); };
     // Larger buildings drawn on the plan

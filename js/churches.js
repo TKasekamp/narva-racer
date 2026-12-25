@@ -4,7 +4,7 @@
 NR.churches = (K) => {
   const { bl, rgb, frame, box, wall, claim, houses, ground, face } = K, P = bl.plain, WHITE = rgb('#f3eee1'), TRIM = rgb('#fbf7ec'), GOLD = [.66, .48, .16], CAP = rgb('#6d7672'), N = [1, 1, 1], uv = [[0, 0], [1, 0], [1, 1], [0, 1]], TAU = 2 * Math.PI;
   const dirOf = (f, x, y, z) => { const a = f(0, 0, 0), c = f(x, y, z); return [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; };
-  const S = (f, d) => (u, y, t) => f(u, y, d + t), NO = (f, d) => (u, y, t) => f(-u, y, -d - t), E = (f, w) => (u, y, t) => f(w + t, y, -u), WE = (f, w) => (u, y, t) => f(-w - t, y, u);
+  const S = (f, d) => (u, y, t) => f(u, y, d + t), NO = (f, d) => (u, y, t) => f(-u, y, -d - t), E = (f, w) => (u, y, t) => f(w + t, y, -u);
   const radial = (f, x, z, r, a) => (u, y, t) => f(x + (r + t) * Math.cos(a) + u * Math.sin(a), y, z + (r + t) * Math.sin(a) - u * Math.cos(a));
   const art = (F, n, u, y, w, h, t = .06) => { const c = NR.keyCell[n]; bl.art.quad(F(u - w / 2, y, t), F(u + w / 2, y, t), F(u + w / 2, y + h, t), F(u - w / 2, y + h, t), [[c[0], c[1]], [c[2], c[1]], [c[2], c[3]], [c[0], c[3]]], N); };
   const slab = (F, u0, u1, y0, y1, t, col, b = P) => { const q = (a, c, d, e) => b.quad(a, c, d, e, uv, col); q(F(u0, y0, t), F(u1, y0, t), F(u1, y1, t), F(u0, y1, t)); q(F(u0, y1, t), F(u1, y1, t), F(u1, y1, 0), F(u0, y1, 0)); q(F(u0, y0, 0), F(u1, y0, 0), F(u1, y0, t), F(u0, y0, t)); q(F(u0, y0, 0), F(u0, y0, t), F(u0, y1, t), F(u0, y1, 0)); q(F(u1, y0, t), F(u1, y0, 0), F(u1, y1, 0), F(u1, y1, t)); };

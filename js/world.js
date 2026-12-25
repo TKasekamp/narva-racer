@@ -13,17 +13,22 @@
   const SOUTH = NR.south.streets(), SEG2 = [], both = [], JOIN = [NR.toWorld([0, 2425])[1], NR.toWorld([0, 2475])[1]]; SOUTH.forEach(s => { for (const g of PV.segs(s)) SEG2.push({ ...g, n: s.n }); }); both.push(...SEGS, ...SEG2);
   const near = (z) => z < JOIN[0] ? SEGS : z > JOIN[1] ? SEG2 : both;
 
+  // Only the streets that can be the nearest somewhere in a 16 m square, remembered per square: start-up asks a million times
+  const lookup = (width, use) => { const M = new Map(), R = 8 * Math.SQRT2 + .01; return (x, z) => { const S = near(z), i = Math.floor(x / 16), j = Math.floor(z / 16), k = ((i + 4096) * 8192 + j + 4096) * 3 + (S === SEGS ? 0 : S === SEG2 ? 1 : 2); let l = M.get(k);
+    if (!l) { const cx = i * 16 + 8, cz = j * 16 + 8, all = use ? S.filter(use) : S, D = all.map(g => width(g) - U.segDist(cx, cz, g.a, g.b)); let m = -1e9; for (const d of D) if (d > m) m = d; M.set(k, l = all.filter((g, n) => D[n] >= m - 2 * R)); } return l; }; };
+  const nearest = lookup(g => g.w), named = lookup(g => g.w, g => g.n), paved = lookup(g => g.w + (g.st.bridge ? 3 : 0));
+
   // Signed distance to the nearest street edge, positive inside a street.
   W.streetSD = (x, z) => {
-    let m = -1e9; const S = near(z);
+    let m = -1e9; const S = nearest(x, z);
     for (let i = 0; i < S.length; i++) { const g = S[i], d = g.w - U.segDist(x, z, g.a, g.b); if (d > m) m = d; }
     return m;
   };
-  W.streetAt = (x, z) => { let m = -2, n = null; for (const g of near(z)) if (g.n) { const d = g.w - U.segDist(x, z, g.a, g.b); if (d > m) { m = d; n = g.n; } } return n; };
+  W.streetAt = (x, z) => { let m = -2, n = null; for (const g of named(x, z)) { const d = g.w - U.segDist(x, z, g.a, g.b); if (d > m) { m = d; n = g.n; } } return n; };
 
   // What each street is paved with: paving.js
   const SURFACE = W.SURFACE = PV.SURFACE;
-  W.surface = (x, z) => { let m = -1e9, b = 'cobble'; const S = near(z); for (let i = 0; i < S.length; i++) { const g = S[i], d = g.w - U.segDist(x, z, g.a, g.b) + (g.st.bridge ? 3 : 0); if (d > m) { m = d; b = (g.wide ? PV.pick(g, g.w - d) : g.pv).pave; } } return SURFACE[b]; };
+  W.surface = (x, z) => { let m = -1e9, b = 'cobble'; const S = paved(x, z); for (let i = 0; i < S.length; i++) { const g = S[i], d = g.w - U.segDist(x, z, g.a, g.b) + (g.st.bridge ? 3 : 0); if (d > m) { m = d; b = (g.wide ? PV.pick(g, g.w - d) : g.pv).pave; } } return SURFACE[b]; };
 
   // ---------- heights ----------
 
@@ -80,7 +85,6 @@
   // ---------- textures ----------
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const tex = (c, srgb = true, rep = true) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
-  const grey = (v) => { v = Math.round(v); return `rgb(${v},${v},${v})`; };
   // ---------- geometry builder ----------
   const seed = (x, y, z) => { const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return s - Math.floor(s); };
   class B {
@@ -250,10 +254,10 @@
   NR.TREEZ = [[[2622, 2012], [2645, 2000], [2692, 2016], [2655, 2070], [2630, 2076]], [[2355, 1922], [2412, 1926], [2428, 1962], [2400, 1988], [2388, 2048], [2352, 2052]], [[2305, 2100], [2345, 2070], [2385, 2070], [2385, 2136], [2320, 2136]], [[2540, 1905], [2560, 1890], [2590, 1960], [2600, 1998], [2545, 1955]], [[2350, 2262], [2405, 2245], [2430, 2300], [2380, 2318], [2352, 2300]], [[2799, 2355], [2826, 2354], [2828, 2376], [2812, 2372]], [[2776, 2284], [2800, 2274], [2816, 2280], [2802, 2294]], [[2290, 2345], [2420, 2385], [2415, 2460], [2290, 2460]], [[2509, 2204], [2522, 2203], [2543, 2207], [2543, 2212], [2512, 2208], [2513, 2230], [2538, 2227], [2538, 2233], [2516, 2233], [2509, 2228]]].map(z => z.map(NR.toWorld));
   function trees(scene) {
     const spots = [], yardT = []; town.yards(fits, spots, yardT); NR.yards.town(U.rng(1871)); NR.TREEZ.forEach((z, i) => { const xs = z.map(p => p[0]), zs = z.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), n = (x1 - x0) * (z1 - z0) / (i === 0 ? 45 : 110) | 0;
-      for (let k = 0; k < n; k++) { const x = U.lerp(x0, x1, rnd()), q = U.lerp(z0, z1, rnd()); if (!U.inside(x, q, z) || NR.squares.inMarket(x, q, 3) || W.streetSD(x, q) > -2.5 || U.inside(x, q, RIVER)) continue; const o = { x, z: q, h: 0, w: 3, d: 3 }; o.c = corners(o); if (houses.some(h => !h.res && overlap(o, h))) continue; const u = rnd(); spots.push([x, q, i ? 1 : .9, u < .5 ? 'linden' : u < .9 ? 'maple' : 'birch']); } });
+      for (let k = 0; k < n; k++) { const x = U.lerp(x0, x1, rnd()), q = U.lerp(z0, z1, rnd()); if (!U.inside(x, q, z) || NR.squares.inMarket(x, q, 3) || W.streetSD(x, q) > -2.5 || U.inside(x, q, RIVER)) continue; const o = { x, z: q, h: 0, w: 3, d: 3 }; o.c = corners(o); if (houses.near(x, q, 2.2).some(h => !h.res && overlap(o, h))) continue; const u = rnd(); spots.push([x, q, i ? 1 : .9, u < .5 ? 'linden' : u < .9 ? 'maple' : 'birch']); } });
     for (const [x, y, s] of NR.SUBURB.bushes) spots.push([...NR.toWorld([x, y]), s * 2.6, 'lilac']); const flowers = [];  for (const s of spots) if (!s[3]) s.splice(2, 2, .85 + rnd() * .3, rnd() < .7 ? 'apple' : 'lilac'); NR.green.town(spots, yardT, flowers, town.people); NR.tufts(scene, flowers, sampleG, 'flower');
     NR.trees(scene, spots, sampleG);
-    const tf = yardT; for (const s of STREETS) if (!s.bridge) { const loose = PV.loose(s); for (const p of s.rs) for (const o of [-1, 1]) for (let k = 0; k < (loose ? 14 : 2); k++) { const d = s.w + (loose ? -.35 + rnd() * rnd() * 7 : -.05 + rnd() * .3), u = rnd() * 6, x = p.x - Math.sin(p.h) * d * o + Math.cos(p.h) * u, z = p.z + Math.cos(p.h) * d * o + Math.sin(p.h) * u; if (W.streetSD(x, z) < .5 && !(houses.some(h => (h.x - x) ** 2 + (h.z - z) ** 2 < 150 && Math.abs((x - h.x) * Math.cos(h.h) + (z - h.z) * Math.sin(h.h)) < h.w / 2 && Math.abs((z - h.z) * Math.cos(h.h) - (x - h.x) * Math.sin(h.h)) < h.d / 2))) tf.push([x, z, loose ? .5 + rnd() * .8 : .22 + rnd() * .3]); } } NR.tufts(scene, tf, sampleG); W.tufts = tf.length;
+    const tf = yardT; for (const s of STREETS) if (!s.bridge) { const loose = PV.loose(s); for (const p of s.rs) for (const o of [-1, 1]) for (let k = 0; k < (loose ? 14 : 2); k++) { const d = s.w + (loose ? -.35 + rnd() * rnd() * 7 : -.05 + rnd() * .3), u = rnd() * 6, x = p.x - Math.sin(p.h) * d * o + Math.cos(p.h) * u, z = p.z + Math.cos(p.h) * d * o + Math.sin(p.h) * u; if (W.streetSD(x, z) < .5 && !(houses.near(x, z, 0).some(h => (h.x - x) ** 2 + (h.z - z) ** 2 < 150 && Math.abs((x - h.x) * Math.cos(h.h) + (z - h.z) * Math.sin(h.h)) < h.w / 2 && Math.abs((z - h.z) * Math.cos(h.h) - (x - h.x) * Math.sin(h.h)) < h.d / 2))) tf.push([x, z, loose ? .5 + rnd() * .8 : .22 + rnd() * .3]); } } NR.tufts(scene, tf, sampleG); W.tufts = tf.length;
 
   }
   function poles(scene, list = STREETS, out = -.3) { // wooden telegraph poles and wires along the main streets
@@ -365,7 +369,7 @@
     const TC = 4, tx = Math.ceil(WX / TC), tz = Math.ceil(WZ / TC), tops = new Float32Array(tx * tz); for (let j = 0; j < tz; j++) for (let i = 0; i < tx; i++) tops[j * tx + i] = sampleG(X0 + (i + .5) * TC, Z0 + (j + .5) * TC); for (const h of W.solidClaims) { const c = Math.cos(h.h), s = Math.sin(h.h), y = h.ey || sampleG(h.x, h.z) + 7; for (let a = -h.w / 2 + 1; a <= h.w / 2; a += 3) for (let b = -h.d / 2 + 1; b <= h.d / 2; b += 3) { const i = (h.x + a * c - b * s - X0) / TC | 0, j = (h.z + a * s + b * c - Z0) / TC | 0; if (i >= 0 && j >= 0 && i < tx && j < tz) tops[j * tx + i] = Math.max(tops[j * tx + i], y); } }
     const cr = (a, b, t) => [U.lerp(bA[0], bB[0], t) + bD[1] * a, U.lerp(bA[1], bB[1], t) - bD[0] * a], piers = W.bridge.piers.map(t => [...cr(BR.w + 2, 0, t), bD[1], -bD[0], 2.3]);
     W.river = NR.river(scene, { ...LK, ...LAND, ...sh, bounds: NR.south.whole, piers, sun, show: [...W.solids, ...W.treeMeshes, NR.south.box], tops: (x, z) => { if (z > Z1) return NR.south.tops(x, z); const i = (x - X0) / TC | 0, j = (z - Z0) / TC | 0; return x < X0 || z < Z0 || i >= tx || j >= tz ? 0 : tops[j * tx + i]; } });
-    NR.kreenholm.water(NR.south.box, NR.waterKit); NR.wx.build(scene, { streets: [...STREETS, ...SOUTH], houses, height: W.height, sd: W.streetSD, lanterns: town.lanterns, bounds: NR.south.whole }); W.houseCount = houses.filter(h => !h.wall && !h.small).length;
+    NR.kreenholm.water(NR.south.box, NR.waterKit); NR.wx.build(scene, { streets: [...STREETS, ...SOUTH], houses, height: W.height, sd: W.streetSD, lanterns: town.lanterns, bounds: NR.south.whole });
   };
 
   // ---------- rally stage: smoothed line, corridor, notes, bales ----------

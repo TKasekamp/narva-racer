@@ -60,7 +60,7 @@
   let RM; S.rockMat = () => { if (RM) return RM; const { vec3, positionWorld: P, mix, smoothstep } = TSL, wn = NR.tex.wn.wn, m = new THREE.MeshStandardNodeMaterial({ vertexColors: false, roughness: .95, envMapIntensity: .7 }), bed = wn(vec3(P.x.mul(.07), P.y.mul(3.1), P.z.mul(.07))), crack = wn(P.mul(vec3(1.3, .5, 1.3))), f = wn(P.mul(4.7)), up = smoothstep(.5, .9, TSL.normalWorldGeometry.y), moss = smoothstep(.40, .62, wn(P.mul(.55)).mul(.6).add(f.mul(.25)).add(up.mul(.28))); m.colorNode = TSL.vec4(mix(vec3(.40, .365, .295).mul(smoothstep(.22, .62, bed).mul(.75).add(.38)).mul(smoothstep(.28, .5, crack).mul(.4).add(.62)).mul(f.mul(.55).add(.72)), vec3(.085, .095, .035).mul(f.mul(.8).add(.6)), moss.mul(.85)).mul(TSL.vertexColor().rgb), 1); return RM = m; };
 
   // ---------- houses, fences, churches ----------
-  let K, r, mine = [], plainLots = [], gardens = [], tuft = [], fenceB; S.marks = [];
+  let K, r, mine = [], plainLots = [], gardens = [], fenceB; S.marks = [];
   S.mark = (name, x, z, h, w, d, ey, reach) => { S.marks.push({ name, x, z, h, w, d, ey, reach: reach || 60, south: true }); };
   const CH = S.CH = {}; // churches: ground plans kept clear of houses
   S.near = (kit) => { K = kit; r = U.rng(1896); const { claim, houses, fits, town, box, bl, frame, ground } = K, add = (o) => { o.south = true; houses.push(o); return o; };

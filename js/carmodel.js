@@ -64,7 +64,7 @@
     for (const o of panes) { add(patch(o, .004), glass); if (!ghost) { add(line(o, .003, .0095), seam); } } if (!ghost) for (const o of panes.slice(0, 6)) add(line(o, .010, .004), chrome);
     if (!ghost) {
       for (const s of [-1, 1]) {
-        const bx = (x) => (a) => [x, s * a]; // door shuts, waist moulding, sill
+ // door shuts, waist moulding, sill
         for (const [x, x2] of [[.36, .40], [-.315, -.315], [-.965, -1.0]]) add(path((t) => [U.lerp(x, x2, t), s * U.lerp(.40, .97, t)], .0042, -.001, 26), seam); add(path((t) => [U.lerp(-1.0, .40, t), s * .968], .004, 0, 26), seam); add(path((t) => [U.lerp(-.97, .36, t), s * .395], .0035, 0, 26), seam);
         add(path((t) => [U.lerp(-1.86, 1.55, t), s * .665], .0062, .003, 70), chrome);
         for (const x of [-.20, -.86]) { const p = S(x, s * .715, .035), q = S(x + .1, s * .715, .035); add(tube([S(x - .005, s * .715, .0), p, q], .009, 14), chrome); add(new THREE.CylinderGeometry(.017, .017, .012, 14).rotateX(Math.PI / 2), chrome, body, ...S(x - .005, s * .715, .004).toArray()); }

@@ -10,7 +10,7 @@
   U.segDist = (x, z, a, b) => {
     const dx = b[0] - a[0], dz = b[1] - a[1], l = dx * dx + dz * dz;
     const t = l ? U.clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l, 0, 1) : 0;
-    return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
+    const u = x - a[0] - dx * t, v = z - a[1] - dz * t; return Math.sqrt(u * u + v * v); // much faster than Math.hypot
   };
   U.polyDist = (x, z, p) => { let m = 1e9; for (let i = 1; i < p.length; i++) m = Math.min(m, U.segDist(x, z, p[i - 1], p[i])); return m; };
   U.inside = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };

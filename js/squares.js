@@ -11,7 +11,7 @@
 
   // ---------- things that stand on squares; f: local frame, y: ground ----------
   const sheet = (b, P, c) => { b.quad(...P, uv, c); b.quad(P[3], P[2], P[1], P[0], uv, c); };
-  const kit = S.kit = (K) => { const { frame, box, drum, face } = K, W = K.wood, P = K.plain, one = (p) => K.rnd() < p, pick = (a) => a[K.rnd() * a.length | 0], T = {};
+  const kit = S.kit = (K) => { const { frame, box, drum, face } = K, W = K.wood, P = K.plain, pick = (a) => a[K.rnd() * a.length | 0], T = {};
     const art = T.art = (f, n, x, y, z, w, h) => { const c = NR.keyCell[n]; K.art.quad(f(x - w / 2, y, z), f(x + w / 2, y, z), f(x + w / 2, y + h, z), f(x - w / 2, y + h, z), [[c[0], c[1]], [c[2], c[1]], [c[2], c[3]], [c[0], c[3]]], [1, 1, 1]); }, turn = (f, a, x = 0, z = 0) => { const p = f(x, 0, z), q = f(x + Math.cos(a), 0, z + Math.sin(a)); return frame(p[0], p[2], Math.atan2(q[2] - p[2], q[0] - p[0])); }; T.turn = turn;
     const pile = (f, x, z, y, kind) => { // what lies on the counter
       if (kind === 'fish') { box(W, f, x - .5, x + .5, z - .3, z + .3, y, y + .12, [.45, .42, .36], 1); for (let i = 0; i < 9; i++) box(P, f, x - .42 + i * .1, x - .36 + i * .1, z - .2 + (i % 3) * .03, z + .18, y + .12, y + .17, i % 2 ? [.46, .50, .52] : [.33, .36, .38]); }
@@ -41,7 +41,7 @@
     row(20, 42, 5.5, -1, 'meat'); row(20, 42, -5.5, 1, 'fish'); row(46, 62, 12, -1, 'dairy'); row(46, 62, -10, 1, 'dairy'); for (const z of [-1.5, 5]) row(48, 92, z, z < 0 ? -1 : 1, 'cloth'); for (const z of [-17, -9, 13, 21]) row(66, 100, z, z < 0 ? 1 : -1, z % 2 ? 'cloth' : 'greens'); for (const z of [-18, -11, -4, 3, 10, 17]) row(98, 132, z, z % 2 ? 1 : -1, 'greens');
     for (let i = 0; i < 7; i++) { const p = M(134 + (i % 2) * 2.6, 0, -18 + i * 6); if (S.inMarket(p[0], p[2])) T.logs(frame(p[0], p[2], H + Math.PI / 2 + (r() - .5) * .3), ground(p[0], p[2])); }
     // pumps, buses and a taxi board near the entrance
-    { const y = (p) => ground(p[0], p[2]); for (const x of [7.5, 9.8]) { const p = M(x, 0, 0); if (clear(p[0], p[2], .5)) T.pump(frame(p[0], p[2], H), y(p)); } { const p = M(12.5, 0, -.8); T.board(frame(p[0], p[2], H + Math.PI / 2), y(p), 'BENSIIN'); } let n = 0; for (const [x, z, c] of [[60, -23, [.14, .22, .34]], [69, -25, [.36, .10, .08]]]) { const p = M(x, 0, z); if (clear(p[0], p[2], .3)) { T.bus(frame(p[0], p[2], .34 + (n ? Math.PI : Math.PI)), y(p), c); n++; } } S.buses = n; }
+    { const y = (p) => ground(p[0], p[2]); for (const x of [7.5, 9.8]) { const p = M(x, 0, 0); if (clear(p[0], p[2], .5)) T.pump(frame(p[0], p[2], H), y(p)); } { const p = M(12.5, 0, -.8); T.board(frame(p[0], p[2], H + Math.PI / 2), y(p), 'BENSIIN'); } let n = 0; for (const [x, z, c] of [[60, -23, [.14, .22, .34]], [69, -25, [.36, .10, .08]]]) { const p = M(x, 0, z); if (clear(p[0], p[2], .3)) { T.bus(frame(p[0], p[2], .34 + (n ? Math.PI : Math.PI)), y(p), c); n++; } } }
     NR.world.keyList.push({ ...claim(...px(2372, 2373.5), H, 10, 10), name: 'Peetri turg', spot: true, reach: 40 });
 
     // the market has a mesh of its own, left out from afar: houses hide it from most streets

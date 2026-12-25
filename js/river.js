@@ -97,5 +97,5 @@
     const place = (t) => { K.boats.forEach(([x, z, h, s, free], i) => { const w = t * .9 + s * 40, y = free ? h + Math.sin(t * .11 + s * 9) * .22 : h; e.set(Math.sin(w) * .035, -y, Math.sin(w * .73 + 1) * .018, 'YXZ'); M.compose(p.set(x + (free ? Math.sin(t * .07 + s) * .9 : 0), Math.sin(w * .6) * .025, z), q.setFromEuler(e), one); im.setMatrixAt(i, M); }); im.instanceMatrix.needsUpdate = true; };
     place(0); return (t) => { tick(t); place(t); };
   };
-  NR.mirror = (R, scene, cam, sure) => { if (refl) refl.draw(R, scene, cam, sure); }; NR.mirrorQ = (n) => { quality = n; }; NR.mirrorInfo = () => refl;
+  NR.mirror = (R, scene, cam, sure) => { if (refl) refl.draw(R, scene, cam, sure); }; NR.mirrorQ = (n) => { quality = n; };
 })();

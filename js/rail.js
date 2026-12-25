@@ -3,7 +3,7 @@
 // number of the bridge spans, the look of the station, signals and sidings are guesses.
 (function () {
   const U = NR.U, D = NR.SOUTH, S = NR.south, R = NR.rail = {}, Y = D.railY, px = S.px, Q01 = [[0, 0], [1, 0], [1, 1], [0, 1]];
-  const LINE = U.resample(S.rail, 2), LEN = LINE.length * 2 - 2, at = R.at = (s) => { const f = U.clamp(s / 2, 0, LINE.length - 1.001), i = f | 0, a = LINE[i], b = LINE[i + 1], t = f - i; return { x: U.lerp(a.x, b.x, t), z: U.lerp(a.z, b.z, t), h: Math.atan2(LINE[Math.min(LINE.length - 1, i + 4)].z - LINE[Math.max(0, i - 3)].z, LINE[Math.min(LINE.length - 1, i + 4)].x - LINE[Math.max(0, i - 3)].x) }; };
+  const LINE = U.resample(S.rail, 2), at = R.at = (s) => { const f = U.clamp(s / 2, 0, LINE.length - 1.001), i = f | 0, a = LINE[i], b = LINE[i + 1], t = f - i; return { x: U.lerp(a.x, b.x, t), z: U.lerp(a.z, b.z, t), h: Math.atan2(LINE[Math.min(LINE.length - 1, i + 4)].z - LINE[Math.max(0, i - 3)].z, LINE[Math.min(LINE.length - 1, i + 4)].x - LINE[Math.max(0, i - 3)].x) }; };
   const near = (x, z) => { let b = 1e9, s = 0; LINE.forEach((p, i) => { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < b) { b = d; s = i * 2; } }); return s; }, sx = (x) => { const w = px(x, 0)[0]; let i = 0; while (i < LINE.length - 1 && LINE[i].x < w) i++; return i * 2; };
   const XING = R.crossing = px(...D.crossing), sX = near(...XING), sStop = sX + 30, sW = sx(1560), sE = sx(3440), GAUGE = 1.524;
   R.ground = ({ path, e }) => { path(e, S.rail, 11, 'rgb(0,215,0)'); };

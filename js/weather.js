@@ -6,12 +6,12 @@
   // wet, snow, rain, lamp (street lamps), win (lit windows), home (share of windows with somebody in), day (daylight on smoke, dust and birds)
   const X = NR.wx = { wet: un(0), snow: un(0), rain: un(0), lamp: un(0), win: un(0), home: un(0), day: un(V3(1, 1, 1)), t: un(0), shade: un(0), car: un(V3()), dir: un(V3(1, 0, 0)), beam: un(V3()), id: 'clear', level: 2 };
 
-  // grip: share of the dry grip on each paving. road: times, ghosts and medals are kept apart only for dry, wet and snowy roads, so everything dry has exactly the dry grip.
+  // grip: share of the dry grip on each paving, from paving.js. road: times, ghosts and medals are kept apart only for dry, wet and snowy roads, so everything dry has exactly the dry grip.
   // medal: medal times against those on a dry road, from test runs.
   const C = X.list = {
     clear: { name: 'Clear day', air: {} },
     overcast: { name: 'Overcast', exposure: 1.75, colour: .74, shade: .8, day: [.80, .80, .80], air: { sun: [-.42, .84, .36], light: 0, haze: 1, sky: .55, cover: 1, base: 900, top: 2300, dense: 1.2, cirrus: 0, cloudLight: [.75, .75, .74], cloudShade: [1.32, 1.36, 1.40], fog: .00055, mist: .0004, mistTop: 14, veil: [.60, .62, .64, .94], street: .62 } },
-    rain: { name: 'Rain', exposure: 1.85, colour: .78, shade: .8, wet: 1, rain: 1, win: .5, home: .16, day: [.55, .56, .58], grip: { sett: .66, cobble: .72, worn: .72, macadam: .82, gravel: .88, plank: .64 }, road: 'wet', medal: { forts: 1.14, town: 1.20, falls: 1.13, station: 1.18 },
+    rain: { name: 'Rain', exposure: 1.85, colour: .78, shade: .8, wet: 1, rain: 1, win: .5, home: .16, day: [.55, .56, .58], grip: NR.PV.grip('wet'), road: 'wet', medal: { forts: 1.14, town: 1.20, falls: 1.13, station: 1.18 },
       air: { sun: [-.42, .84, .36], light: 0, haze: 1, sky: .4, cover: 1, base: 600, top: 2300, dense: 1.6, cirrus: 0, cloudLight: [.5, .5, .5], cloudShade: [.92, .97, 1.03], fog: .0021, mist: .0008, mistTop: 16, veil: [.40, .425, .455, .97], street: .42 } },
     mist: { name: 'Morning mist', exposure: 1.7, colour: .86, shade: .3, wet: .22, day: [.85, .80, .74], win: .3, home: .10,
       air: { sun: [.90, .24, .30], light: 2.1, lightColor: [1, .72, .46], haze: 3.2, sky: .72, cover: .40, dense: .7, cirrus: .8, cloudLight: [1.8, 1.45, 1.1], cloudShade: [.42, .46, .54], fog: .0014, mist: .0080, mistTop: 13, veil: [.80, .755, .69, .55], street: .45 } },
@@ -19,7 +19,7 @@
       air: { sun: [-.985, .125, -.10], light: 2.5, lightColor: [1, .47, .17], haze: 1.5, sky: .62, cover: .46, dense: .8, cirrus: 1, cloudLight: [1.7, .85, .42], cloudShade: [.26, .24, .32], fog: .0004, mist: .0009, mistTop: 11, street: .30 } },
     night: { name: 'Summer night', exposure: 2.9, colour: .86, lamp: 1, win: .42, home: .30, day: [.075, .085, .115], shade: .7,
       air: { sun: [-.32, .035, -.95], light: 0, haze: .8, sky: .20, tint: [.72, .92, 1.5], cover: .38, dense: .8, cirrus: .7, cloudLight: [.06, .05, .06], cloudShade: [.050, .062, .105], fog: .0005, mist: .0011, mistTop: 12, street: .05 } },
-    winter: { name: 'Winter', extra: true, exposure: 1.5, colour: .82, snow: 1, win: .55, home: .22, shade: .35, day: [.86, .88, .92], grip: { sett: .64, cobble: .66, worn: .65, macadam: .67, gravel: .69, plank: .62 }, road: 'snow', medal: { forts: 1.29, town: 1.27, falls: 1.25, station: 1.29 },
+    winter: { name: 'Winter', extra: true, exposure: 1.5, colour: .82, snow: 1, win: .55, home: .22, shade: .35, day: [.86, .88, .92], grip: NR.PV.grip('snow'), road: 'snow', medal: { forts: 1.28, town: 1.27, falls: 1.27, station: 1.31 },
       air: { sun: [-.60, .30, .74], light: 2.0, lightColor: [1, .78, .58], haze: 1.6, sky: .80, cover: .62, dense: .7, cirrus: .9, cloudLight: [1.7, 1.55, 1.38], cloudShade: [.56, .60, .68], fog: .0009, mist: .0009, mistTop: 14, veil: [.80, .82, .86, .45], street: .75 } },
   };
   for (const k in C) C[k] = { wet: 0, snow: 0, rain: 0, lamp: 0, win: 0, home: 0, shade: 0, day: [1, 1, 1], exposure: 1.7, colour: .93, grip: {}, road: 'dry', id: k, ...C[k] };

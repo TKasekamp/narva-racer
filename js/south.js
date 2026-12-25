@@ -14,9 +14,9 @@
   S.railDist = (x, z) => U.polyDist(x, z, RAIL); S.inUpper = (x, z) => UP.some(p => U.inside(x, z, p));
 
   // ---------- streets ----------
-  let ST; S.streets = () => ST || (ST = D.streets.map(s => { const pts = PX(s.p), rs = U.resample(pts, 6), e = pts[pts.length - 1], l = rs[rs.length - 1]; rs.push({ x: e[0], z: e[1], s: l.s + 3, h: l.h }); return { ...s, pts, rs, sides: s.lots ? 'LR' : '', south: true, pave: s.pave || (s.w > 4.5 ? 'cobble' : 'worn') }; }));
+  let ST; S.streets = () => ST || (ST = D.streets.map(s => { const pts = PX(s.p), rs = U.resample(pts, 6), e = pts[pts.length - 1], l = rs[rs.length - 1]; rs.push({ x: e[0], z: e[1], s: l.s + 3, h: l.h }); return NR.PV.set({ ...s, pts, rs, sides: s.lots ? 'LR' : '', south: true }); }));
   const LANES = D.lanes.map(([w, ...p]) => ({ w, pts: PX(p) })), laneSD = (x, z) => { let m = -1e9; for (const s of LANES) for (let i = 1; i < s.pts.length; i++) m = Math.max(m, s.w - U.segDist(x, z, s.pts[i - 1], s.pts[i])); return m; };
-  Object.defineProperty(S, 'border', { get: () => [...S.streets().filter(s => s.p.some(p => p[1] < 2560)), ...LANES.map(l => { const rs = U.resample(l.pts, 6); return { ...l, rs, sides: 'LR', pave: 'gravel' }; })] });
+  Object.defineProperty(S, 'border', { get: () => [...S.streets().filter(s => s.p.some(p => p[1] < 2560)), ...LANES.map(l => { const rs = U.resample(l.pts, 6); return { ...l, rs, sides: 'LR', pave: 'gravel', opt: {} }; })] });
 
   // ---------- heights ----------
   let G, SD; const HP = [...NR.HEIGHTS, ...D.heights].map(h => [...px(h[0], h[1]), h[2]]);
@@ -117,7 +117,7 @@
     for (const s of S.streets()) if (s.trees) for (const p of U.resample(s.pts, 9.5)) for (const k of [-1, 1]) { const q = [p.x - Math.sin(p.h) * k * (s.w + 1.3), p.z + Math.cos(p.h) * k * (s.w + 1.3)]; if (K.streetSD(...q) < -.9 && !K.houses.some(o => o.south && Math.hypot(o.x - q[0], o.z - q[1]) < Math.min(o.w, o.d) / 2 + 1)) trees.push([...q, .95 + r() * .2]); }
     const block = (q, m) => K.houses.some(o => o.south && Math.abs(o.x - q[0]) < 70 && Math.abs(o.z - q[1]) < 70 && K.overlap(o, K.claim(q[0], q[1], 0, m, m))); for (const [cx, cy, R, n] of D.trees) for (let i = 0; i < n; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * R, q = px(cx + Math.cos(a) * d, cy + Math.sin(a) * d); if (ok(q, 2.5) && !block(q, 3.5) && !U.inside(...q, RIVER) && S.railDist(...q) > 17) trees.push([...q, .75 + r() * .4]); }
     for (const [c, a, b] of [[D.churches.alex, 27, 17], [D.churches.resur, 34, 25]]) { const [x, z] = px(...c); for (let i = 0; i < 14; i++) { const t = (i + .5) / 14 * 6.28, q = [x + Math.cos(t) * a, z + Math.sin(t) * b]; if (ok(q, 1.5) && !block(q, 2)) trees.push([...q, .5 + r() * .15]); } }
-    for (const s of S.streets()) if (s.pave === 'macadam' || s.pave === 'gravel') for (const p of s.rs) for (const k of [-1, 1]) for (let i = 0; i < (s.e ? 9 : 4); i++) { const d = s.w + .1 + r() * r() * 7, q = [p.x - Math.sin(p.h) * d * k + Math.cos(p.h) * r() * 6, p.z + Math.cos(p.h) * d * k + Math.sin(p.h) * r() * 6]; if (K.streetSD(...q) < -.05 && !block(q, .5)) rough.push([...q, .5 + r() * .8]); }
+    for (const s of S.streets()) if (NR.PV.loose(s)) for (const p of s.rs) for (const k of [-1, 1]) for (let i = 0; i < (s.e ? 9 : 4); i++) { const d = s.w + .1 + r() * r() * 7, q = [p.x - Math.sin(p.h) * d * k + Math.cos(p.h) * r() * 6, p.z + Math.cos(p.h) * d * k + Math.sin(p.h) * r() * 6]; if (K.streetSD(...q) < -.05 && !block(q, .5)) rough.push([...q, .5 + r() * .8]); }
     // meshes
     const n0 = S.box.children.length; const pt = { bounds: B, streets: S.streets(), houses: K.houses.filter(h => h.south), rnd: U.rng(1912), geo: geometry(), low: geometry(8), under: (c) => NR.kreenholm.ground(c, r), over: (c) => NR.rail.ground(c) }; K.paint(pt); whole = pt.whole;
     const soil = S.box.children.slice(n0, n0 + 1), put = (b, m, size, o = {}) => { if (!b.p.length) return []; const g = NR.chunk(b.mesh(m), size); if (o.noBake) g.traverse(q => { q.userData.noBake = true; }); S.box.add(g); if (o.end) for (const q of g.children) { const c = q.geometry.boundingSphere.center; NR.lod(scene, c.x, c.z, 0, o.end, [q]); } return g.children; };

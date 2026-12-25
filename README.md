@@ -60,7 +60,7 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 | Ivangorod moat | The plan marks a slope before the walls. A shallow dry ditch is a **guess**, and the path to the gate is only partly after the plan |
 | Heights | **Estimated**. The plan has no spot heights |
 | Street widths | Approximate and adjusted for driving |
-| Road surfaces | **Guessed**, street by street: granite setts on the main streets, fieldstones on the others, worn stones in the narrow lanes, gravel by the river. Patches, puddles and wear are random |
+| Road surfaces | Most streets were cobbles or split stone with potholes, and 46.5 x 5 m on Joala street were set in cement in 1934 (engineering paper of 1935; the spot on the street is **guessed**). Photos of the 1920s and 30s give the small even cobbles on Suur, Turu and the Town Hall square, the coarse cobbles with a gutter down the middle and big flags on Koidu, cobbles on Rahu and Hermanni, and a pale road without stones east of the bridge. **Guessed**: setts on Rüütli and Viru, split stone, macadam, gravel, sand and earth on all other streets and where they change, stone colours, crossings, rows along the kerbs, gutter on Mäe, repairs, potholes, dung, straw and gratings. No source mentions asphalt, so there is none |
 | The car | A late-1930s saloon in general. Not a copy of one make; weight, engine and gearing are typical values, not measured |
 | The rally | Fictional |
 
@@ -137,6 +137,7 @@ The other shops and signs, horse carts, parked cars, back yards and people are i
 - `js/churches.js`: the Transfiguration cathedral and St John's
 - `js/keybuildings.js`: the other real buildings, and the painted signs, posters and street plates
 - `js/squares.js`: Peetri market, Town Hall square, bastion walls, Pimeaed, Hahn's staircase
+- `js/paving.js`: what every street is paved with, its grip, roughness and sound
 - `js/town.js`: the invented houses, back yards and street life
 - `js/castles.js`: Hermann Castle and Ivangorod
 - `js/textures.js`: surface materials

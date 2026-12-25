@@ -31,6 +31,17 @@
     gravel: [0.012, `float g=fbm(u,8.),f=fbm(u+.4,120.);vec3 d=mix(vec3(.17,.135,.095),vec3(.275,.225,.165),g)*(.72+.56*f);h=.2+.25*g+.12*f;c=d;r=.96;
       vec4 a=vor(u*70.,70.,.95);float s=step(.42,h1(a.yz+2.))*smoothstep(.05,.2,a.x);h+=s*.28*(1.-a.w);c=mix(c,granite(h1(a.yz),h1(a.yz+4.))*1.12,s*.85);
       vec4 b=vor(u*26.+.3,26.,1.);float q=step(.8,h1(b.yz+8.))*smoothstep(.12,.3,b.x);h+=q*.5*(1.-b.w);c=mix(c,granite(h1(b.yz+3.),h1(b.yz+6.))*1.2,q);`],
+    // Split stone: small, sharp-edged pieces, wedged close, each face tilted its own way
+    split: [0.013, `vec2 q=u*22.+(vec2(fbm(u,9.),fbm(u+.41,9.))-.5)*1.1;vec4 v=vor(q,22.,.98);float k=h1(v.yz+3.),t=h1(v.yz+29.),g=fbm(u,80.),e=v.x-.035*g;float m=smoothstep(.018,.06,e);float tl=h1(v.yz+61.);
+      h=smoothstep(.01,.13,e)*(.52+.34*t+.22*(tl-.5))+g*.10;vec3 st=mix(granite(k,t),mix(vec3(.38,.36,.31),vec3(.50,.47,.40),t),step(.45,h1(v.yz+51.)));c=mix(vec3(.17,.145,.11)*(.6+.8*g),st*vec3(.88,.85,.80)*(.55+.85*g)*(.75+.5*k),m);c*=mix(.66,1.,smoothstep(.05,.6,h));r=mix(.96,.74+.1*k,m);`],
+    // Crushed stone rolled hard, its gaps filled with stone dust
+    macadam: [0.005, `float g=fbm(u,7.),f=fbm(u+.4,130.);vec3 d=mix(vec3(.25,.22,.17),vec3(.42,.38,.31),g)*(.72+.52*f);h=.35+.18*g+.10*f;c=d;r=.93;vec4 a=vor(u*62.,62.,1.);float k=h1(a.yz+5.),s=step(.30,k)*smoothstep(.03,.12,a.x)*smoothstep(.30,.62,fbm(u+.15,9.)+.12*f);
+      h+=s*.22;c=mix(c,granite(k,h1(a.yz+4.))*1.05,s*.7);c*=1.-.22*smoothstep(.55,.75,fbm(u+.7,5.));`],
+    // Cobbles set in cement and washed over with it: flat, pale, only the tops of the stones show
+    grout: [0.005, `vec2 q=u*20.+(vec2(fbm(u,6.),fbm(u+.37,6.))-.5)*.5;vec4 v=vor(q,20.,.62);float k=h1(v.yz+7.),t=h1(v.yz+19.),g=fbm(u,90.),e=v.x-.05*g-.05*k;float m=smoothstep(.10,.15,e);vec3 cem=vec3(.47,.455,.42)*(.72+.5*fbm(u+.5,30.));
+      h=.45+.35*smoothstep(.09,.3,e)+g*.10;c=mix(cem,granite(k,t)*vec3(.98,.95,.90)*(.62+.7*g),m);r=mix(.90,.66,m);`],
+    // Loose pale sand, combed by wheels and wind
+    sand: [0.010, `float g=fbm(u,5.),f=fbm(u+.3,110.),w=vn(vec2(u.x*12.+g*2.,u.y*48.+g*7.),12.);h=.45*g+.30*w+.16*f;c=mix(vec3(.33,.275,.19),vec3(.44,.38,.28),g)*(.70+.35*w+.28*f);vec4 a=vor(u*40.,40.,1.);float s=step(.93,h1(a.yz))*smoothstep(.1,.3,a.x);h+=s*.35;c=mix(c,vec3(.34,.32,.29),s*.8);r=.97;`],
     // Rough grass
     grass: [0.02, `float g=fbm(u,7.),f=0.,s=0.;for(int i=0;i<4;i++){float a=float(i);vec2 p=u*(60.+a*20.);float n=60.+a*20.;p.x+=2.*sin(6.2832*(u.y*3.+a*.3));float b=vn(vec2(p.x,p.y*.25),n);f=max(f,b*(.7+.1*a));s+=b;}
       h=f*.8+g*.2;c=mix(vec3(.050,.062,.020),vec3(.135,.145,.052),f);c=mix(c,vec3(.20,.165,.085),smoothstep(.45,.75,fbm(u+.2,12.))*.7);c*=.55+.75*f;r=.95;`],

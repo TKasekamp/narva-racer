@@ -2,15 +2,15 @@
 (function () {
   const U = NR.U, M = NR.MAP, S = M.S, W = NR.world = {};
   let dice = U.rng(1929); const rnd = () => dice(); // one stream of chance for the town; other parts may bring their own
-  const STREETS = NR.STREETS.map(s => ({ ...s, pts: s.p.map(NR.toWorld) }));
+  const PV = NR.PV, STREETS = NR.STREETS.map(s => PV.set({ ...s, pts: s.p.map(NR.toWorld) }));
   STREETS.forEach(s => { s.rs = U.resample(s.pts, 6); const e = s.pts[s.pts.length - 1]; s.rs.push({ x: e[0], z: e[1], s: s.rs[s.rs.length - 1].s + 3, h: s.rs[s.rs.length - 1].h }); });
   const SEGS = [];
-  STREETS.forEach(s => { for (let i = 1; i < s.pts.length; i++) SEGS.push({ a: s.pts[i - 1], b: s.pts[i], w: s.w, st: s, n: s.then && s.p[i - 1][1] >= s.then[1] ? s.then[0] : s.n }); });
+  STREETS.forEach(s => { for (const g of PV.segs(s)) SEGS.push({ ...g, n: s.then && s.p[g.i - 1][1] >= s.then[1] ? s.then[0] : s.n }); });
   const RIVER = NR.RIVER.map(NR.toWorld);
   W.streets = STREETS;
 
   // The southern streets (south.js) join at Malmi. The two sets are looked up apart, except in a strip where they meet.
-  const SOUTH = NR.south.streets(), SEG2 = [], both = [], JOIN = [NR.toWorld([0, 2425])[1], NR.toWorld([0, 2475])[1]]; SOUTH.forEach(s => { for (let i = 1; i < s.pts.length; i++) SEG2.push({ a: s.pts[i - 1], b: s.pts[i], w: s.w, st: s, n: s.n }); }); both.push(...SEGS, ...SEG2);
+  const SOUTH = NR.south.streets(), SEG2 = [], both = [], JOIN = [NR.toWorld([0, 2425])[1], NR.toWorld([0, 2475])[1]]; SOUTH.forEach(s => { for (const g of PV.segs(s)) SEG2.push({ ...g, n: s.n }); }); both.push(...SEGS, ...SEG2);
   const near = (z) => z < JOIN[0] ? SEGS : z > JOIN[1] ? SEG2 : both;
 
   // Signed distance to the nearest street edge, positive inside a street.
@@ -21,13 +21,9 @@
   };
   W.streetAt = (x, z) => { let m = -2, n = null; for (const g of near(z)) if (g.n) { const d = g.w - U.segDist(x, z, g.a, g.b); if (d > m) { m = d; n = g.n; } } return n; };
 
-  // What each street is paved with. The plan does not say, so this is a guess: setts on the main streets, fieldstones elsewhere.
-  const SETTS = ['Suur tänav', 'Rüütli tänav', 'Raekoja plats', 'Viru tänav', 'Kooli plats'], ROADS = ['Ingeri tänav', 'Peetri plats'];
-  STREETS.forEach(s => { s.pave = s.bridge ? 'plank' : s.surf === 'g' ? 'gravel' : ROADS.includes(s.n) ? 'macadam' : SETTS.includes(s.n) ? 'sett' : s.w < 3.9 ? 'worn' : 'cobble'; });
-  // grip and roughness (amplitude in metres, wavelength in metres) under a tyre
-  const SURFACE = W.SURFACE = { sett: { mu: .84, amp: .0035, len: .5, soft: 0 }, cobble: { mu: .79, amp: .007, len: .45, soft: 0 }, worn: { mu: .74, amp: .010, len: .6, soft: .2 }, macadam: { mu: .72, amp: .005, len: 1.1, soft: .5 }, gravel: { mu: .64, amp: .011, len: 1.6, soft: 1 }, plank: { mu: .70, amp: .005, len: .25, soft: 0 } };
-  Object.entries(SURFACE).forEach(([k, v]) => { v.id = k; });
-  W.surface = (x, z) => { let m = -1e9, b = 'cobble'; const S = near(z); for (let i = 0; i < S.length; i++) { const g = S[i], d = g.w - U.segDist(x, z, g.a, g.b) + (g.st.bridge ? 3 : 0); if (d > m) { m = d; b = g.st.pave; } } return SURFACE[b]; };
+  // What each street is paved with: paving.js
+  const SURFACE = W.SURFACE = PV.SURFACE;
+  W.surface = (x, z) => { let m = -1e9, b = 'cobble'; const S = near(z); for (let i = 0; i < S.length; i++) { const g = S[i], d = g.w - U.segDist(x, z, g.a, g.b) + (g.st.bridge ? 3 : 0); if (d > m) { m = d; b = (g.wide ? PV.pick(g, g.w - d) : g.pv).pave; } } return SURFACE[b]; };
 
   // ---------- heights ----------
 
@@ -258,7 +254,7 @@
       for (let k = 0; k < n; k++) { const x = U.lerp(x0, x1, rnd()), q = U.lerp(z0, z1, rnd()); if (!U.inside(x, q, z) || NR.squares.inMarket(x, q, 3) || W.streetSD(x, q) > -2.5 || U.inside(x, q, RIVER)) continue; const o = { x, z: q, h: 0, w: 3, d: 3 }; o.c = corners(o); if (houses.some(h => !h.res && overlap(o, h))) continue; spots.push([x, q]); } });
     for (const [x, y, s] of NR.SUBURB.bushes) spots.push([...NR.toWorld([x, y]), s]);
     NR.trees(scene, spots, sampleG);
-    const tf = yardT; for (const s of STREETS) if (!s.bridge) { const loose = s.pave === 'gravel' || s.pave === 'macadam'; for (const p of s.rs) for (const o of [-1, 1]) for (let k = 0; k < (loose ? 14 : 2); k++) { const d = s.w + (loose ? -.35 + rnd() * rnd() * 7 : -.05 + rnd() * .3), u = rnd() * 6, x = p.x - Math.sin(p.h) * d * o + Math.cos(p.h) * u, z = p.z + Math.cos(p.h) * d * o + Math.sin(p.h) * u; if (W.streetSD(x, z) < .5 && !(houses.some(h => (h.x - x) ** 2 + (h.z - z) ** 2 < 150 && Math.abs((x - h.x) * Math.cos(h.h) + (z - h.z) * Math.sin(h.h)) < h.w / 2 && Math.abs((z - h.z) * Math.cos(h.h) - (x - h.x) * Math.sin(h.h)) < h.d / 2))) tf.push([x, z, loose ? .5 + rnd() * .8 : .22 + rnd() * .3]); } } NR.tufts(scene, tf, sampleG); W.tufts = tf.length;
+    const tf = yardT; for (const s of STREETS) if (!s.bridge) { const loose = PV.loose(s); for (const p of s.rs) for (const o of [-1, 1]) for (let k = 0; k < (loose ? 14 : 2); k++) { const d = s.w + (loose ? -.35 + rnd() * rnd() * 7 : -.05 + rnd() * .3), u = rnd() * 6, x = p.x - Math.sin(p.h) * d * o + Math.cos(p.h) * u, z = p.z + Math.cos(p.h) * d * o + Math.sin(p.h) * u; if (W.streetSD(x, z) < .5 && !(houses.some(h => (h.x - x) ** 2 + (h.z - z) ** 2 < 150 && Math.abs((x - h.x) * Math.cos(h.h) + (z - h.z) * Math.sin(h.h)) < h.w / 2 && Math.abs((z - h.z) * Math.cos(h.h) - (x - h.x) * Math.sin(h.h)) < h.d / 2))) tf.push([x, z, loose ? .5 + rnd() * .8 : .22 + rnd() * .3]); } } NR.tufts(scene, tf, sampleG); W.tufts = tf.length;
 
   }
   function poles(scene, list = STREETS, out = -.3) { // wooden telegraph poles and wires along the main streets
@@ -281,17 +277,20 @@
     const lay = (STREETS, rnd) => {
     for (const s of STREETS) if (s.sides && !s.from) path(e, s.pts, s.w * 2 + 30, 'rgb(0,200,0)'); // trodden yards
     e.globalCompositeOperation = 'source-over'; for (const s of STREETS) path(e, s.pts, s.w * 2 + 1.2, '#000');
-    const loose = (s) => s.pave === 'gravel' || s.pave === 'macadam'; for (const s of STREETS) path(k, s.pts, s.w * 2 + .8, loose(s) ? '#00f' : '#0f0');
+    const loose = PV.loose; for (const s of STREETS) path(k, s.pts, s.w * 2 + .8, loose(s) ? '#00f' : '#0f0');
     for (const s of STREETS) if (!loose(s) && !s.bridge) { const w = s.w > 5 ? s.w * 2 - 3 : s.w * 2 - 1.4; path(k, s.pts, w, '#f00'); path(g, s.pts, w + .5, 'rgba(60,56,48,.55)'); path(g, s.pts, w, '#808080'); }
-    for (const s of STREETS) if (s.pave === 'sett') path(e, s.pts, s.w * 2, '#f00'); e.globalCompositeOperation = 'lighter';
+    e.globalCompositeOperation = 'lighter';
     const off = (s, o, st = 5) => U.resample(s.pts, st).map(q => { const w = o + Math.sin(q.s * .13 + o * 9) * .16; return [q.x - Math.sin(q.h) * w, q.z + Math.cos(q.h) * w]; });
     for (const s of STREETS) {
-      const w = s.w > 5 ? s.w - 1.5 : s.w - .7, dirt = { sett: 70, cobble: 115, worn: 190, macadam: 90, gravel: 60, plank: 0 }[s.pave], L = s.rs[s.rs.length - 1].s; if (s.bridge) continue;
+      const w = s.w > 5 ? s.w - 1.5 : s.w - .7, dirt = { sett: 60, even: 75, cobble: 115, split: 130, worn: 190, macadam: 70, gravel: 60, sand: 30, earth: 60, plank: 0 }[s.pave], L = s.rs[s.rs.length - 1].s; if (s.bridge) continue;
       path(e, s.pts, w * 2, `rgb(0,${dirt * .45 | 0},0)`); for (const o of [-1, 1]) { path(e, off(s, o * (w - .3)), .9, `rgb(0,${dirt},0)`); if (s.w < 9) { path(g, off(s, o * .78), .62, loose(s) ? 'rgba(78,70,58,.50)' : 'rgba(52,47,40,.36)'); if (loose(s)) path(e, off(s, o * .78), .5, 'rgb(0,0,26)'); } }
-      if (s.w < 9 && !loose(s)) path(g, off(s, 0), .7, 'rgba(60,54,44,.18)'); if (loose(s)) for (const o of [0, -1, 1]) { const q = off(s, o * (s.w + .1), 2.2); for (const p of q) if (rnd() < (o ? .8 : .42)) { const R = .35 + rnd() * .55, a = .55 + rnd() * .4; if (o || s.pave === 'gravel' && s.w < 4) blob(k, p[0], p[1], R, '0,0,0', a); } } // grass creeps in from the sides, and down the middle of narrow lanes only
+      if (s.opt.rows) for (const o of [-1, 1]) { path(k, off(s, o * (w - .32)), .5, '#0f0'); path(g, off(s, o * (w - .66)), .3, 'rgba(48,44,36,.45)'); } if (s.opt.gutter) { path(k, off(s, 0), .8, '#0f0'); path(g, off(s, 0), 1.7, 'rgba(48,44,36,.38)'); path(e, off(s, 0), .5, 'rgb(0,50,46)'); }
+      if (s.opt.cross) for (const u of [13, L - 13]) { const p = s.rs[U.clamp(Math.round(u / 6), 0, s.rs.length - 1)], n = [-Math.sin(p.h), Math.cos(p.h)], q = [-1, 1].map(o => [p.x + n[0] * o * w, p.z + n[1] * o * w]); k.lineCap = 'butt'; for (const [c, W2, st] of [[g, 1.7, 'rgba(48,44,36,.4)'], [k, 1.15, '#0f0'], [g, 1, 'rgba(160,154,138,.35)']]) { c.lineCap = 'butt'; c.lineWidth = W2; c.strokeStyle = st; c.beginPath(); c.moveTo(...q[0]); c.lineTo(...q[1]); c.stroke(); } }
+      if (loose(s)) for (const [o, a] of [[0, .30], [-.62, .22], [.62, .22]]) path(g, off(s, o * s.w), o ? .5 : .9, `rgba(196,184,156,${a})`); // stone dust thrown out of the wheel tracks
+      if (s.w < 9 && !loose(s)) path(g, off(s, 0), .7, 'rgba(60,54,44,.18)'); if (s.opt.moss || s.pave === 'worn') for (const o of [-1, 1]) for (const p of off(s, o * (w - .1), 1.6)) if (rnd() < .6) blob(k, p[0], p[1], .3 + rnd() * .5, '0,0,0', .5 + rnd() * .4); // moss and grass along the edge if (loose(s)) for (const o of [0, -1, 1]) { const q = off(s, o * (s.w + .1), 2.2); for (const p of q) if (rnd() < (o ? .8 : .42)) { const R = .35 + rnd() * .55, a = .55 + rnd() * .4; if (o || s.pave === 'gravel' && s.w < 4) blob(k, p[0], p[1], R, '0,0,0', a); } } // grass creeps in from the sides, and down the middle of narrow lanes only
       for (let u = 4; u < L; u += 5 + rnd() * 8) { // repairs, puddles, stains, horse droppings and spilled earth
         const p = s.rs[Math.min(s.rs.length - 1, u / 6 | 0)], a = (rnd() - .5) * 2 * w, x = p.x - Math.sin(p.h) * a + Math.cos(p.h) * rnd() * 5, z = p.z + Math.cos(p.h) * a + Math.sin(p.h) * rnd() * 5, r = rnd();
-        if (r < .24 && !loose(s)) { e.save(); e.translate(x, z); e.rotate(p.h + (rnd() - .5) * .2); e.globalCompositeOperation = 'source-over'; const pw = 1 + rnd() * 3.4, ph = .8 + rnd() * 1.6; e.fillStyle = s.pave === 'sett' ? `rgb(0,${60 + rnd() * 120 | 0},0)` : '#f00'; e.fillRect(-pw / 2, -ph / 2, pw, ph); e.restore(); g.save(); g.translate(x, z); g.rotate(p.h); g.fillStyle = rnd() < .5 ? 'rgba(70,66,58,.35)' : 'rgba(170,164,150,.30)'; g.fillRect(-pw / 2, -ph / 2, pw, ph); g.restore(); }
+        if (r < .24 && !loose(s)) { e.save(); e.translate(x, z); e.rotate(p.h + (rnd() - .5) * .2); e.globalCompositeOperation = 'source-over'; const pw = 1 + rnd() * 3.4, ph = .8 + rnd() * 1.6; e.fillStyle = s.pave === 'sett' ? `rgb(0,${60 + rnd() * 120 | 0},0)` : '#f00'; e.fillRect(-pw / 2, -ph / 2, pw, ph); e.restore(); g.save(); g.translate(x, z); g.rotate(p.h); g.fillStyle = rnd() < .5 ? 'rgba(70,66,58,.35)' : 'rgba(170,164,150,.30)'; g.fillRect(-pw / 2, -ph / 2, pw, ph); g.restore(); } else if (r < .36 && s.pave !== 'sett' && s.pave !== 'even') { const R = .5 + rnd() * .9; blob(g, x, z, R * 1.5, '196,186,160', .35); blob(g, x, z, R, '38,34,28', .75); blob(e, x, z, R * .8, '0,200,150', .8); } // potholes
         else if (r < .52) { const n = 2 + rnd() * 4 | 0, R = .6 + rnd() * 1.5, sgn = Math.sign(a) || 1, q = loose(s) ? .78 * sgn : sgn * (w - .5 - rnd() * .9), bx = p.x - Math.sin(p.h) * q, bz = p.z + Math.cos(p.h) * q; for (let i = 0; i < n; i++) { const d = (i - n / 2) * R * .75; blob(e, bx + Math.cos(p.h) * d, bz + Math.sin(p.h) * d, R * (.6 + rnd() * .6), '0,0,255', .75); } }
         else if (r < .8) blob(g, x, z, .5 + rnd() * 2.6, rnd() < .7 ? '46,40,32' : '184,172,146', .25 + rnd() * .25); else blob(e, x, z, .6 + rnd() * 1.6, '0,255,0', .7);
       }
@@ -299,21 +298,21 @@
     }; lay(STREETS, rnd); if (!o.streets) { lay(NR.south.border, U.rng(6)); const m = NR.squares.market, q = U.rng(7); for (const [c, s] of [[k, '#f00'], [e, 'rgb(0,60,0)']]) { c.fillStyle = s; c.beginPath(); m.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](...p)); c.closePath(); c.fill(); } for (let i = 0; i < 260; i++) { const x = U.lerp(m[0][0], m[2][0], q()), z = U.lerp(m[0][1], m[4][1], q()); if (U.inside(x, z, m)) blob(e, x, z, 1 + q() * 4, '0,255,0', .7); } } if (o.over) o.over({ path, blob, g, k, e });
     if (!o.streets) for (const s of NR.suburb.streets()) if (s.pts[0][0] < X0 + WX + 40) { path(k, s.pts, s.w * 2, '#00f'); path(e, s.pts, s.w * 1.4, 'rgb(0,40,0)'); } if (!o.streets) { path(k, NR.suburb.path(), 2.6, '#00f'); { const p = NR.toWorld([2700, 2300]), q = NR.toWorld([2776, 2330]); path(e, [p, [q[0], U.lerp(p[1], q[1], .3)]], 34, 'rgb(0,120,0)'); for (let i = 0; i < 60; i++) { const a = (i * .618) % 1, b = (i * .371) % 1; blob(e, U.lerp(p[0], q[0] + 40, a), U.lerp(p[1], q[1], b), 12, '0,255,0', .6); } } } // side streets and the sawmill yard
     for (const h of houses) if (!h.res) { g.save(); g.translate(h.x, h.z); g.rotate(h.h); g.shadowColor = 'rgba(18,16,12,.85)'; g.shadowBlur = 9; g.fillStyle = 'rgba(40,36,30,1)'; g.fillRect(-h.w / 2, -h.d / 2, h.w, h.d); g.restore(); } // occlusion along the house fronts
-    const map = tex(mc, false, false), mask = tex(kc, false, false), mask2 = tex(sc, false, false); map.flipY = mask.flipY = mask2.flipY = false; const [tA, tN] = NR.tex.arrays(['cobble', 'sett', 'slab', 'gravel', 'grass', 'dirt']);
+    const map = tex(mc, false, false), mask = tex(kc, false, false), mask2 = tex(sc, false, false); map.flipY = mask.flipY = mask2.flipY = false; const [tA, tN] = NR.tex.arrays(PV.LAYERS), pave = PV.map({ X0, Z0, WX, WZ }, near, o.streets ? 23 : 24);
     let geo = o.geo; if (!geo) { geo = new THREE.BufferGeometry(); const pos = new Float32Array(NX * NZ * 3), uv = new Float32Array(NX * NZ * 2), idx = new Uint32Array((NX - 1) * (NZ - 1) * 6); let q = 0;
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const n = j * NX + i; pos.set([X0 + i * C, G[n], Z0 + j * C], n * 3); uv.set([i * C / WX, j * C / WZ], n * 2); if (i < NX - 1 && j < NZ - 1) { idx.set([n, n + NX, n + 1, n + 1, n + NX, n + NX + 1], q); q += 6; } }
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeVertexNormals(); }
     // The ground is one surface: six stone and earth textures mixed by the painted masks. Returns colour, (roughness, shading), relief
     const { vec4, texture } = TSL, layer = (t) => { const n = texture(t); return { sample: (v) => ({ grad: (x, y) => n.sample(v.xy).depth(TSL.int(v.z)).grad(x, y) }) }; }, mat = new THREE.MeshStandardNodeMaterial({ metalness: 0, roughness: 1, envMapIntensity: .8 });
-    const { wet: WET, snow: SNW, rain: RN, t: TM } = NR.wx, G3 = NR.glsl(`float hr(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
+    const { wet: WET, snow: SNW, rain: RN, t: TM } = NR.wx, G3 = NR.glsl(PV.glsl + `float hr(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
       vec2 rings(vec2 p){vec2 s=vec2(0.);for(int k=0;k<2;k++){float o=float(k);vec2 q=p*(2.3+o)+o*vec2(.5,.37),i=floor(q);float a=hr(i+o*17.),ph=fract(TM*(1.1+.6*a)+a*7.);vec2 e=fract(q)-.5-(vec2(hr(i+3.1),hr(i+7.7))-.5)*.4;float d=length(e),v=(d-ph*.34)*30.;s+=e/max(d,.01)*sin(v)*exp(0.-v*v*.10)*(1.-ph)*step(d,.42);}return s*.55;} // rings where drops fall
       mat3 gnd(vec2 uvm,vec2 w,float py){
         vec3 m1=texture(tMask,uvm).rgb, m2=texture(tM2,uvm).rgb; vec3 mac=texture(tMap,uvm).rgb*2.;
-        vec2 dx=dFdx(w),dy=dFdy(w); float n1=textureGrad(tA,vec3(w/23.,5.),dx/23.,dy/23.).a, n2=textureGrad(tA,vec3(w.yx/7.3,5.),dx.yx/7.3,dy.yx/7.3).a, ks=step(.5,m2.r), yard=clamp(m2.g*(.35+1.3*n1),0.,1.), wG=max(0.,1.-m1.r-m1.g-m1.b); vec4 W4=vec4(m1.r,m1.g,m1.b,wG);
+        vec2 dx=dFdx(w),dy=dFdy(w); float n1=textureGrad(tA,vec3(w/23.,5.),dx/23.,dy/23.).a, n2=textureGrad(tA,vec3(w.yx/7.3,5.),dx.yx/7.3,dy.yx/7.3).a; vec4 PS=textureLod(tP,uvm+(vec2(n1,n2)-.5)*vec2(${(1.5 / WX).toFixed(7)},${(1.5 / WZ).toFixed(7)}),0.); mat3 pv=pave(PS,m1); m1=pv[0]; vec2 kr=pv[1].xy,kb=pv[2].xy; vec3 tn=shade(PS); float an=PS.a*6.28318*step(PS.r,.8),ca=cos(an),sa=sin(an); vec2 wr=vec2(ca*w.x+sa*w.y,ca*w.y-sa*w.x),dxr=vec2(ca*dx.x+sa*dx.y,ca*dx.y-sa*dx.x),dyr=vec2(ca*dy.x+sa*dy.y,ca*dy.y-sa*dy.x); float yard=clamp(m2.g*(.35+1.3*n1),0.,1.), wG=max(0.,1.-m1.r-m1.g-m1.b); vec4 W4=vec4(m1.r,m1.g,m1.b,wG);
         float WT=WET;if(RN>0.){WT=WET*(.88+.24*n1);} vec4 z=vec4(0.),up=vec4(.5,.5,.8,1.),A=z,N=up,a2=z,b2=up,a3=z,b3=up,a4=z,b4=up,a5=z,b5=up; // only the layers that show here
-        if(m1.r>.01){float q=mix(3.2,3.,ks);A=textureGrad(tA,vec3(w/q,ks),dx/q,dy/q);N=textureGrad(tN,vec3(w/q,ks),dx/q,dy/q);}
+        if(m1.r>.01){A=textureGrad(tA,vec3(wr/kr.y,kr.x),dxr/kr.y,dyr/kr.y);N=textureGrad(tN,vec3(wr/kr.y,kr.x),dxr/kr.y,dyr/kr.y);vec2 nq=N.xy-.5;N.x=ca*nq.x-sa*nq.y+.5;N.y=sa*nq.x+ca*nq.y+.5;A.rgb=A.rgb*tn;}
         if(m1.g>.01){a2=textureGrad(tA,vec3(w/4.,2.),dx/4.,dy/4.);b2=textureGrad(tN,vec3(w/4.,2.),dx/4.,dy/4.);}
-        if(m1.b>.01){a3=textureGrad(tA,vec3(w/2.4,3.),dx/2.4,dy/2.4);b3=textureGrad(tN,vec3(w/2.4,3.),dx/2.4,dy/2.4);}
+        if(m1.b>.01){a3=textureGrad(tA,vec3(w/kb.y,kb.x),dx/kb.y,dy/kb.y);b3=textureGrad(tN,vec3(w/kb.y,kb.x),dx/kb.y,dy/kb.y);a3.rgb=a3.rgb*tn;}
         if(wG>.01){a4=textureGrad(tA,vec3(w/3.1,4.),dx/3.1,dy/3.1);b4=textureGrad(tN,vec3(w/3.1,4.),dx/3.1,dy/3.1);}
         if(m2.g>.02){a5=textureGrad(tA,vec3(w/2.7,5.),dx/2.7,dy/2.7);b5=textureGrad(tN,vec3(w/2.7,5.),dx/2.7,dy/2.7);}
         float ye=smoothstep(.25,.55,yard+(.5-a4.a)*.3)*step(.02,m2.g); vec4 gA=mix(a4,a5,ye),gN2=mix(b4,b5,ye);
@@ -327,7 +326,7 @@
         float sn=0.;if(SNW>0.){float lm=dot(mac,vec3(.333)),road=(1.-wG)*(1.-m1.g),n3=textureGrad(tA,vec3(w/1.9,5.),dx/1.9,dy/1.9).a;sn=clamp(mix(1.25,smoothstep(.50,1.02,lm)*.95+.10,road)+(n2-.5)*.9+(n3-.5)*.55-al.a*.55*road,0.,1.)*SNW;sn=smoothstep(.25,.62,sn);
           c=mix(c*mix(1.,.62,road*SNW),vec3(.60,.64,.70)*(.80+.30*n3)*mix(1.,.72,road*(1.-sn*.6)),sn);nx=mix(nx,vec2(n3-.5,n1-.5)*.5,sn);nr.b=mix(nr.b,.86,sn);wet*=1.-sn;}
         float mu=(1.-smoothstep(.15,1.3,py+n2*1.1-.35))*step(m1.r+m1.g+m1.b,.5); c=mix(c,vec3(.088,.072,.048)*(.55+.9*n1),mu*.9);damp=max(damp,mu*(1.-smoothstep(.0,.5,py))); // mud at the waterline
-        return mat3(c,vec3(clamp(mix(mix(nr.b,nr.b*mix(.62,.22,WT),damp*(1.-sn)),.035,wet),.03,1.),mix(nr.a,1.,wet),0.),vec3(nx.x,0.,nx.y));}`, { tMap: texture(map), tMask: texture(mask), tM2: texture(mask2), tA: layer(tA), tN: layer(tN), WET, SNW, RN, TM }).gnd(TSL.uv(), TSL.positionWorld.xz, TSL.positionWorld.y).toVar();
+        return mat3(c,vec3(clamp(mix(mix(nr.b,nr.b*mix(.62,.22,WT),damp*(1.-sn)),.035,wet),.03,1.),mix(nr.a,1.,wet),0.),vec3(nx.x,0.,nx.y));}`, { tMap: texture(map), tMask: texture(mask), tM2: texture(mask2), tP: texture(pave), tA: layer(tA), tN: layer(tN), WET, SNW, RN, TM }).gnd(TSL.uv(), TSL.positionWorld.xz, TSL.positionWorld.y).toVar();
     mat.colorNode = vec4(o.streets ? NR.south.rock(G3.element(0)) : G3.element(0), 1); mat.roughnessNode = G3.element(1).x; mat.aoNode = G3.element(1).y.mul(NR.wx.under(TSL.positionWorld)); mat.wx = null; mat.normalNode = TSL.cameraViewMatrix.mul(vec4(TSL.normalWorldGeometry.add(G3.element(2).mul(1.15)), 0)).xyz.normalize();
     const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; for (const g of [geo, o.low]) if (g) { m.geometry = g; const gm = o.streets ? NR.chunk(m, 320, X0, Z0) : NR.chunk(m, 190); gm.traverse(q => { q.userData.flat = true; if (g !== geo) q.userData.low = q.userData.noMirror = q.userData.noBake = true; }); scene.add(gm); if (g !== geo) { const a = o.whole = new THREE.Mesh(g, mat); a.receiveShadow = true; a.visible = false; a.userData.flat = a.userData.noMirror = a.userData.noBake = true; scene.add(a); } } // low: the same ground with few points, for far away
   }
@@ -338,7 +337,7 @@
     for (const k of ['plain', 'fac', 'roof', 'stone', 'fort', 'plast', 'art', 'wood']) bl[k] = new B();
     town = NR.town({ bl, rgb, frame, box, drum, wall, foot, claim, ground: sampleG, rnd, houses });
     const pic = tex(NR.keyAtlas(), true, false);
-    landmarks(); NR.squares.reserve(claim, houses); NR.keyBuildings({ bl, rgb, frame, claim, corners, fits, house, houses, spire, ground: sampleG, dormer: town.dormer }); NR.squares.build({ bl, B, frame, box, drum, claim, houses, ground: sampleG, town, W }); placeHouses(); NR.streetPlates({ bl, frame, houses, W }); { const keep = dice; dice = U.rng(81); NR.suburb.near({ bl, box, drum, frame, claim, fits, houses, town, ground: sampleG }); dice = U.rng(1884); NR.south.near({ bl, box, drum, lathe, spire, wall, rgb, frame, B, claim, corners, overlap, fits, houses, town, ground: sampleG }); dice = keep; } edges(); const LK = { ...LAND, bl, box, frame, B, face: town.face, streetSD: W.streetSD }, sh = NR.riverside({ ...LK, bounds: NR.south.whole }); const n0 = scene.children.length; ground(scene); const n1 = scene.children.length; trees(scene); const n2 = scene.children.length; poles(scene); poles(NR.south.box, SOUTH.filter(s => s.e && s.w > 4.5 && !s.trees), .75);
+    landmarks(); NR.squares.reserve(claim, houses); NR.keyBuildings({ bl, rgb, frame, claim, corners, fits, house, houses, spire, ground: sampleG, dormer: town.dormer }); NR.squares.build({ bl, B, frame, box, drum, claim, houses, ground: sampleG, town, W }); placeHouses(); NR.streetPlates({ bl, frame, houses, W }); { const keep = dice; dice = U.rng(81); NR.suburb.near({ bl, box, drum, frame, claim, fits, houses, town, ground: sampleG }); dice = U.rng(1884); NR.south.near({ bl, box, drum, lathe, spire, wall, rgb, frame, B, claim, corners, overlap, fits, houses, town, ground: sampleG }); dice = keep; } edges(); const LK = { ...LAND, bl, box, frame, B, face: town.face, streetSD: W.streetSD }, sh = NR.riverside({ ...LK, bounds: NR.south.whole }); PV.litter({ B: bl.plain, streets: STREETS, ground: sampleG, sd: W.streetSD, box, frame, tri: (b, p, q, t, c) => town.face(b, [p, q, t], [[0, 0], [1, 0], [0, 1]], c, [0, 1, 0]) }); const n0 = scene.children.length; ground(scene); const n1 = scene.children.length; trees(scene); const n2 = scene.children.length; poles(scene); poles(NR.south.box, SOUTH.filter(s => s.e && s.w > 4.5 && !s.trees), .75);
     const X = NR.tex, face = (t, o = {}) => { const c = t.image; return NR.wx.windows(X.weather(new THREE.MeshStandardNodeMaterial({ map: t, ...X.derive(t, c.width, c.height), vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: .8 }), o), o.panes); };
     const { vec3, mix, smoothstep, vertexColor, positionWorld: P } = TSL, wn = X.wn.wn, one = vec3(1);
     const fac = face(tex(town.atlas(), true, false), { solid: true, panes: true, tint: (b) => b.rgb.mul(mix(one, vertexColor().rgb, smoothstep(.6, .95, b.a))) }); // house colour only where the atlas says "wall"

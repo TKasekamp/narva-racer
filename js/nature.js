@@ -23,13 +23,13 @@
       for (const id in cells) { const mine = cells[id], a = new THREE.InstancedMesh(trunk, bark, mine.length), b = new THREE.InstancedMesh(lg, leaf, mine.length); let cx = 0, cz = 0;
         mine.forEach(([x, z, big], i) => { cx += x / mine.length; cz += z / mine.length; const s = (big || 1) * (.85 + r() * .75); m.compose(v3(x, height(x, z), z), q.setFromAxisAngle(v3(0, 1, 0), r() * 6.3), v3(s, s * (.95 + r() * .25), s)); a.setMatrixAt(i, m); b.setMatrixAt(i, m); b.setColorAt(i, col.setHSL(.17 + r() * .07, .22 + r() * .2, .62 + r() * .2)); });
         const a2 = new THREE.InstancedMesh(post, bark, mine.length), b2 = new THREE.InstancedMesh(lo, leaf, mine.length); a2.instanceMatrix = a.instanceMatrix; b2.instanceMatrix = b.instanceMatrix; b2.instanceColor = b.instanceColor; a2.userData.noBake = b2.userData.noBake = true;
-        for (const o of [a, b, a2, b2]) { o.castShadow = true; o.computeBoundingSphere(); scene.add(o); } b.receiveShadow = b2.receiveShadow = true; NR.lod(scene, cx, cz, 75, 1e9, [a, b], [a2, b2]); }
+        for (const o of [a, b, a2, b2]) { o.castShadow = true; o.computeBoundingSphere(); scene.add(o); } b.receiveShadow = b2.receiveShadow = true; NR.lod(scene, cx, cz, 48, 1e9, [a, b], [a2, b2]); }
     }
   };
 
   // Spectators: coat, legs, head and hat as separate instanced parts so each can take its own colour
   let far = false; const lathe = (pts, seg = 12) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), far ? 6 : seg), flat = (sx, sz) => at(0, 0, 0, sx, 1, sz);
-  const ball = (x, y, z, r, sx = 1, sy = 1, sz = 1) => [far ? new THREE.SphereGeometry(r, 5, 3) : new THREE.SphereGeometry(r, r > .07 ? 12 : 7, r > .07 ? 9 : 5), at(x, y, z, sx, sy, sz)];
+  const ball = (x, y, z, r, sx = 1, sy = 1, sz = 1) => [far ? new THREE.SphereGeometry(r, 5, 3) : new THREE.SphereGeometry(r, r > .07 ? 10 : r > .03 ? 6 : 5, r > .07 ? 7 : r > .03 ? 4 : 3), at(x, y, z, sx, sy, sz)];
   function figure(kind) { // facing +x, 1.75 m tall
     const woman = kind === 2, up = kind === 1, hem = woman ? .56 : .72;
     const coat = [[lathe(woman ? [[.27, hem], [.25, .8], [.165, 1.06], [.19, 1.28], [.17, 1.40], [.07, 1.49], [.055, 1.51]] : [[.235, hem], [.225, .9], [.2, 1.08], [.225, 1.3], [.2, 1.42], [.08, 1.5], [.06, 1.52]]), flat(.72, 1.02)], ball(0, 1.385, .19, .085), ball(0, 1.385, -.19, .085)];
@@ -58,7 +58,7 @@
         mine.forEach(([x, z, a, yy], i) => { const r = U.rng((x * 131 + z * 17) | 0), s = .92 + r() * .13, w = .94 + r() * .16; m.compose(v3(x, yy ?? height(x, z), z), q.setFromAxisAngle(Y, -a + (r() - .5) * .9), v3(s * w, s, s * w)); ims[0].setMatrixAt(i, m); home.setXYZW(i, x, z, shy ? m.elements[0] : 0, shy ? m.elements[2] : 0); const p = r(), e = r();
           cols.setXYZW(i, pack(c.setHex((k === 2 ? DRESS : COATS)[p * (k === 2 ? 6 : 10) | 0])), pack(c.setHex([0x1d1c1b, 0x33302b, 0x2a2622][e * 3 | 0])), pack(c.setHSL(.052 + p * .018, .48, .36 + e * .10)), pack(c.setHex(HATS[e * 5 | 0]))); });
         for (const im of ims) { im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); group.add(im); } near.push(ims[0]); away.push(ims[1]); });
-      NR.lod(group, cx, cz, 34, 170, near, away); }
+      NR.lod(group, cx, cz, 22, 140, near, away); }
   };
   // Rough grass and weeds along walls and kerbs
   NR.tufts = (scene, spots, height, reed) => { // spots: [x, z, size]; reed: tall stalks for the river bank

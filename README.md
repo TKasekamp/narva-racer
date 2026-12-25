@@ -32,6 +32,8 @@ Best times, splits and the ghost of your best run are stored in your browser (lo
 | All other houses, including the rest of Suur and Rüütli | **Invented**, see "The invented houses". Individual houses are not accurate |
 | Land outside the town | The river's course is traced from the plan. Fields, forests and heights are **invented** |
 | River | Banks and the line of the current are traced from the plan. The steamer harbour's landing stage stands where the plan marks Laevasadam (no. 98); its form, the other landing stages, the boats, stones and reeds are **invented**. Depth is **guessed** |
+| Jaanilinn suburb | Streets, the cemetery and the larger buildings are traced from the plan, as are the main sheds of the Silva sawmill (no. 81). The look of the sawmill, its boiler house, chimney and timber stacks, the wooden houses on the lots, fences, gardens and hay are **invented**. The church of the Sign (Snamenia, no. 32) stands in its place on the plan, but its shape is **guessed** |
+| Ivangorod moat | The plan marks a slope before the walls. A shallow dry ditch is a **guess**, and the path to the gate is only partly after the plan |
 | Heights | **Estimated**. The plan has no spot heights |
 | Street widths | Approximate and adjusted for driving |
 | Road surfaces | **Guessed**, street by street: granite setts on the main streets, fieldstones on the others, worn stones in the narrow lanes, gravel by the river. Patches, puddles and wear are random |
@@ -89,6 +91,7 @@ The shops, their signs, the market, horse carts, parked cars, back yards and peo
 - `js/textures.js`: surface materials
 - `js/nature.js`: trees, grass, spectators, straw bales, horses, chimney smoke, birds
 - `js/sky.js`: sun, sky, clouds and haze, with all weather settings in one place
+- `js/suburb.js`: Jaanilinn: sawmill, moat, side streets and plain houses
 - `js/land.js`: the country round the town, out to the horizon
 - `js/river.js`: water, mirror image, banks, landing stages and boats
 - `js/post.js`: camera effects

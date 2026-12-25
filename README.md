@@ -10,6 +10,8 @@ The **Car** menu has two: a heavy eight-cylinder saloon, and a small DKW F8 with
 
 The **Weather** menu beside it has a clear day, overcast, rain, morning mist, evening, a summer night and winter. There are three sets of times, ghosts and medals: dry road, wet road (rain) and snow (winter). Everything except rain and winter counts as dry and has the same grip. Add `?weather=rain` (or `clear`, `overcast`, `mist`, `evening`, `night`, `winter`) to the address to start with one.
 
+The game is in **Estonian** and English. Estonian is the default; the ET / EN switch on the title and pause screens changes everything at once and is remembered. Add `?lang=en` (or `et`) to the address to start in one. Signs, banners and posters in the town are always Estonian.
+
 **About**, on the title screen, sums up for visitors what is real, the sources and the licences.
 
 | Key | Action |
@@ -20,7 +22,7 @@ The **Weather** menu beside it has a clear day, overcast, rain, morning mist, ev
 | Backspace | Restart the stage |
 | C | Camera |
 | G | Camera effects on / off (ambient shading, bloom, motion blur). Turn off on slow machines |
-| N / M | Co-driver voice / all sound |
+| N / M | Co-driver voice / all sound. The voice is the browser's own: in Estonian it speaks only if there is an Estonian voice, otherwise the corners are only shown |
 | Esc | Pause |
 
 Best times, splits and the ghost of your best run are stored in your browser (localStorage).
@@ -175,6 +177,7 @@ The horse carts waiting beside the routes and the free boats on the river are **
 ## Code
 
 - `js/data.js`: traced streets, river, heights and stages, in pixel coordinates of the scan; the south is in `NR.SOUTH`
+- `js/lang.js`: the words of menus, dials and messages in Estonian and English, spoken pace notes, and the language switch
 - `js/stories.js`: stories and sources of the sights, in English and Estonian
 - `js/about.js`: the About page, in Estonian and English
 - `js/world.js`: terrain, shared building parts, stage corridor and pace notes
@@ -213,6 +216,8 @@ The horse carts waiting beside the routes and the free boats on the river are **
 - `js/tour.js`: the guided tour: camera, cards, map and list, in English and Estonian
 - `js/game.js`: stages, timing, ghost, cameras, HUD
 - `js/audio.js`: synthesised sound
+
+`tools/test.mjs` tests the game in a hidden browser; its options stand at the top of the file. `--texts` checks that every text exists in both languages, that neither shows up on the screens of the other, and that texts fit their screens and signs.
 
 `index.html?auto` lets the test driver drive. `NR.sim(0)` in the console runs a stage instantly.
 

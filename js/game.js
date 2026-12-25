@@ -1,7 +1,8 @@
 (async function () {
   const U = NR.U, W = NR.world, A = NR.audio, $ = (q) => document.querySelector(q);
   const STEP = 1 / 120, HZ = 20, store = { get: (k) => { try { return JSON.parse(localStorage.getItem('nr2:' + k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('nr2:' + k, JSON.stringify(v)); } catch (e) { } } };
-  let renderer; try { renderer = await NR.gpu($('#view')); } catch (e) { console.error(e); $('#load').textContent = 'This game needs WebGPU or WebGL 2. Try a current Chrome, Edge, Firefox or Safari, with hardware acceleration switched on.'; return; } NR.tex.init(renderer); const joltReady = NR.phys.init().catch((e) => console.warn('No Jolt, loose objects stay put', e));
+  const T = NR.t, loading = (k) => { $('#load').dataset.t = k; $('#load').textContent = T(k); };
+  let renderer; try { renderer = await NR.gpu($('#view')); } catch (e) { console.error(e); loading('no_gpu'); return; } NR.tex.init(renderer); const joltReady = NR.phys.init().catch((e) => console.warn('No Jolt, loose objects stay put', e));
   const X = NR.wx, asked = new URLSearchParams(location.search).get('weather'), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, .2, 5600), post = new NR.Post(renderer), first = X.list[asked] ? asked : store.get('wx') || 'clear', sky = NR.sky(renderer, scene, X.airOf(X.list[first] ? first : 'clear')); X.sky(scene);
   const sun = new THREE.DirectionalLight(), SUN = NR.air.dir; sun.castShadow = true; sun.shadow.mapSize.set(3072, 3072); Object.assign(sun.shadow.camera, { left: -65, right: 65, top: 65, bottom: -65, near: 1, far: 400 }); sun.shadow.bias = -.0003; sun.shadow.normalBias = .04; sun.userData.moves = sun.target.userData.moves = true; scene.add(sun, sun.target);
   const SX = [new THREE.Vector3(), new THREE.Vector3()]; // the two directions across the sunlight
@@ -27,7 +28,7 @@
   const KEY = (k, d = st.def) => k + ':' + X.key(d.id) + NR.cars.now.key, medals = (d) => { const k = X.now().medal, m = NR.cars.medal(d.id, X.now().road) || (k ? k[d.id] || 1 : 1); return m === 1 ? d : { ...d, gold: Math.round(d.gold * m), silver: Math.round(d.silver * m), bronze: Math.round(d.bronze * m) }; };
   let busy = false; function setWeather(id) { X.use(id); setAir(X.airOf(X.id)); $('#wx').value = X.id; }
   X.follow('sound', (c) => { A.rain = c.rain; A.snow = c.snow; });
-  $('#wx').innerHTML = Object.values(X.list).map(c => `<option value="${c.id}">${c.name}${c.extra ? ' (extra)' : ''}</option>`).join(''); $('#wx').value = X.id;
+  $('#wx').innerHTML = Object.values(X.list).map(c => `<option value="${c.id}">${T('wx_' + c.id)}</option>`).join(''); $('#wx').value = X.id;
   $('#wx').onchange = (e) => { const id = e.target.value; e.target.blur(); store.set('wx', id); if (busy) return; busy = true; $('#busy').className = 'on'; setTimeout(() => { setWeather($('#wx').value); post.cut(); menu(); setTimeout(() => { $('#busy').className = ''; busy = false; }, 60); }, 60); };
 
   // The car, picked on the title screen. Its model is built when it is first needed.
@@ -91,7 +92,7 @@
         let clear = true; for (let u = 3; u < r && clear; u += .6) { const h = W.houseAt(fx + dx * u, fz + dz * u); if (h && h !== o || u > 7 && W.streetSD(fx + dx * u, fz + dz * u) < -.8) clear = false; } if (clear) { bs = score; best = [x, z]; } }
       return { o, fx, fz, text: NR.SIGHTS[o.name], y: W.height(fx, fz), view: best }; });
   }
-  const caption = (el, s) => { el.innerHTML = ''; const b = document.createElement('b'); b.textContent = s.text[0]; el.append(b, s.text[0] === s.text[1] ? s.text[2] : s.text[1] + ' · ' + s.text[2]); };
+  const caption = (el, s) => { el.innerHTML = ''; const b = document.createElement('b'); b.textContent = s.text[0]; el.append(b, (NR.lang === 'et' || s.text[0] === s.text[1] ? '' : s.text[1] + ' · ') + NR.sightNote(s.text)); el._s = s; };
   function nearSight() {
     let b = null, bd = 26; for (const s of sights) { const dx = s.fx - car.x, dz = s.fz - car.z, ahead = dx * Math.cos(car.h) + dz * Math.sin(car.h), d0 = Math.hypot(dx, dz) - s.o.w * .25 + (ahead < -4 ? 14 : 0) - (s === shown ? 3 : 0), d = s.o.reach ? d0 * 26 / s.o.reach : d0; if (d < bd) { bd = d; b = s; } }
     if (b === shown || shown && time - since < 1.4 && time >= since) return; shown = b; since = time; if (b) NR.tour.saw(b.o.name); // long enough to read
@@ -102,28 +103,38 @@
   function load(i) { sel = i; seen = false; viewI = -1; viewT = 0; $('#mcap').innerHTML = '';  st = W.stage(NR.STAGES[i]); { const [a, b] = NR.rail.crossing; let m = 1e9; for (const p of st.line) { const d = Math.hypot(p.x - a, p.z - b); if (d < m) { m = d; xProg = p.s; } } } dress(); drawMini(); }
   function begin() {
     if (busy) return; A.start(); A.reset(); post.cut(); const p = st.at(9); car.reset(p.x, p.z, p.h); NR.phys.reset(); NR.rail.reset(); time = pen = acc = splitI = noteI = prog = wrong = offT = 0; splits = []; rec = []; warped = false; inp.gas = inp.brake = inp.steer = 0; camH = car.h; prog = 9; intro = !!st.def.intro && !seen; seen = true; cd = intro ? 4 + INTRO : 4; cdN = 0; state = 'count'; ghost = store.get(KEY('ghost')); ghostMesh.visible = false;
-    document.body.className = 'race'; msg(''); $('#notes').innerHTML = ''; $('#delta').textContent = ''; best(); NR.tour.saw(null); $('#street').textContent = ''; shown = null; $('#sight').className = '';
+    document.body.className = 'race'; msg(''); $('#notes').innerHTML = ''; split = null; delta(); best(); NR.tour.saw(null); $('#street').textContent = ''; shown = null; $('#sight').className = '';
   }
-  const best = () => { const b = store.get(KEY('best')); $('#best').textContent = (b ? 'Best ' + U.fmt(b.t) : 'No time set') + ' · ' + X.road(); return b; };
+  const best = () => { const b = store.get(KEY('best')); $('#best').textContent = (b ? T('best') + ' ' + U.fmt(b.t) : T('none')) + ' · ' + X.road(); return b; };
   function menu() {
-    state = 'menu'; document.body.className = 'menu'; $('#mcap').innerHTML = ''; viewT = 0; viewI = -1; ghostMesh.visible = false; if (window.speechSynthesis) speechSynthesis.cancel();
-    $('#stages').innerHTML = NR.STAGES.map((s, i) => { const b = store.get(KEY('best', s)); return `<button class="card" data-i="${i}" aria-pressed="${i === sel}"><small>Katse ${i + 1}</small><b>${s.name}</b><i>${s.en}</i><p>${s.blurb}</p><span>${b ? 'Best ' + U.fmt(b.t) : 'Gold ' + U.fmt(medals(s).gold)} · ${X.road()}</span></button>`; }).join('');
-    $('#stages').querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.i !== sel) load(+b.dataset.i); menu(); }); NR.tour.card($('#stages')); $('#len').textContent = ((st.finish - st.start) / 1000).toFixed(2) + ' km, ' + st.notes.length + ' corners';
+    state = 'menu'; document.body.className = 'menu'; $('#mcap').innerHTML = ''; viewT = 0; viewI = -1; ghostMesh.visible = false; if (window.speechSynthesis) speechSynthesis.cancel(); cards(); }
+  function cards() {
+    $('#stages').innerHTML = NR.STAGES.map((s, i) => { const b = store.get(KEY('best', s)); return `<button class="card" data-i="${i}" aria-pressed="${i === sel}"><small>${T('stage')} ${i + 1}</small><b>${s.name}</b>${NR.lang === 'et' ? '' : `<i>${s.en}</i>`}<p>${T(s.id)}</p><span>${b ? T('best') + ' ' + U.fmt(b.t) : T('gold') + ' ' + U.fmt(medals(s).gold)} · ${X.road()}</span></button>`; }).join('');
+    $('#stages').querySelectorAll('button').forEach(b => b.onclick = () => { if (+b.dataset.i !== sel) load(+b.dataset.i); menu(); }); NR.tour.card($('#stages')); $('#len').textContent = T('len', NR.num((st.finish - st.start) / 1000), st.notes.length);
   }
   function msg(t, s = 1.6, c = '') { $('#msg').textContent = t; $('#msg').className = c; msgT = s; }
   function finish() {
     state = 'done'; endT = 0; const total = time + pen, d = medals(st.def), old = store.get(KEY('best')), rekord = !old || total < old.t, list = (store.get(KEY('list')) || []).concat([{ t: total, p: pen, d: new Date().toISOString().slice(0, 10) }]).sort((a, b) => a.t - b.t).slice(0, 5);
     if (!auto && !warped) { store.set(KEY('list'), list); if (rekord) { store.set(KEY('best'), { t: total, s: splits }); store.set(KEY('ghost'), rec); } }
-    const medal = total <= d.gold ? 'Gold' : total <= d.silver ? 'Silver' : total <= d.bronze ? 'Bronze' : '';
-    $('#rtime').textContent = U.fmt(total); $('#rline').textContent = [medal && medal + ' medal', X.road(), rekord ? (old ? 'New best by ' + (old.t - total).toFixed(2) + ' s' : 'First time on the board') : '+' + (total - old.t).toFixed(2) + ' s off your best', pen && 'includes ' + pen + ' s penalty'].filter(Boolean).join(' · ');
-    $('#rlist').innerHTML = list.map(x => `<li${x.t === total ? ' class="me"' : ''}><b>${U.fmt(x.t)}</b><span>${x.d}${x.p ? ' · +' + x.p + ' s' : ''}</span></li>`).join(''); A.beep(880, .5); A.cheer(); setTimeout(() => { if (state === 'done') document.body.className = st.def.outro ? 'done side' : 'done'; }, 1400);
+    ran = { total, d, old, rekord, list, pen }; result(); A.beep(880, .5); A.cheer(); setTimeout(() => { if (state === 'done') document.body.className = st.def.outro ? 'done side' : 'done'; }, 1400);
   }
-  function recover(why) { if (state !== 'run') { car.tumble = false; return; } post.cut(); const p = st.at(Math.max(6, prog - 3)); car.reset(p.x, p.z, p.h); pen += 5; camH = car.h; msg(why || 'Back on the road, +5 s', 1.6, 'bad'); }
+  function result() {
+    const { total, d, old, rekord, list, pen } = ran, medal = total <= d.gold ? 'm_gold' : total <= d.silver ? 'm_silver' : total <= d.bronze ? 'm_bronze' : '';
+    $('#rtime').textContent = U.fmt(total); $('#rline').textContent = [medal && T(medal), X.road(), rekord ? (old ? T('record', NR.num(old.t - total)) : T('first')) : T('off', NR.num(total - old.t)), pen && T('penalty', pen)].filter(Boolean).join(' · ');
+    $('#rlist').innerHTML = list.map(x => `<li${x.t === total ? ' class="me"' : ''}><b>${U.fmt(x.t)}</b><span>${NR.day(x.d)}${x.p ? ' · +' + x.p + ' s' : ''}</span></li>`).join('');
+  }
+  // The language was changed: draw again whatever is on screen
+  function words() {
+    for (const o of $('#wx').options) o.textContent = T('wx_' + o.value); NR.cars.words(); if (!st) return; for (const e of [$('#sight'), $('#mcap')]) if (e.firstChild) caption(e, e._s);
+    cards(); best(); delta(); if (up) notes(); if (ran) result(); $('#time').textContent = U.fmt(time + pen); if (!/^\d/.test($('#msg').textContent)) msg(''); NR.tour.words();
+  }
+  NR.onLang(words);
+  function recover(why) { if (state !== 'run') { car.tumble = false; return; } post.cut(); const p = st.at(Math.max(6, prog - 3)); car.reset(p.x, p.z, p.h); pen += 5; camH = car.h; msg(why || T('back'), 1.6, 'bad'); }
 
   addEventListener('keydown', (e) => {
     const k = e.code; if (e.repeat) { if (/Arrow|Space/.test(k)) e.preventDefault(); return; } keys[k] = 1; if (/Arrow|Space/.test(k)) e.preventDefault();
-    if (k === 'KeyC') camMode = (camMode + 1) % 3; if (k === 'KeyM') msg(A.mute() ? 'Sound off' : 'Sound on', 1); if (k === 'KeyN') { A.voice = !A.voice; msg(A.voice ? 'Co-driver on' : 'Co-driver off', 1); }
-    if (k === 'KeyG') { post.quality = post.quality ? 0 : 2; msg(post.quality ? 'Camera effects on' : 'Camera effects off', 1); } if (k === 'KeyR') recover(); if (k === 'Backspace' && state !== 'menu') begin(); if (k === 'Enter' && document.activeElement.tagName !== 'BUTTON') { if (state === 'menu' || state === 'done') begin(); }
+    if (k === 'KeyC') camMode = (camMode + 1) % 3; if (k === 'KeyM') msg(T(A.mute() ? 'sound0' : 'sound1'), 1); if (k === 'KeyN') { A.voice = !A.voice; msg(T(!A.voice ? 'voice0' : A.canSay() ? 'voice1' : 'voiceless'), A.voice && !A.canSay() ? 2 : 1); }
+    if (k === 'KeyG') { post.quality = post.quality ? 0 : 2; msg(T(post.quality ? 'fx1' : 'fx0'), 1); } if (k === 'KeyR') recover(); if (k === 'Backspace' && state !== 'menu') begin(); if (k === 'Enter' && document.activeElement.tagName !== 'BUTTON') { if (state === 'menu' || state === 'done') begin(); }
     if (k === 'Escape' || k === 'KeyP') { if (state === 'run' || state === 'count') { NR._was = state; state = 'pause'; document.body.className = 'pause'; A.hold(); } else if (state === 'pause') { state = NR._was; document.body.className = 'race'; } else if (state === 'done') menu(); }
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) A.hold(); }); // a hidden tab draws no frames, so the engine would drone on
@@ -141,23 +152,26 @@
   }
   function track() { let b = 1e9, bi = 0; const i0 = Math.max(0, Math.round(prog / 2) - 12), i1 = Math.min(st.line.length - 1, i0 + 32); for (let i = i0; i <= i1; i++) { const p = st.line[i], d = (p.x - car.x) ** 2 + (p.z - car.z) ** 2; if (d < b) { b = d; bi = i; } } prog = bi * 2; return bi; }
 
-  const NAMES = ['hairpin', '1', 'two', 'three', 'four', 'five', 'six'];
   const drive = (dt, o) => { const sd = NR.phys.ready ? st.sdCar : st.sd; if (!car.tumble) car.step(dt, o, sd); NR.phys.step(dt, car, sd); };
   function tick(dt) { // one physics step
     if (state === 'run') { auto ? autopilot() : readInput(dt); } else if (state === 'done') { inp.gas = 0; inp.steer *= .98; if (auto || car.vx > 1) autopilot(); inp.gas = 0; inp.brake = car.vx > .7 ? .8 : 0; inp.hand = car.vx < 1 && car.vx > -.5; } else return;
     drive(dt, inp); track();
-    if (car.tumble && car.still > 1.2) { recover('Rolled over, +5 s'); return; }
+    if (car.tumble && car.still > 1.2) { recover(T('rolled')); return; }
     if (state !== 'run') return; time += dt;
     if (rec.length / HZ * 1 <= time) rec.push([car.x, car.y, car.z, car.h, car.pitch, car.roll].map(v => Math.round(v * 1000) / 1000));
-    if (splitI < 3 && prog >= st.splits[splitI]) { const t = time + pen, b = store.get(KEY('best')); splits.push(t); const d = b && b.s ? t - b.s[splitI] : null; $('#delta').textContent = 'Split ' + (splitI + 1) + '  ' + U.fmt(t) + (d == null ? '' : '  ' + (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2)); $('#delta').className = d == null ? '' : d < 0 ? 'good' : 'bad'; A.beep(660); splitI++; }
+    if (splitI < 3 && prog >= st.splits[splitI]) { const t = time + pen, b = store.get(KEY('best')); splits.push(t); const d = b && b.s ? t - b.s[splitI] : null; split = { n: splitI + 1, t, d }; delta(); A.beep(660); splitI++; }
     if (prog >= st.finish) finish();
   }
+  let split = null, ran = null, up = null; // the last split time, the last result and the next corners, as shown
+  function delta() { const { n, t, d } = split || {}; $('#delta').textContent = split ? T('split') + ' ' + n + '  ' + U.fmt(t) + (d == null ? '' : '  ' + (d < 0 ? '−' : '+') + NR.num(Math.abs(d))) : ''; $('#delta').className = d == null ? '' : d < 0 ? 'good' : 'bad'; }
+  function notes() { $('#notes').innerHTML = up.map((q, i) => `<div class="note s${q.sev}${i ? '' : ' now'}"><svg viewBox="0 0 40 40" style="transform:scaleX(${q.dir === 'R' ? 1 : -1})"><path d="${q.sev === 0 ? 'M10 37V17a9 9 0 0 1 18 0v11' : q.sev < 3 ? 'M12 37V20q0-6 6-6h10' : q.sev < 5 ? 'M12 37V26q0-6 5-10l8-7' : 'M15 37V24q0-8 6-16'}"/><path d="${q.sev === 0 ? 'M22 24l6 7 6-7' : q.sev < 3 ? 'M24 7l7 7-7 7' : q.sev < 5 ? 'M17 8l9 0 0 9' : 'M14 11l8-5 3 9'}"/></svg><b>${q.sev || T('hair')}</b></div>`).join(''); }
+  const call = (q) => T(q.dir === 'R' ? 'right' : 'left') + ' ' + T('turn')[q.sev]; // a corner, as the co-driver reads it
   function hud(dt) {
     $('#time').textContent = U.fmt(time + pen); $('#kmh').textContent = Math.round(car.speed * 3.6); $('#gear').textContent = car.vx < -.5 ? 'R' : car.gear; $('#needle').style.transform = `rotate(${-120 + Math.min(140, car.speed * 3.6) / 140 * 240}deg)`; $('#bar').style.width = U.clamp((prog - st.start) / (st.finish - st.start), 0, 1) * 100 + '%';
     const s = W.streetAt(car.x, car.z); if (s && $('#street').textContent !== s) $('#street').textContent = s; if (!intro) nearSight(); if (state === 'run') A.pass(crowd, car, camMode === 2 ? car.h : camH); A.inside = camMode === 2;
-    const up = st.notes.filter(q => q.e > prog + 2).slice(0, 3); if (NR._n !== up[0] || !$('#notes').children.length) { NR._n = up[0]; $('#notes').innerHTML = up.map((q, i) => `<div class="note s${q.sev}${i ? '' : ' now'}"><svg viewBox="0 0 40 40" style="transform:scaleX(${q.dir === 'R' ? 1 : -1})"><path d="${q.sev === 0 ? 'M10 37V17a9 9 0 0 1 18 0v11' : q.sev < 3 ? 'M12 37V20q0-6 6-6h10' : q.sev < 5 ? 'M12 37V26q0-6 5-10l8-7' : 'M15 37V24q0-8 6-16'}"/><path d="${q.sev === 0 ? 'M22 24l6 7 6-7' : q.sev < 3 ? 'M24 7l7 7-7 7' : q.sev < 5 ? 'M17 8l9 0 0 9' : 'M14 11l8-5 3 9'}"/></svg><b>${q.sev || 'H'}</b></div>`).join(''); }
-    const nx = st.notes[noteI]; if (nx && state === 'run' && prog > nx.s - Math.max(28, car.speed * 3.1)) { let t = (nx.dir === 'R' ? 'Right ' : 'Left ') + NAMES[nx.sev]; const n2 = st.notes[noteI + 1]; if (nx.gap === 0 && n2) { t += ' into ' + (n2.dir === 'R' ? 'right ' : 'left ') + NAMES[n2.sev]; noteI++; } else if (nx.gap >= 50) t += ', ' + nx.gap; A.say(t); noteI++; }
-    const L = st.at(prog), back = Math.cos(car.h - L.h) < -.4 && car.vx > 3; wrong = back ? wrong + dt : 0; if (wrong > .8) msg('Wrong way', .3, 'bad'); if (state === 'run' && car.speed < 1 && time > 4) { offT += dt; if (offT > 3) msg('Press R to reset (+5 s)', .3); } else offT = 0;
+    { const u = st.notes.filter(q => q.e > prog + 2).slice(0, 3); if (!up || up[0] !== u[0] || !$('#notes').children.length) { up = u; notes(); } }
+    const nx = st.notes[noteI]; if (nx && state === 'run' && prog > nx.s - Math.max(28, car.speed * 3.1)) { let t = call(nx); const n2 = st.notes[noteI + 1]; if (nx.gap === 0 && n2) { t += T('into') + call(n2); noteI++; } else if (nx.gap >= 50) t += ', ' + nx.gap; A.say(t); noteI++; }
+    const L = st.at(prog), back = Math.cos(car.h - L.h) < -.4 && car.vx > 3; wrong = back ? wrong + dt : 0; if (wrong > .8) msg(T('wrong'), .3, 'bad'); if (state === 'run' && car.speed < 1 && time > 4) { offT += dt; if (offT > 3) msg(T('stuck'), .3); } else offT = 0;
     const { g, img, d } = mini; g.putImageData(img, 0, 0); if (ghostMesh.visible) dot(ghostMesh.position, '#8d8468', 4); dot(car, '#fff8e4', 6); dot(car, '#b3261c', 4.2); if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('#msg').textContent = ''; }
   }
   const cp = new THREE.Vector3(), ct = new THREE.Vector3();
@@ -201,5 +215,5 @@
   NR.sim = (i, grip = .5 * X.slow()) => { load(i); const p = st.at(9); car.reset(p.x, p.z, p.h); prog = 9; let t = 0, hits = 0, air = 0, vmax = 0, slow = [], last = 0; const o = { gas: 0, brake: 0, steer: 0, hand: 0 }; while (t < 500 && prog < st.finish) { autopilot(o, grip); drive(STEP, o); track(); t += STEP; if (car.impact > 1.5) { hits++; slow.push([Math.round(prog), +car.impact.toFixed(1)]); } car.impact = 0; if (car.air) air += STEP; vmax = Math.max(vmax, car.speed); } const r = { stage: st.def.id, time: +t.toFixed(1), done: prog >= st.finish, prog, len: Math.round(st.len), hits, where: slow.slice(0, 12), air: +air.toFixed(2), vmax: Math.round(vmax * 3.6), notes: st.notes.length, bales: st.bales.length, minSD: +Math.min(...st.line.map(q => st.sd(q.x, q.z))).toFixed(2) }; menu(); return r; };
   NR.debug = { car, setCar, cam, scene, renderer, post, sun, sky, setAir, weather: setWeather, get mesh() { return mesh; }, get ratio() { return ratio; }, get level() { return level; }, setGfx, setLevel, render: () => { renderer._nodes.nodeFrame.update(); post.render(scene, cam, 0, false); }, get st() { return st; }, get state() { return state; }, auto: (v) => { auto = v; }, advance: (s) => { for (let i = 0; i < s * 60; i++) { renderer._nodes.nodeFrame.update(); update(1 / 60, last / 1000); }; }, begin, load, menu, warp: (s) => { const p = st.at(s); car.reset(p.x, p.z, p.h); prog = s; camH = p.h; warped = true; } }; // a run moved along by warp is never saved
 
-  setTimeout(async () => { const t0 = performance.now(), say = (t) => { $('#load').textContent = t; return new Promise(r => setTimeout(r, 30)); }; try { await joltReady; NR.mark("start"); await say('Building the town…'); W.build(scene, sun); NR.mark("town"); await say('Letting the sun in…'); setAir(); NR.mark("light"); [mesh, ghostMesh] = NR.cars.meshes(scene); setGfx(gfx); findSights(); NR.still(scene); NR.tour.init({ cam, sun, post, scene, W, audio: A, menu, dress: () => stageObj }); await say('Calling out the crowd…'); try { NR.phys.town(W); } catch (e) { NR.phys.ready = false; console.warn('Physics engine off, loose objects stay put', e); } NR.mark("physics"); load(0); NR.mark("stage"); auto = /[?&]auto/.test(location.search); menu(); A.prepare(); NR.loadMs = Math.round(performance.now() - t0); requestAnimationFrame((n) => { frame(n); NR.mark("first frame"); }); } catch (e) { console.error(e); $('#load').textContent = 'The game could not start on this computer. Try a current Chrome, Edge, Firefox or Safari.'; } }, 60);
+  setTimeout(async () => { const t0 = performance.now(), say = (k) => { loading(k); return new Promise(r => setTimeout(r, 30)); }; try { await joltReady; NR.mark("start"); await say('load_town'); W.build(scene, sun); NR.mark("town"); await say('load_light'); setAir(); NR.mark("light"); [mesh, ghostMesh] = NR.cars.meshes(scene); setGfx(gfx); findSights(); NR.still(scene); NR.tour.init({ cam, sun, post, scene, W, audio: A, menu, dress: () => stageObj }); await say('load_crowd'); try { NR.phys.town(W); } catch (e) { NR.phys.ready = false; console.warn('Physics engine off, loose objects stay put', e); } NR.mark("physics"); load(0); NR.mark("stage"); auto = /[?&]auto/.test(location.search); menu(); A.prepare(); NR.loadMs = Math.round(performance.now() - t0); requestAnimationFrame((n) => { frame(n); NR.mark("first frame"); }); } catch (e) { console.error(e); loading('no_start'); } }, 60);
 })();

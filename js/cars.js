@@ -3,8 +3,8 @@
   // Every text a player can see, in English and Estonian
   const TEXT = {
     label: { en: 'Car', et: 'Auto' },
-    big: { en: 'Eight-cylinder saloon', et: 'Kaheksasilindriline sedaan' }, bigTip: { en: 'Heavy and strong, rear-wheel drive.', et: 'Raske ja tugev, tagaveoga.' },
-    dkw: { en: 'DKW F8, 20 hp', et: 'DKW F8, 20 hj' }, dkwTip: { en: 'Light two-stroke with front-wheel drive. It gains speed slowly, so keep what you have. Lift off to tighten a corner.', et: 'Kerge kahetaktiline esiveoga auto. Kogub hoogu aeglaselt, nii et hoia kiirust. Kurvi pingutamiseks tõsta jalg gaasilt.' },
+    big: { en: 'Eight-cylinder saloon', et: 'Kaheksasilindriline sedaan' }, bigTip: { en: 'Heavy and strong, rear-wheel drive.', et: 'Raske ja võimas, tagaveoga.' },
+    dkw: { en: 'DKW F8, 20 hp', et: 'DKW F8, 20 hj' }, dkwTip: { en: 'Light two-stroke with front-wheel drive. It gains speed slowly, so keep what you have. Lift off to tighten a corner.', et: 'Kerge kahetaktiline esiveoga auto. Kogub hoogu aeglaselt, nii et hoia kiirust. Kui auto kurvist välja kandub, tõsta jalg gaasilt.' },
   };
   const say = (k) => TEXT[k][NR.lang] || TEXT[k].en;
 
@@ -41,6 +41,7 @@
       const c = C.now; if (!c.meshes) { c.meshes = [c.make(), c.make(true)]; for (const m of c.meshes) { m.visible = false; m.userData.moves = true; scene.add(m); } } return c.meshes;
     },
     menu(box, pick) {
+      box.textContent = ''; C.words = () => C.menu(box, pick); // called again when the language changes
       const s = document.createElement('select'); s.id = 'car'; box.append(say('label') + ' ', s); s.innerHTML = Object.keys(list).map(k => `<option value="${k}">${say(k)}</option>`).join(''); s.value = C.now.id;
       const tip = () => { box.title = say(s.value + 'Tip'); }; tip(); s.onchange = () => { tip(); s.blur(); pick(s.value); };
     },

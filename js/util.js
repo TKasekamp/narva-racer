@@ -6,7 +6,7 @@
   U.smooth = (a, b, v) => { const t = U.clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   U.rng = (seed) => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   U.wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-  U.fmt = (t) => { if (t == null) return '–:––.––'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
+  U.fmt = (t) => { if (t == null) return NR.lang === 'et' ? '–:––,––' : '–:––.––'; const m = Math.floor(t / 60), s = t - m * 60; const r = m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); return NR.lang === 'et' ? r.replace('.', ',') : r; };
   U.segDist = (x, z, a, b) => {
     const dx = b[0] - a[0], dz = b[1] - a[1], l = dx * dx + dz * dz;
     const t = l ? U.clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l, 0, 1) : 0;

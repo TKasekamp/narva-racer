@@ -6,10 +6,10 @@
   // Licence of the game itself, chosen by its owner; the full texts are in LICENSE and LICENSE-MAP.md.
   const GAME_LICENCE = [['Programmikood on {a|MIT litsentsiga}: seda võib vabalt kasutada, kui autoriõiguse märge alles jääb. 1929. aasta plaanilt joonistatud kaardiandmed on litsentsiga {b|CC BY-SA 3.0}.', 'The code is under the {a|MIT licence}: free to use as long as the copyright notice stays. The map data traced from the 1929 plan is under {b|CC BY-SA 3.0}.'], { a: 'LICENSE', b: 'https://creativecommons.org/licenses/by-sa/3.0/' }];
 
-  const UI = { button: ['Mängust, allikad ja litsentsid', 'About, sources and licences'], title: ['Sellest mängust', 'About this game'], close: ['Sulge', 'Close'], newTab: ['Lingid avanevad uuel vahelehel.', 'Links open in a new tab.'] };
+  const UI = { button: ['Mängust, allikatest ja litsentsidest', 'About, sources and licences'], title: ['Sellest mängust', 'About this game'], close: ['Sulge', 'Close'], newTab: ['Lingid avanevad uuel vahelehel.', 'Links open in a new tab.'] };
 
   const WHAT = { head: ['Mis see on?', 'What is this?'], text: [
-    ['Ralli, mida kunagi ei toimunud, 1939. aasta suve Narvas. Neli katset viivad läbi vanalinna, Hermanni linnuse ja Jaanilinna vahelt üle jõe, Joaorgu ning Kreenholmi vabrikute ja koskede juurde.',
+    ['Ralli, mida kunagi ei toimunud, 1939. aasta suve Narvas. Neli katset viib läbi vanalinna, Hermanni linnuse ja Jaanilinna vahelt üle jõe, Joaorgu ning Kreenholmi vabrikute ja jugade juurde.',
       'A rally that never happened, in the Narva of summer 1939. Four stages lead through the Old Town, between Hermann Castle and Ivangorod over the river, to Joaorg, and out to the Kreenholm mills and the waterfalls.'],
     ['Tänavad on joonistatud 1929. aasta linnaplaani järgi. Üle kahekümne hoone on tehtud vanade fotode või kirjelduste põhjal. Enamik ülejäänud maju on välja mõeldud, kuid Narvale omast laadi. Hoonete värvid on enamasti oletus, sest vanad fotod on mustvalged.',
       'The streets are traced from the city plan of 1929. More than twenty buildings follow old photos or descriptions. Most other houses are invented, in styles that suit Narva. Most colours of buildings are guesses, because the old photos are black and white.']] };
@@ -36,9 +36,9 @@
     [['Puud ja hoovid', 'Trees and yards'],
       ['Fotodel on näha puid bastionidel ja Jaanilinna kaldal, hoovimüüre, väravaid ja plankaedu.', 'Photos show trees on the bastions and on the Ivangorod bank, yard walls, gates and board fences.'],
       ['Enamiku puude kohad ja liigid, linnuseesine aed ning see, mis hoovides seisis: kuurid, puuriidad, kaevud ja peenrad.', 'The place and kind of most trees, the garden before the castle, and what stood in the yards: sheds, firewood, wells and vegetable beds.']],
-    [['Kreenholm ja kosed', 'Kreenholm and the falls'],
-      ['Vabrikute, asula ja koskede kohad on plaanilt. Kuju on 1920.–30. aastate fotodelt, tellis ja paekivi säilinud hoonete uuematelt fotodelt.', 'Mills, settlement and falls stand where the plan has them. Shapes follow photos of the 1920s and 30s; brick and limestone follow modern photos of surviving buildings.'],
-      ['Täpsed värvid, akende arv, enamik korstnaid, kraam vabrikuhoovides, kaks ühendusteed ja koskede veehulk.', 'Exact colours, window counts, most chimneys, the goods in the works yards, two linking roads, and how much water ran over the falls.']],
+    [['Kreenholm ja joad', 'Kreenholm and the falls'],
+      ['Vabrikute, asula ja jugade kohad on plaanilt. Kuju on 1920.–30. aastate fotodelt, tellis ja paekivi säilinud hoonete uuematelt fotodelt.', 'Mills, settlement and falls stand where the plan has them. Shapes follow photos of the 1920s and 30s; brick and limestone follow modern photos of surviving buildings.'],
+      ['Täpsed värvid, akende arv, enamik korstnaid, kraam vabrikuhoovides, kaks ühendusteed ja jugade veehulk.', 'Exact colours, window counts, most chimneys, the goods in the works yards, two linking roads, and how much water ran over the falls.']],
     [['Raudtee', 'Railway'],
       ['Liin, ülesõit, sild ja jaam on plaanil. Silla kaarjas teraskuju on postkaartidelt.', 'Line, level crossing, bridge and station are on the plan. The curved steel bridge is known from postcards.'],
       ['Jaamahoone välimus, signaalid ja rong.', 'The look of the station, the signals and the train.']],
@@ -64,7 +64,7 @@
     [['Kaart', 'Map'], [[['F. Kabanov, „Narva linna plaan“, 1929', 'F. Kabanov, “Narva linna plaan” (plan of Narva), 1929'], PLAN_URL], [['OpenStreetMap: säilinud hooned Kreenholmis ja Joaorus', 'OpenStreetMap: surviving buildings in Kreenholm and Joaorg'], 'https://www.openstreetmap.org/copyright']]],
     [['Fotokogud', 'Photo archives'], [
       [['Wikimedia Commons: vanalinn', 'Wikimedia Commons: Old Town'], cat('Old_Town_(Narva)')], [['Rüütli tänav', 'Rüütli street'], cat('R%C3%BC%C3%BCtli_t%C3%A4nav_(Narva)'), 1], [['Raekoja plats', 'Town Hall square'], cat('Town_Hall_Square_(Narva)'), 1], [['Kreenholm', 'Kreenholm'], 'https://commons.wikimedia.org/w/index.php?search=Kreenholmi&ns6=1', 1],
-      [['Tartu Ülikool: Poorteni maja joonis', 'University of Tartu: drawing of the Poorten house'], 'https://dspace.ut.ee/handle/10062/35928'], [['vana apteek (JPG)', 'Old Pharmacy (JPG)'], bit('3b0946c4-eb4d-464c-a525-afa1d65d6287'), 1], [['gümnaasium', 'grammar school'], ut(35798), 1], [['Schrammi maja', 'Schramm’s house'], ut(35838), 1], [['Hoffmanni maja', 'Hoffmann’s house'], ut(35852), 1], [['vaestemaja', 'poorhouse'], ut(35920), 1], [['Pärsia maja', 'Persian house'], ut(35937), 1], [['Brüningi maja', 'Brüning’s house'], ut(35942), 1], [['Suur 20', 'Suur 20'], ut(36458), 1], [['puitsild', 'timber bridge'], ut(36491), 1], [['Hartmanni maja', 'Hartmann’s house'], ut(37130), 1], [['Fonne maja', 'Fonne’s house'], ut(37133), 1], [['kosk ja Joala vabrik', 'waterfall and Joala mill'], ut(69299), 1],
+      [['Tartu Ülikool: Poorteni maja joonis', 'University of Tartu: drawing of the Poorten house'], 'https://dspace.ut.ee/handle/10062/35928'], [['vana apteek (JPG)', 'Old Pharmacy (JPG)'], bit('3b0946c4-eb4d-464c-a525-afa1d65d6287'), 1], [['gümnaasium', 'grammar school'], ut(35798), 1], [['Schrammi maja', 'Schramm’s house'], ut(35838), 1], [['Hoffmanni maja', 'Hoffmann’s house'], ut(35852), 1], [['vaestemaja', 'poorhouse'], ut(35920), 1], [['Pärsia maja', 'Persian house'], ut(35937), 1], [['Brüningi maja', 'Brüning’s house'], ut(35942), 1], [['Suur 20', 'Suur 20'], ut(36458), 1], [['puitsild', 'timber bridge'], ut(36491), 1], [['Hartmanni maja', 'Hartmann’s house'], ut(37130), 1], [['Fonne maja', 'Fonne’s house'], ut(37133), 1], [['juga ja Joala vabrik', 'waterfall and Joala mill'], ut(69299), 1],
       [['DIGAR: raudteesilla postkaart', 'DIGAR: postcard of the railway bridge'], 'https://digar.ee/arhiiv/en/graphics/1482'], [['Kreenholmi aerofoto, 1930. aastad', 'Aerial photo of Kreenholm, 1930s'], 'https://tellis.ucoz.ru/2021/keenh.jpg']]],
     [['Raamatud ja artiklid', 'Books and articles'], [
       [['O. Burdakova ja J. Nõmm, Suur tänav, „Mäetagused“ 92 (PDF)', 'O. Burdakova and J. Nõmm on Suur street, “Mäetagused” 92 (PDF)'], 'https://www.folklore.ee/tagused/nr92/burdakova_nomm.pdf'], [['samad autorid, väljakud, „Mäetagused“ 93 (PDF)', 'the same authors on the squares, “Mäetagused” 93 (PDF)'], 'https://www.folklore.ee/tagused/nr93/burdakova_nomm.pdf'],
@@ -72,7 +72,7 @@
     [['Muuseum ja makett', 'Museum and scale model'], [
       [['Fjodor Šantsõni vana Narva makett, Narva Muuseum', 'Fjodor Šantsõn’s model of old Narva, Narva Museum'], 'https://narvamuuseum.ee/est/muuseum/vana-narva-makett/'], [['ERR maketi näitusest', 'ERR on the exhibition of the model'], 'https://news.err.ee/1608985904'], [['Narva Muuseumi ajalooblogi: gümnaasium', 'Narva Museum’s history blog: grammar school'], mus(33550)], [['sild', 'bridge'], mus(33551), 1], [['Hahni trepp', 'Hahn’s staircase'], mus(33559), 1]]],
     [['Veebilehed', 'Websites'], [
-      [['Vikipeedia: vanalinn', 'Estonian Wikipedia: Old Town'], et('Narva_vanalinn')], [['Rüütli tänav', 'Rüütli street'], et('R%C3%BC%C3%BCtli_t%C3%A4nav_(Narva)'), 1], [['Issanda Muutmise peakirik', 'Transfiguration cathedral'], et('Narva_Issanda_Muutmise_peakirik'), 1], [['Jaani kirik', 'St John’s church'], et('Narva_Jaani_kirik'), 1], [['Portaeusi maja', 'Portaeus house'], et('Jakob_Portaeusi_maja'), 1], [['Pimeaed', 'Pimeaed park'], et('Pimeaed'), 1], [['Narva juga', 'Narva falls'], et('Narva_juga'), 1], [['raudteejaam', 'railway station'], et('Narva_raudteejaam'), 1],
+      [['Vikipeedia: vanalinn', 'Estonian Wikipedia: Old Town'], et('Narva_vanalinn')], [['Rüütli tänav', 'Rüütli street'], et('R%C3%BC%C3%BCtli_t%C3%A4nav_(Narva)'), 1], [['Issanda Muutmise peakirik', 'Transfiguration cathedral'], et('Narva_Issanda_Muutmise_peakirik'), 1], [['Jaani kirik', 'St John’s church'], et('Narva_Jaani_kirik'), 1], [['Portaeuse maja', 'Portaeus house'], et('Jakob_Portaeusi_maja'), 1], [['Pimeaed', 'Pimeaed park'], et('Pimeaed'), 1], [['Narva juga', 'Narva falls'], et('Narva_juga'), 1], [['raudteejaam', 'railway station'], et('Narva_raudteejaam'), 1],
       [['Ingliskeelne Vikipeedia: Hermanni linnus', 'Wikipedia: Hermann Castle'], en('Hermann_Castle')], [['Jaanilinna kindlus', 'Ivangorod Fortress'], en('Ivangorod_Fortress'), 1], [['Kreenholmi manufaktuur', 'Kreenholm company'], en('Kreenholm_Manufacturing_Company'), 1],
       [['Medieval Heritage: Hermanni linnus', 'Medieval Heritage: Hermann Castle'], 'https://medievalheritage.eu/en/main-page/heritage/estonia/narva-hermann-castle/'], [['Northern Fortress: Jaanilinn', 'Northern Fortress: Ivangorod'], 'https://www.nortfort.ru/ivangorod/index_e/'], [['Kreenholmi teemarada, Visit Narva', 'Kreenholm tour, Visit Narva'], 'https://qr.visitnarva.ee'], [['History Files: Eesti majad', 'History Files: houses of Estonia'], 'https://www.historyfiles.co.uk/FeaturesEurope/HousesEstonia/HousesEstonia2022_01.html'], [['ArrivalGuides: Kalamaja', 'ArrivalGuides: Kalamaja'], 'https://www.arrivalguides.com/en/Travelguide/TALLINN/thecity/kalamaja-32309']]]] };
 
@@ -89,7 +89,7 @@
       ['Arvutab kokkupõrkeid. © 2022–2024 Jorrit Rouwe. MIT litsents: {b|litsentsi tekst}, {a|JoltPhysics.js}.', 'Works out collisions. © 2022–2024 Jorrit Rouwe. MIT licence: {b|licence text}, {a|JoltPhysics.js}.'], { a: 'https://github.com/jrouwe/JoltPhysics.js', b: 'vendor/jolt.LICENSE' }]],
     own: ['Mängu enda litsents', 'Licence of the game itself'] };
 
-  const CSS = `#aboutbtn{font-size:16px;padding:8px 16px;margin:-10px 0 22px;background:#efe3c6e6}
+  const CSS = `#aboutbtn{font-size:16px;padding:8px 16px;background:#efe3c6e6}
 #aboutpage{width:min(980px,94vw);height:min(860px,92vh);height:min(860px,92dvh);max-width:none;max-height:none;margin:auto;padding:0;border:0;color:var(--ink);overflow:hidden}#aboutpage[open]{display:flex;flex-direction:column}#aboutpage::backdrop{background:#2b201888}
 #aboutpage header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 34px 14px;border-bottom:1.5px solid var(--ink)}#aboutpage h2{font:400 38px/1 var(--num);color:var(--red);margin:0}#aboutpage header button{padding:8px 20px;font-size:17px}
 #aboutbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#8a7658 #e2d3b0;padding:6px 34px 34px;font-size:17px;line-height:1.45}#aboutbody:focus-visible,#aboutbody a:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}#aboutbody a:focus-visible{outline-offset:2px}
@@ -114,5 +114,6 @@
   function open() { if (!box.open) { box.textContent = ''; box.showModal(); refresh(); } }
   btn.onclick = open; box.addEventListener('click', (e) => { if (e.target === box) box.close(); }); // a click beside the page closes it
   addEventListener('keydown', (e) => { if (box.open) e.stopPropagation(); }, true); // the game must not see these keys: it would start a stage or stop the arrows from scrolling
-  NR.about = { open, refresh }; refresh();
+  NR.about = { open, refresh, close: () => box.close(), text: { UI, WHAT, KNOWN, SOURCES, CREDITS, GAME_LICENCE } }; // text: for the test
+  refresh();
 })();

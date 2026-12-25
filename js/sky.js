@@ -13,8 +13,11 @@
     cloudLight: [2.25, 2.05, 1.78], cloudShade: [.40, .46, .57], cirrus: .5,
     wind: [11, 4],                               // metres a second at cloud height
     fog: .00012, mist: .00022, mistTop: 9,        // share lost per metre everywhere, extra low over the river, height of that layer
+    veil: [0, 0, 0, 0],                          // a grey sheet over the whole sky: colour, and how much of the blue it hides
+    street: null,                                // brightness of the street in reflections; from the sunlight if not given
   };
-  const dir = V3(0, 1, 0), u = { S: uniform(V3(0, 1, 0)), CL: uniform(new THREE.Vector4()), CX: uniform(new THREE.Vector4()), HZ: uniform(new THREE.Vector2()), TN: uniform(V3()), SC: uniform(V3()), AC: uniform(V3()), dr: uniform(new THREE.Vector2()), FG: uniform(V3()), sd: uniform(0) };
+  const clear = NR.airClear = { ...now }, all = (v) => uniform(v).setGroup(TSL.renderGroup); // read by things that are not refreshed one by one, see lod.js
+  const dir = V3(0, 1, 0), u = { S: all(V3(0, 1, 0)), CL: uniform(new THREE.Vector4()), CX: uniform(new THREE.Vector4()), HZ: uniform(new THREE.Vector2()), TN: uniform(V3()), SC: uniform(V3()), AC: uniform(V3()), VL: uniform(new THREE.Vector4()), dr: uniform(new THREE.Vector2()), FG: all(V3()), sd: uniform(0) };
 
   // Tiling noise for the clouds: x billows, y and z finer billows, w soft noise
   const NOISE = `float h3(vec3 a){vec3 p=fract(a*vec3(.1031,.1030,.0973)+.13);p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z*13.7);}
@@ -30,7 +33,7 @@
     vec3 atm(vec3 v){float y=max(v.y,0.),L=reach(y,60000.),oR=0.,oM=0.,m=dot(v,S);vec3 bR=vec3(.0000058,.0000135,.0000331),bO=vec3(.0000013,.0000038,.0000002),sR=vec3(0.),sM=vec3(0.);float bM=HZ.x*.00001;
       for(int i=0;i<18;i++){float a=(float(i)+.5)/18.,t=L*a*a,dl=L*2.*a/18.,h=t*y+t*t/12742000.,dR=exp(-h/8000.)*dl,dM=exp(-h/1200.)*dl;oR+=dR*.5;oM+=dM*.5;
         vec3 tr=exp(-(bR*(oR+slant(h,S.y,8000.))+bO*(oR+slant(h,S.y,8000.))+vec3(bM*1.1*(oM+slant(h,S.y,1200.)))));sR+=tr*dR;sM+=tr*dM;oR+=dR*.5;oM+=dM*.5;}
-      return (sR*bR*(.0597*(1.+m*m)+.055)+sM*bM*(hg(m,.74)*.8+.045))*HZ.y*TN;}`;
+      return mix((sR*bR*(.0597*(1.+m*m)+.055)+sM*bM*(hg(m,.74)*.8+.045))*HZ.y*TN,VL.xyz,VL.w);}`;
   const CLOUD = `float dens(vec3 p,float fine){float h=(p.y-CL.x)/(CL.y-CL.x);if(h<0.||h>1.){return 0.;}vec2 q=p.xz+dr;
       float w=textureLod(V,vec3(q.x/31000.,.31,q.y/31000.),0.).w,b=textureLod(V,vec3(q.x/6000.,p.y/5200.,q.y/6000.),0.).x;
       float c=clamp(CL.z+(w-.5)*1.5*(1.-CL.z*.6),0.,1.),top=smoothstep(1.,.25,h/(.35+.65*c)),d=b*smoothstep(0.,.10,h)*(.35+.65*top)-(1.-c*.86);if(top<=0.||d<=0.){return 0.;}
@@ -62,7 +65,7 @@
     vec3 street(vec3 v,vec3 sk){float a=atan(v.z,v.x),i=floor(a*5.5),top=.10+.16*h(vec2(i,3.)),k=h(vec2(i,8.));vec3 c=min(sk,vec3(3.));c=mix(vec3(dot(c,vec3(.33))),c,.55);float sun=(.45+.75*max(0.,-dot(normalize(vec2(v.x,v.z)),normalize(S.xz))))*LV;
       vec3 w=mix(vec3(.40,.34,.25),vec3(.50,.46,.40),k)*sun;vec2 g=fract(vec2(a*22.,v.y*17.));w*=1.-.6*step(.3,g.x)*step(g.x,.62)*step(.25,g.y)*step(g.y,.75);if(v.y>top*.72){w=vec3(.24,.115,.07)*sun;}c=mix(c,w,1.-smoothstep(top-.012,top+.012,v.y));vec3 gr=vec3(.17,.155,.135)*(.7+.6*n(v.xz/max(.02,-v.y)*3.))*LV;c=mix(c,gr,1.-smoothstep(-.03,.0,v.y));return c*1.2;}`;
 
-  NR.sky = (R, scene) => {
+  NR.sky = (R, scene, first) => { // first: settings to start with, if not those above
     const N = 96, vol = new THREE.RenderTarget3D(N, N, N, { type: THREE.UnsignedByteType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }), z = uniform(0); vol.texture.wrapS = vol.texture.wrapT = vol.texture.wrapR = THREE.RepeatWrapping;
     { const m = NR.filler(NR.glsl(NOISE, {}).cell(vec3(uv(), z))); for (let i = 0; i < N; i++) { z.value = (i + .5) / N; NR.fill(m, vol, i); } m.dispose(); }
     const n3 = texture3D(vol.texture), F = NR.glsl(PANO + CLOUD, { ...u, V: { sample: (v) => ({ level: () => n3.sample(v).level(0) }) } }), G = NR.glsl(PANO, u), pic = () => { const t = new THREE.RenderTarget(W, H, HF); t.texture.wrapS = THREE.RepeatWrapping; return t; };
@@ -78,12 +81,12 @@
     const air = NR.air = {
       now, dir, uniforms: u,
       set(o = {}) {
-        Object.assign(now, o); dir.set(...now.sun).normalize(); u.S.value.copy(dir); u.CL.value.set(now.base, now.top, now.cover, now.dense); u.CX.value.set(now.cirrus, 0, 0, 0); u.HZ.value.set(now.haze, 15.5 * now.sky); u.TN.value.set(...now.tint); u.SC.value.set(...now.cloudLight); u.AC.value.set(...now.cloudShade); u.FG.value.set(now.fog, now.mist, now.mistTop);
-        wind.set(...now.wind); LV.value = Math.min(1.2, .25 + .134 * now.light); sunK.value = Math.min(1, now.light / 3); NR.fill(hz, hazeRT); for (let k = 0; k < 2; k++) { for (let i = 0; i < PARTS; i++) strip(i); swap(); }
+        Object.assign(now, o); dir.set(...now.sun).normalize(); u.S.value.copy(dir); u.CL.value.set(now.base, now.top, now.cover, now.dense); u.CX.value.set(now.cirrus, 0, 0, 0); u.HZ.value.set(now.haze, 15.5 * now.sky); u.TN.value.set(...now.tint); u.SC.value.set(...now.cloudLight); u.AC.value.set(...now.cloudShade); u.FG.value.set(now.fog, now.mist, now.mistTop); u.VL.value.set(...now.veil);
+        wind.set(...now.wind); LV.value = now.street ?? Math.min(1.2, .25 + .134 * now.light); sunK.value = Math.min(1, now.light / 3); NR.fill(hz, hazeRT); for (let k = 0; k < 2; k++) { for (let i = 0; i < PARTS; i++) strip(i); swap(); }
         env = pm.fromScene(room, 0, .1, 100, env ? { renderTarget: env } : {}); NR.envMap = env.texture;
       },
       tick(dt) { off.addScaledVector(wind, dt); strip(part++); mixAB.value = part / PARTS; if (part === PARTS) swap(); },
     };
-    air.set(); return { mesh };
+    air.set(first); return { mesh };
   };
 })();

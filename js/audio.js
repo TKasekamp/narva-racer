@@ -2,7 +2,7 @@
 // a pipe and silencer, rendered at six speeds with and without load, then blended by revs and throttle.
 // The co-driver uses the browser's speech voice.
 (function () {
-  const U = NR.U; let ctx, N = null; const A = NR.audio = { muted: false, voice: true, crowd: 0, falls: 0, train: 0, trainV: 0, inside: false };
+  const U = NR.U; let ctx, N = null; const A = NR.audio = { muted: false, voice: true, crowd: 0, falls: 0, train: 0, trainV: 0, inside: false, rain: 0, snow: 0 };
   const BANDS = [650, 1100, 1700, 2500, 3500, 4600], TAU = 2 * Math.PI;
   // Two-pole resonator
   const reso = (f, r, sr) => { const w = TAU * f / sr, a = 2 * r * Math.cos(w), b = -r * r, g = (1 - r * r) * Math.sin(w) + 1e-4; let p = 0, q = 0; return (x) => { const y = g * x + a * p + b * q; q = p; p = y; return y; }; };
@@ -53,6 +53,10 @@
     n.dig = G(0, n.cabin); n.digF = F('bandpass', 900, .8, n.dig); loop(n.white, n.digF);
     n.wind = G(0, n.bus); n.windF = F('bandpass', 380, .6, n.wind); loop(n.white, n.windF);
     n.ppl = G(0, n.bus); { const l = sr * 4 | 0, d = new Float32Array(l); for (let v = 0; v < 26; v++) { const f0 = v % 3 ? 105 + r() * 60 : 190 + r() * 90, a = reso(480 + r() * 380, .985, sr), b = reso(1050 + r() * 900, .98, sr), sy = 2.5 + r() * 2.5, ph = r() * 9, vib = r() * 6; let p = 0; for (let i = 0; i < l; i++) { const t = i / sr, g = Math.max(0, Math.sin(TAU * Math.round(sy * 4) / 4 * t + ph)) * Math.max(0, Math.sin(TAU * t / 4 * (1 + v % 3) + ph * 2)); p += f0 * (1 + .06 * Math.sin(t * vib + ph)) / sr; p -= Math.floor(p); const x = (p < .08 ? 1 : -.08) * g; d[i] += a(x) + b(x) * .6; } } const e = sr * .1 | 0; for (let i = 0; i < e; i++) d[i] = d[i] * i / e + d[l - e + i] * (1 - i / e); loop(buf(norm(d.slice(0, l - e), .2)), n.ppl); n.ppl.connect(n.send); }
+    // Rain: a hiss with single drops in it, and water thrown up by the tyres
+    { const l = sr * 3 | 0, d = new Float32Array(l), a = reso(3100, .72, sr), b = reso(1250, .9, sr); let y = 0; for (let i = 0; i < l; i++) { const q = r() * 2 - 1; y += (q - y) * .25; d[i] = (q - y) * .10 + a(q) * .05; } for (let k = 0; k < 900; k++) { const i0 = r() * l | 0, v = r() ** 3 * .8, f = 900 + r() * 2600, m = 90 + r() * 160; for (let i = 0; i < m * 5; i++) d[(i0 + i) % l] += v * Math.sin(TAU * f * i / sr * (1 + i / m * .08)) * Math.exp(-i / m) * .5; } for (let i = 0; i < l; i++) d[i] += b(d[i]) * .25; n.rain = G(0, n.bus); loop(buf(norm(d, .2)), n.rain); }
+    n.splash = G(0, n.cabin); n.spF = F('bandpass', 2600, .45, n.splash); loop(n.white, n.spF, .7); n.drum = G(0, n.bus); loop(n.white, F('bandpass', 520, .7, n.drum), .9); // spray under the car; rain on the roof
+    n.crisp = G(0, n.cabin); loop(n.white, F('bandpass', 1500, 1.4, n.crisp), .4); // snow packed under the wheels
     // The waterfall, and the beat of a steam engine: four puffs to a turn of the wheels
     n.fall = G(0, n.bus); loop(n.white, F('lowpass', 750, .4, n.fall)); loop(n.white, F('bandpass', 2600, .5, G(.22, n.fall)), .3);
     { const l = sr * 1.2 | 0, d = new Float32Array(l), a = reso(210, .93, sr), b = reso(640, .88, sr); let y = 0; for (let i = 0; i < l; i++) { const q = i / l * 4, f = q % 1, e = Math.min(1, f * 14) * Math.exp(-f * 5.5) * (q < 1 ? 1.15 : .95), x = (r() * 2 - 1) * e; y += (x - y) * .3; d[i] = a(x) * .8 + b(x) * .9 + y * .6; } n.chuff = G(0, n.bus); n.chuff.connect(n.send); n.chS = loop(buf(norm(d, .25)), n.chuff); }
@@ -68,7 +72,9 @@
     const sl = on ? car.slip : 0; set(n.scr.gain, sl * (1 - soft) * .55, .04); set(n.s1.frequency, 620 + v * 9 + sl * 120, .08); set(n.dig.gain, sl * soft * .4, .04); set(n.digF.frequency, 600 + v * 22, .1);
     set(n.wind.gain, on ? Math.min(.35, v * v * .00030) : 0, .1); set(n.windF.frequency, 240 + v * 16, .1); set(n.ppl.gain, on ? A.crowd * .5 : 0, .25); set(n.gate.gain, on ? 1 : 0, .05);
     set(n.fall.gain, on ? A.falls * .55 : 0, .2); set(n.chuff.gain, on && A.trainV > .3 ? A.train * .8 : 0, .1); set(n.chS.playbackRate, U.clamp(A.trainV / 3.77 * 1.2, .15, 4), .1);
-    set(n.cabin.frequency, A.inside ? 2600 : 16000, .1); set(n.wet.gain, car.surf && car.surf.id === 'plank' ? .06 : .24, .3);
+    const go = on && !car.air ? Math.min(1, Math.pow(v / 22, 1.4)) : 0; set(n.rain.gain, on ? A.rain * (A.inside ? .16 : .30) : 0, .2); set(n.drum.gain, on && A.inside ? A.rain * .10 : 0, .2); set(n.splash.gain, go * A.rain * .20, .06); set(n.spF.frequency, 1500 + v * 85, .1); set(n.crisp.gain, go * A.snow * .20, .06); // snow swallows sound: duller road, hardly any echo
+    if (A.snow) { for (const k in n.road) set(n.road[k].g.gain, k === id ? lv * .28 : 0, .07); set(n.scr.gain, sl * .10, .04); set(n.dig.gain, sl * .30, .04); }
+    set(n.cabin.frequency, A.inside ? 2600 : A.snow ? 5200 : 16000, .1); set(n.wet.gain, A.snow ? .05 : car.surf && car.surf.id === 'plank' ? .06 : .24, .3);
   }
   const burst = (n, t, { f = 300, q = .8, type = 'lowpass', g = .5, l = .25, r = 1 }) => { const c = n.c, s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = n.white; s.playbackRate.value = r; b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0008, t + l); s.connect(b); b.connect(a); a.connect(n.bus); a.connect(n.send); s.start(t, Math.random()); s.stop(t + l); };
   const ring = (n, t, f, g, l) => { const c = n.c, o = c.createOscillator(), a = c.createGain(); o.frequency.setValueAtTime(f * 1.25, t); o.frequency.exponentialRampToValueAtTime(f, t + .04); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0008, t + l); o.connect(a); a.connect(n.bus); a.connect(n.send); o.start(t); o.stop(t + l); };

@@ -6,6 +6,8 @@ A browser rally game on the streets of Narva's Old Town, most of which was destr
 
 The **Graphics** menu on the title and pause screens has Low, Medium and High. Auto starts at High and steps down, then lowers the resolution, if the game runs below about 45 frames a second.
 
+The **Weather** menu beside it has a clear day, overcast, rain, morning mist, evening, a summer night and winter. Rain and winter have less grip, so their medal times are longer. Times are kept apart for each kind of weather. Add `?weather=rain` (or `clear`, `overcast`, `mist`, `evening`, `night`, `winter`) to the address to start with one.
+
 | Key | Action |
 |---|---|
 | W A S D / arrows | Drive (brake also reverses) |
@@ -90,6 +92,14 @@ Window counts, portals, gables, oriels and signs follow the photos. **Colours ar
 
 Rüütli 17 is left out, because nothing was found about it. Some of the new houses stand up to about 9 plan pixels (16 m) from the spot worked out for them, to fit between their neighbours. The Peter I obelisk is not shown, since 1930s photos of the square don't have it.
 
+The 1929 plan and the written addresses disagree on where the cinemas Koit and Skating stood. The game follows the written addresses.
+
+## Weather and time of day
+
+The rally is set in the summer of 1939, on no particular date, so no weather here is a record of a real day. Winter is an extra: the rally would not have been run then. The sun's directions are chosen for the look, not worked out for a date. Night is a northern summer night, with a glow left on the horizon.
+
+The street lamps are guessed: about every 31 m, on a bracket where there is a house front and on a wooden post where there is none. No source for their real places or shape was used. They are shown only in the evening and at night. Which windows are lit is random, and the grip on wet and snowy paving is an estimate.
+
 ## The invented houses
 
 Seven types, mixed by street: steep-roofed merchant houses with stone portals, some with stepped or curved gables; classicist houses; three-floor tenements with balconies; mansard houses; low lane houses; red-brick warehouses; and wooden houses. The stone types follow photos of Narva. The wooden ones, mostly across the river and on the edges, borrow from other Estonian towns, such as Tartu's Karlova and Tallinn's Kalamaja. How many of each stood on a given street is a guess.
@@ -101,6 +111,7 @@ The other shops and signs, horse carts, parked cars, back yards and people are i
 - **Materials** are computed at start-up, with no photographs: stone, plaster, tiles, straw and grass each have colour, relief, gloss and shading. Loading took about 8.5 seconds on the development computer, and about 20 the first time a browser opens the game.
 - **Light** comes from the sun and from the sky itself, which also shows up in paint, chrome, windows and puddles. Sky light and light bounced off walls and ground are worked out at start-up for a grid of points 3 m apart, so lanes and courtyards are darker than open ground, and a sunlit wall warms the shade opposite. This works because the sun stands still during a stage. The grid covers the Old Town and Jaanilinn; south of them the shade gets plain sky light. Shadow edges soften with distance from what casts them, and shadows reach across the whole town. People, bales, parked cars and the rally car are lit by this light but do not change it.
 - **Sky**: air, sun and two layers of cloud are computed into one panorama picture, redrawn strip by strip as the clouds drift. The dome, reflections, haze and baked light all follow from it, so they agree with each other. All settings for sun, cloud and haze stand together at the top of `js/sky.js`; `NR.debug.setAir({ ... })` in the console tries others, for example `{ sun: [-.9, .1, .3], light: 2.2, lightColor: [1, .45, .18] }`.
+- **Weather** is a table of settings in `js/weather.js`. All materials read the same few levels, such as wetness, snow and lamp light, so nothing is rebuilt; choosing another kind bakes the light again, in about a second. Lamp light is one picture of the whole town from above. `NR.debug.weather('rain')` in the console changes it at once.
 - **River**: a map of depth and current is worked out from the traced banks and midline in `js/data.js`, so a longer river only needs more points. Ripples travel with the current, eddies trail behind the bridge piers, and the far bank and bridge are mirrored by a small second picture, drawn only while water is in view and not on Low. The river above the falls is a separate, higher sheet of water. Falling water, foam and spray are computed.
 - **Physics**: a sprung body on four wheels, each with its own load, spin and tyre slip. A V8 torque curve drives the rear wheels through a three-speed box. Each surface has its own grip and roughness. On level setts the model gives 0 to 100 km/h in 12.3 s and stops from 100 km/h in about 49 m.
 - **Collisions**: the Jolt physics engine handles straw bales, crates, barrels and milk churns, which the car can knock about, and takes over the car itself if it tips too far. A car left lying is put back on the road after a moment, +5 s. If Jolt cannot start, the game runs without it and loose things stay put.
@@ -129,6 +140,7 @@ The other shops and signs, horse carts, parked cars, back yards and people are i
 - `js/river.js`: water, mirror image, banks, landing stages and boats
 - `js/post.js`: camera effects
 - `js/gpu.js`: starts the renderer, turns the shader code into three.js node materials
+- `js/weather.js`: weather and time of day, wet and snowy surfaces, lamps, lit windows, rain
 - `js/lod.js`: joining, cutting up and simplifying meshes for speed
 - `js/light.js`: baked sky and bounce light, sun shadows
 - `js/car.js`: driving physics

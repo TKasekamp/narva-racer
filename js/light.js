@@ -7,13 +7,13 @@
   const DX = 3, DY = 2.3, HR = .5; // grid spacing across and up, height map cell; metres
   const { vec2, vec3, vec4, float, uniform, uv, texture, texture3D, positionWorld, normalWorld, normalWorldGeometry, faceDirection, mix, smoothstep, min, max, clamp, If, Fn, Loop, select } = TSL;
   const dummy = () => { const e = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); e.needsUpdate = true; return e; }, V = (...a) => new THREE.Vector3(...a);
-  const O = uniform(V()), I = uniform(V(1, 1, 1)), H4 = uniform(new THREE.Vector4()), H5 = uniform(new THREE.Vector4()), AV = uniform(1), SUNU = uniform(V(0, 1, 0)); let on = false; const mem = {};
+  const O = uniform(V()), I = uniform(V(1, 1, 1)), H4 = uniform(new THREE.Vector4()), H5 = uniform(new THREE.Vector4()), AV = uniform(1), SUNU = uniform(V(0, 1, 0)).setGroup(TSL.renderGroup), SON = uniform(1).setGroup(TSL.renderGroup), DAY = NR.wx.day; let on = false; const mem = {};
 
   // Grid: A = mean radiance + "is this point in open air"; B, C = its direction, per colour (blue of z is rebuilt from red and green)
   const grid = (t) => {
     const at = (p) => { const q = p.sub(O).mul(I).xzy; return t.map(x => x.sample(q).level(0)); };
     return { // points inside houses are empty; near walls the filter mixes them in, so divide by the share that is open air
-      get(p, g) { const r = at(p.add(g.mul(1.3))).map(x => x.toVar()); If(r[0].a.lessThan(.12), () => { const e = at(p.add(g.mul(2.6)).add(vec3(0, 1.8, 0))).map(x => x.toVar()); If(e[0].a.greaterThan(.02), () => r.forEach((x, i) => x.assign(e[i]))).ElseIf(r[0].a.lessThan(.02), () => { r[0].assign(vec4(.10, .11, .12, 1)); r[1].assign(vec4(0)); r[2].assign(vec4(0)); }); }); const k = float(1).div(r[0].a).toVar(); return r.map(x => x.mul(k).toVar()); },
+      get(p, g) { const r = at(p.add(g.mul(1.3))).map(x => x.toVar()); If(r[0].a.lessThan(.12), () => { const e = at(p.add(g.mul(2.6)).add(vec3(0, 1.8, 0))).map(x => x.toVar()); If(e[0].a.greaterThan(.02), () => r.forEach((x, i) => x.assign(e[i]))).ElseIf(r[0].a.lessThan(.02), () => { r[0].assign(vec4(vec3(.10, .11, .12).mul(DAY), 1)); r[1].assign(vec4(0)); r[2].assign(vec4(0)); }); }); const k = float(1).div(r[0].a).toVar(); return r.map(x => x.mul(k).toVar()); },
       rad(r, n) { const z = vec3(r[1].a, r[2].a, r[2].a.mul(2).sub(r[1].a)); return max(r[0].rgb.mul(.12), r[0].rgb.add(r[1].rgb.mul(n.x).add(r[2].rgb.mul(n.y)).add(z.mul(n.z)).mul(2))); } }; // irradiance / pi
   };
   const live = [0, 1, 2].map(() => texture3D(dummy())), G = grid(live), shade = texture(new THREE.DataTexture(new Uint8Array(4), 1, 1));
@@ -25,11 +25,12 @@
       const env = NR.envMap, k = TSL.materialReference('envMapIntensity', 'float'), cc = b.context.lightingModel.clearcoatRadiance, pm = (d, r) => TSL.pmremTexture(env, d, r);
       const view = TSL.positionViewDirection.negate(), refl = (n, r) => TSL.pow4(r).mix(view.reflect(n), n).normalize().transformDirection(TSL.cameraWorldMatrix).toVar();
       const rough = TSL.roughness, dir = refl(TSL.normalView, rough), R0 = pm(dir, rough).mul(k), C0 = cc && pm(refl(TSL.clearcoatNormalView, TSL.clearcoatRoughness), TSL.clearcoatRoughness).mul(k);
+      const extra = () => NR.wx.lampLight(b.context.irradiance);
       if (!on) { b.context.irradiance.addAssign(pm(normalWorld, float(1)).mul(Math.PI).mul(k)); b.context.radiance.addAssign(R0); if (cc) cc.addAssign(C0); return; }
       const g = normalWorldGeometry.mul(faceDirection).normalize(), L = G.get(positionWorld, g), q = positionWorld.xz.sub(O.xz).mul(I.xz), e = min(q, q.oneMinus()), w = smoothstep(0, .03, min(e.x, e.y)).toVar();
       b.context.irradiance.addAssign(mix(pm(normalWorld, float(1)), G.rad(L, normalWorld), w).mul(Math.PI).mul(k));
       // reflections: as bright as the street is in that direction
-      const s = clamp(G.rad(L, dir).div(max(pm(dir, float(1)).rgb, vec3(.01))), .04, 1.5).toVar(), f = mix(vec3(1), mix(vec3(s.dot(vec3(.33))), s, .6), w).toVar(); b.context.radiance.addAssign(R0.mul(f)); if (cc) cc.addAssign(C0.mul(f));
+      const s = clamp(G.rad(L, dir).div(max(pm(dir, float(1)).rgb, vec3(.01))), .04, 1.5).toVar(), f = mix(vec3(1), mix(vec3(s.dot(vec3(.33))), s, .6), w).toVar(); b.context.radiance.addAssign(R0.mul(f)); if (cc) cc.addAssign(C0.mul(f)); extra();
     }
   }
   THREE.MeshStandardNodeMaterial.prototype.setupEnvironment = function () { return new StreetLight(); };
@@ -53,7 +54,7 @@
         for(int i=0;i<${MS};i++){if(float(i)>=QS){break;}float r=sqrt((float(i)+.5)/QS),t=float(i)*2.39996+an;s+=step(c.z,textureLod(D,c.xy+vec2(cos(t),sin(t))*r*rad,0.).r);}return s/QS;}`, { H4, H5, AV, S: shade, D, QB, QS });
     const g = normalWorldGeometry.mul(faceDirection).normalize(), p = positionWorld, edge = max(shadowCoord.x.sub(.5).abs(), shadowCoord.y.sub(.5).abs());
     return Fn(() => { const res = float(0).toVar(); // 0 when turned well away from the sun
-      If(g.dot(SUNU).greaterThan(-.25), () => { const w = smoothstep(.43, .495, edge).toVar(), fa = float(1).toVar(); If(w.greaterThan(0), () => { fa.assign(F.far(p, g)); });
+      If(g.dot(SUNU).greaterThan(-.25).and(SON.greaterThan(0)), () => { const w = smoothstep(.43, .495, edge).toVar(), fa = float(1).toVar(); If(w.greaterThan(0), () => { fa.assign(F.far(p, g)); });
         If(w.greaterThanEqual(1).or(shadowCoord.z.greaterThan(1)), () => { res.assign(fa); }).Else(() => { res.assign(mix(F.near(shadowCoord, TSL.screenCoordinate.xy), fa, w)); }); }); return res; })();
   };
 
@@ -65,7 +66,7 @@
     const hs = W.solidClaims, m = 34, x0 = Math.min(...hs.map(h => h.x)) - m, x1 = Math.max(...hs.map(h => h.x)) + m, z0 = Math.min(...hs.map(h => h.z)) - m, z1 = Math.max(...hs.map(h => h.z)) + m, sx = x1 - x0, sz = z1 - z0;
     let lo = 1e9, hi = -1e9; for (const h of hs) { const y = W.ground(h.x, h.z); lo = Math.min(lo, y); hi = Math.max(hi, y); } lo = Math.max(-1, lo - 5);
     const nx = Math.ceil(sx / DX), nz = Math.ceil(sz / DX), ny = Math.min(28, Math.ceil((hi + 20 - lo) / DY)), hw = Math.min(4096, Math.ceil(sx / HR)), hh = Math.min(4096, Math.ceil(sz / HR)), s5 = W.southClaims, a0 = Math.min(...s5.map(h => h.x)) - m, a1 = Math.max(...s5.map(h => h.x)) + m, b0 = Math.min(...s5.map(h => h.z)) - m, b1 = Math.max(...s5.map(h => h.z)) + m, h5 = Math.min(8192 - hh, Math.ceil((b1 - b0) / 1)), HF = THREE.HalfFloatType, sh = R.shadowMap.enabled; R.shadowMap.enabled = false;
-    H4.value.set(x0, z0, 1 / sx, 1 / sz); H5.value.set(a0, b0, 1 / (a1 - a0), 1 / (b1 - b0)); AV.value = hh / (hh + h5); O.value.set(x0, lo, z0); I.value.set(1 / (nx * DX), 1 / (ny * DY), 1 / (nz * DX)); SUNU.value.copy(SUN);
+    H4.value.set(x0, z0, 1 / sx, 1 / sz); H5.value.set(a0, b0, 1 / (a1 - a0), 1 / (b1 - b0)); AV.value = hh / (hh + h5); O.value.set(x0, lo, z0); I.value.set(1 / (nx * DX), 1 / (ny * DY), 1 / (nz * DX)); SUNU.value.copy(SUN); SON.value = sunE.x > .02 ? 1 : 0; // no sun, no shadows to look up
     const rt = (w, h, o = {}) => new THREE.RenderTarget(w, h, { type: HF, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
     // 1. The town seen from straight above, as heights: once without and once with trees
     const top = new THREE.NodeMaterial(); top.side = THREE.DoubleSide; top.fog = false; top.fragmentNode = vec4(positionWorld.y, 0, 0, 1);
@@ -93,9 +94,9 @@
       const skyOf = (d) => { const c = min(NR.skyAt(vec3(d.x, max(d.y, .02), d.z).normalize()).rgb, vec3(3)); return mix(vec3(c.dot(vec3(.33))), c, .6).mul(1.2); };
       const all = Fn(() => { const p = vec3(O.x.add(uv().x.mul(nx * DX)), y, O.z.add(uv().y.mul(nz * DX))).toVar(), A = vec3(0).toVar(), X = vec3(0).toVar(), Y = vec3(0).toVar(), Z = vec3(0).toVar(), open = float(0).toVar();
         If(p.y.greaterThanEqual(F.ht(p).add(.12)), () => { open.assign(1);
-          [[-.70, .30], [-.20, .20], [.15, .15], [.45, .15], [.80, .20]].forEach(([e, w], j) => Loop(12, ({ i }) => { const r = Math.sqrt(1 - e * e), a = float(i).add(.5 * (j % 2) + .25).mul(.5235988), d = vec3(a.cos().mul(r), e, a.sin().mul(r)).toVar(), L = vec3(.20, .19, .16).toVar(), h = F.trace(p, d).toVar();
+          [[-.70, .30], [-.20, .20], [.15, .15], [.45, .15], [.80, .20]].forEach(([e, w], j) => Loop(12, ({ i }) => { const r = Math.sqrt(1 - e * e), a = float(i).add(.5 * (j % 2) + .25).mul(.5235988), d = vec3(a.cos().mul(r), e, a.sin().mul(r)).toVar(), L = vec3(.20, .19, .16).mul(DAY).toVar(), h = F.trace(p, d).toVar();
             If(h.z.greaterThan(.5), () => { const q = p.add(d.mul(h.x)).toVar(), b = p.add(d.mul(h.y)).toVar(), n = F.nrm(b).toVar(), E = sunU.mul(max(0, n.dot(SUNU))).mul(F.sunlit(q, n)).div(3.14159).toVar();
-              E.addAssign(second ? g2.rad(g2.get(q, n), n) : vec3(.34, .37, .42).mul(n.y.mul(.45).add(.55))); L.assign(K.sample(F.uvOf(b)).level(0).rgb.mul(E)); }).Else(() => { if (e > 0) L.assign(skyOf(d)); });
+              E.addAssign(second ? g2.rad(g2.get(q, n), n) : vec3(.34, .37, .42).mul(DAY).mul(n.y.mul(.45).add(.55))); L.assign(mix(K.sample(F.uvOf(b)).level(0).rgb, vec3(.70, .73, .78), NR.wx.snow.mul(smoothstep(.4, .75, n.y))).mul(E)); }).Else(() => { if (e > 0) L.assign(skyOf(d)); });
             const c = L.mul(w / 12).toVar(); A.addAssign(c); X.addAssign(c.mul(d.x)); Y.addAssign(c.mul(d.y)); Z.addAssign(c.mul(d.z)); })); });
         return TSL.mat4(vec4(A, open), vec4(X, Z.r), vec4(Y, Z.g), vec4(0)); })().toVar(); return TSL.outputStruct(all.element(0), all.element(1), all.element(2)); };
     let prev = null; for (let round = 0; round < 2; round++) { const now = round ? mem.G = mem.G || vol() : vol(), mt = NR.filler(look(round)); if (prev) old.forEach((t, i) => { t.value = prev.textures[i]; });

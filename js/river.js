@@ -59,7 +59,8 @@
       // the water itself: brown with peat, lighter over the shallows, a little foam behind the piers
       const deep = d.r.max(0), al = mix(vec3(.115, .092, .046), vec3(.017, .023, .014), deep.mul(-.75).exp().oneMinus()), sun = L.mul(A.S.y).div(Math.PI).mul(lit), amb = NR.skyAt(vec3(0, 1, 0)).rgb, body = al.mul(sun.add(amb)).toVar(), froth = smoothstep(.60, .80, s.z.add(wk.z.mul(.24)).sub(.02)).mul(smoothstep(.12, .6, wk.z)).add(smoothstep(.62, .82, s.z).mul(smoothstep(.5, .04, d.r)).mul(.35)).toVar();
       const H = v.add(A.S).normalize(), nh = n.dot(H).max(0), a = mix(.045, .17, far), a2 = a.mul(a), k = nh.mul(nh).mul(a2.sub(1)).add(1), glit = a2.div(k.mul(k).mul(Math.PI)).mul(float(.02).add(float(.98).mul(v.dot(H).max(0).oneMinus().pow(5)))).div(nv.max(.12).mul(4)).mul(lit).mul(NR.skyAt(A.S).a).min(9);
-      const col = mix(body, rc, fr).add(L.mul(glit)).add(vec3(.55, .54, .50).mul(sun.add(amb)).mul(froth).mul(.55)), clear = deep.mul(-2.4).exp().oneMinus().max(fr).max(froth.mul(.6)).mul(smoothstep(0, .05, d.r));
+      const n1 = NR.tex.wn.wn, crust = NR.wx.snow.mul(smoothstep(1.5, -1.5, d.a.sub(n1(vec3(P.x.mul(.045), 1, P.z.mul(.045))).mul(17).add(n1(vec3(P.x.mul(.31), 5, P.z.mul(.31))).mul(5)).sub(1)))).mul(inside).toVar(), thick = n1(vec3(P.x.mul(.16), 9, P.z.mul(.16))).mul(.6).add(n1(vec3(P.x.mul(1.1), 2, P.z.mul(1.1))).mul(.4)); // ice along the banks in winter
+      const water = mix(body, rc, fr).add(L.mul(glit)).add(vec3(.55, .54, .50).mul(sun.add(amb)).mul(froth).mul(.55)), col = mix(water, mix(vec3(.30, .36, .40), vec3(.68, .72, .78), smoothstep(.35, .6, thick)).mul(sun.add(amb.mul(.9))), crust), clear = deep.mul(-2.4).exp().oneMinus().max(fr).max(froth.mul(.6)).max(crust).mul(smoothstep(0, .05, d.r));
       return vec4(NR.hazed(col, P), mix(clear, 1, smoothstep(140, 500, dist)));
     })();
     // mesh: cells over or beside the water, small ones near the town

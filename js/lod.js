@@ -14,7 +14,8 @@
   };
   // three.js refreshes every object that has custom shading on every frame. Houses, trees and people never move, and what
   // changes for them (camera, sun, the car's position) is shared by all, so for objects marked `static` skip that work.
-  const observe = THREE.NodeMaterial.prototype.setupObserver; THREE.NodeMaterial.prototype.setupObserver = function (b) { const o = observe.call(this, b), f = o.needsRefresh, custom = o.hasNode; o.needsRefresh = function (r, n) { this.hasNode = custom && r.object.static !== true; return f.call(this, r, n); }; return o; };
+  // Uniforms they read must be in the shared render group. NR.thaw = n: refresh everything in sight for n frames.
+  NR.thaw = 0; const observe = THREE.NodeMaterial.prototype.setupObserver; THREE.NodeMaterial.prototype.setupObserver = function (b) { const o = observe.call(this, b), f = o.needsRefresh, custom = o.hasNode; o.needsRefresh = function (r, n) { this.hasNode = NR.thaw > 0 || custom && r.object.static !== true; return f.call(this, r, n); }; return o; };
   NR.still = (root) => { root.updateMatrixWorld(true); const go = (o) => { if (o.userData.moves) return; if (o.isMesh || o.isLine) o.static = true; o.matrixAutoUpdate = false; for (const c of o.children) go(c); }; go(root); };
   // Replace all meshes below `root` by one per material
   NR.join = (root, shadows) => {

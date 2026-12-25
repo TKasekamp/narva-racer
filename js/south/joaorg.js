@@ -1,7 +1,7 @@
 // South of the Old Town: ground, streets and houses of Joaorg, the two big churches, the avenue and the settlement round it.
-// Lines and places come from the plan (NR.SOUTH in data.js); small houses, fences and gardens are invented.
+// Lines and places come from the plan (NR.SOUTH in data/south.js); small houses, fences and gardens are invented.
 // This part has its own ground, 2.5 m fine at the banks, 5 m along streets and 10 m elsewhere, joined to the Old Town's edge.
-// The mills and falls are in kreenholm.js, the railway in rail.js.
+// The mills and falls are in kreenholm.js, the railway in railway.js.
 (function () {
   const U = NR.U, D = NR.SOUTH, S = NR.south = {}, px = (x, y) => NR.toWorld([x, y]), PX = (l) => l.map(NR.toWorld), Q01 = [[0, 0], [1, 0], [1, 1], [0, 1]];
   const C = 2.5, SUB = 32, M = NR.MAP, OX0 = (M.x0 - M.OX) * M.S, OZ0 = (M.y0 - M.OY) * M.S, ONZ = Math.floor((M.y1 - M.y0) * M.S / C) + 1, ONX = Math.floor((M.x1 - M.x0) * M.S / C) + 1;
@@ -47,7 +47,7 @@
   S.deckY = (d, u) => U.lerp(d.y0, d.y1, Math.max(0, u - d.flat) / (d.n - d.flat)); // flat: level for the first metres, where the bank still lies under it
   // j: a deck reaches back this far over the bank or the bend before it, or its side would be open
   let DECKS = []; S.height = (x, z) => { for (const d of DECKS) { const ux = (d.b[0] - d.a[0]) / d.n, uz = (d.b[1] - d.a[1]) / d.n, t = (x - d.a[0]) * ux + (z - d.a[1]) * uz; if (t > -d.j && t < d.n && Math.abs((z - d.a[1]) * ux - (x - d.a[0]) * uz) < d.w + 1.2) return Math.max(S.ground(x, z), S.deckY(d, t)); } return S.ground(x, z); };
-  // The country outside (land.js): inside this part? how far from it? and the river above the falls beyond the map
+  // The country outside (country.js): inside this part? how far from it? and the river above the falls beyond the map
   S.inside = (x, z) => x >= X0 && x <= X0 + B.WX && z >= Z0 && z <= Z0 + B.WZ; S.out = (x, z) => Math.hypot(Math.max(X0 - x, 0, x - X0 - B.WX), Math.max(Z0 - z, 0, z - Z0 - B.WZ));
   S.beyond = (x, z, h) => { const r = S.railDist(x, z); if (r < 24 && !U.inside(x, z, RIVER)) h = U.lerp(h, D.railY - .5, U.smooth(24, 5, r)); if (z > Z0 + 1200 && segs(HIGH, x, z) < 260) { const d = segs(HIGH, x, z); h = S.inUpper(x, z) ? LEVEL - 2 * U.smooth(0, 9, d) + .1 : Math.max(LEVEL + .7, Math.min(h, LEVEL + 1 + d * .09)); } return h; };
   const geometry = (coarse) => { const P = [], N = [], T = [], I = [], id = new Map(), cx = (NX - 1) / SUB, cz = (NZ - 1) / SUB, at = (i, j) => { const k = j * NX + i; let v = id.get(k); if (v === undefined) { id.set(k, v = P.length / 3); const l = G[k - (i ? 1 : 0)], r = G[k + (i < NX - 1 ? 1 : 0)], u = G[k - (j ? NX : 0)], d = G[k + (j < NZ - 1 ? NX : 0)], a = (l - r) / (2 * C), b = (u - d) / (2 * C), n = Math.hypot(a, 1, b); P.push(X0 + i * C, G[k], Z0 + j * C); N.push(a / n, 1 / n, b / n); T.push(i / (NX - 1), j / (NZ - 1)); } return v; };

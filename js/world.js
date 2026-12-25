@@ -1,4 +1,4 @@
-// Terrain, streets, houses and landmarks, all generated from data.js.
+// Terrain, streets, houses and landmarks, all generated from the files in data/.
 (function () {
   const U = NR.U, M = NR.MAP, S = M.S, W = NR.world = {};
   let dice = U.rng(1929); const rnd = () => dice(); // one stream of chance for the town; other parts may bring their own
@@ -9,7 +9,7 @@
   const RIVER = NR.RIVER.map(NR.toWorld);
   W.streets = STREETS;
 
-  // The southern streets (south.js) join at Malmi. The two sets are looked up apart, except in a strip where they meet.
+  // The southern streets (joaorg.js) join at Malmi. The two sets are looked up apart, except in a strip where they meet.
   const SOUTH = NR.south.streets(), SEG2 = [], both = [], JOIN = [NR.toWorld([0, 2425])[1], NR.toWorld([0, 2475])[1]]; SOUTH.forEach(s => { for (const g of PV.segs(s)) SEG2.push({ ...g, n: s.n }); }); both.push(...SEGS, ...SEG2);
   const near = (z) => z < JOIN[0] ? SEGS : z > JOIN[1] ? SEG2 : both;
 
@@ -32,7 +32,7 @@
 
   // ---------- heights ----------
 
-  const base = NR.landAt; // measured: see data.js
+  const base = NR.landAt; // measured: see data/heights.js
   const C = 2.5, X0 = (M.x0 - M.OX) * S, Z0 = (M.y0 - M.OY) * S, WX = (M.x1 - M.x0) * S, WZ = (M.y1 - M.y0) * S;
   const NX = Math.floor(WX / C) + 1, NZ = Math.floor(WZ / C) + 1;
   const G = new Float32Array(NX * NZ);
@@ -163,7 +163,7 @@
   };
 
   // A house: local +z faces the street, eaves along x (or gable to the street if o.gable).
-  let town; // the invented houses, see town.js
+  let town; // the invented houses, see houses.js
   // Floors follow the street (corners 2 and 3), not the highest corner: where the yard behind is higher, the house stands up to a metre into the slope.
   NR.floorY = (gy) => { const front = Math.max(gy[2], gy[3]), back = Math.max(gy[0], gy[1]); return front + Math.max(0, back - front - 1) + .15; };
   function house(o) { // real buildings and churches
@@ -380,34 +380,5 @@
     const cr = (a, b, t) => [U.lerp(bA[0], bB[0], t) + bD[1] * a, U.lerp(bA[1], bB[1], t) - bD[0] * a], piers = W.bridge.piers.map(t => [...cr(BR.w + 2, 0, t), bD[1], -bD[0], 2.3]);
     W.river = NR.river(scene, { ...LK, ...LAND, ...sh, bounds: NR.south.whole, piers, sun, show: [...W.solids, ...W.treeMeshes, NR.south.box], tops: (x, z) => { if (z > Z1) return NR.south.tops(x, z); const i = (x - X0) / TC | 0, j = (z - Z0) / TC | 0; return x < X0 || z < Z0 || i >= tx || j >= tz ? 0 : tops[j * tx + i]; } });
     NR.kreenholm.water(NR.south.box, NR.waterKit); NR.wx.build(scene, { streets: [...STREETS, ...SOUTH], houses, height: W.height, sd: W.streetSD, lanterns: town.lanterns, bounds: NR.south.whole });
-  };
-
-  // ---------- rally stage: smoothed line, corridor, notes, bales ----------
-  const R0 = 14;
-  W.stage = (def) => {
-    const R = def.reach || R0; // how far from the route the bales stand
-    const raw = def.route.map(NR.toWorld), segs = raw.slice(1).map((b, i) => [raw[i], b]);
-    let pts = U.resample(raw, 2).map(p => [p.x, p.z]);
-    for (let k = 0; k < 22; k++) pts = pts.map((p, i) => i && i < pts.length - 1 ? [(pts[i - 1][0] + 2 * p[0] + pts[i + 1][0]) / 4, (pts[i - 1][1] + 2 * p[1] + pts[i + 1][1]) / 4] : p);
-    const line = U.resample(pts, 2), n = line.length, len = line[n - 1].s;
-    line.forEach((p, i) => { const a = line[Math.max(0, i - 2)], b = line[Math.min(n - 1, i + 2)]; p.h = Math.atan2(b.z - a.z, b.x - a.x); });
-    line.forEach((p, i) => { const a = line[Math.max(0, i - 2)], b = line[Math.min(n - 1, i + 2)]; p.k = U.wrap(b.h - a.h) / Math.max(1, b.s - a.s); });
-    const routeDist = (x, z) => { let m = 1e9; for (const g of segs) { const d = U.segDist(x, z, g[0], g[1]); if (d < m) m = d; } return m; };
-    const shut = (def.shut || []).map(([a, b, r]) => [NR.toWorld(a), NR.toWorld(b), r]), posts = [], off = (x, z, m) => { for (const [a, b] of shut) m = Math.min(m, U.segDist(x, z, a, b) - .5); for (const q of posts) m = Math.min(m, Math.hypot(x - q[0], z - q[1]) - q[2]); return m; }, sd = (x, z) => off(x, z, Math.min(W.streetSD(x, z), R - routeDist(x, z))); // posts: things on the squares that stop a car
-    const sdCar = (x, z) => off(x, z, Math.min(W.streetSD(x, z), R + 1.1 - routeDist(x, z))); // the car may push the bales back a little
-    const start = 18, finish = len - 62, notes = [];
-    for (let i = 0; i < n;) { // pace notes from curvature
-      if (Math.abs(line[i].k) < .011) { i++; continue; }
-      const sg = Math.sign(line[i].k); let j = i, ang = 0, mk = 0; while (j < n && line[j].k * sg > .006) { ang += Math.abs(line[j].k) * 2; mk = Math.max(mk, Math.abs(line[j].k)); j++; }
-      const deg = ang * 57.3; if (deg > 9 && line[i].s > start && line[i].s < finish) notes.push({ s: line[i].s, e: line[Math.min(j, n - 1)].s, dir: sg > 0 ? 'R' : 'L', deg, sev: deg > 125 ? 0 : deg > 78 ? 2 : deg > 58 ? 3 : deg > 36 ? 4 : deg > 20 ? 5 : 6 });
-      i = Math.max(j, i + 1);
-    }
-    notes.forEach((q, i) => { const g = (i < notes.length - 1 ? notes[i + 1].s : finish) - q.e; q.gap = g < 25 ? 0 : Math.round(g / 10) * 10; });
-    // squares of 14 m that the ring of bales cannot touch are skipped
-    const T14 = new Map(), skip = (x, z) => { const i = Math.floor(x / 14), j = Math.floor(z / 14), k = i * 65536 + j; let v = T14.get(k); if (v === undefined) { const d = routeDist(i * 14 + 7, j * 14 + 7); T14.set(k, v = d > R + 11 || d < R - 11); } return v; };
-    const b = [], X = raw.map(p => p[0]), Z = raw.map(p => p[1]);
-    for (let x = Math.min(...X) - R - 2; x < Math.max(...X) + R + 2; x += .7) for (let z = Math.min(...Z) - R - 2; z < Math.max(...Z) + R + 2; z += .7) { if (skip(x, z)) continue; const d = routeDist(x, z); if (Math.abs(d - R - .5) < .36 && W.streetSD(x, z) > .3 && !b.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < 1.9)) { const e = .3; b.push([x, z, Math.atan2(routeDist(x, z + e) - routeDist(x, z - e), routeDist(x + e, z) - routeDist(x - e, z))]); } }
-    if (shut.length) { const keep = b.filter(q => shut.every(([a, c, r]) => U.segDist(q[0], q[1], a, c) > r)); b.length = 0; b.push(...keep); for (const [a, c] of shut) { const l = Math.hypot(c[0] - a[0], c[1] - a[1]), k = Math.round(l / 1.4), h = Math.atan2(c[1] - a[1], c[0] - a[0]) + Math.PI / 2; for (let i = 0; i <= k; i++) b.push([U.lerp(a[0], c[0], i / k), U.lerp(a[1], c[1], i / k), h]); } }
-    return { def, line, len, start, finish, notes, sd, sdCar, posts, bales: b, at: (s) => line[U.clamp(Math.round(s / 2), 0, n - 1)], splits: [1, 2, 3].map(q => start + (finish - start) * q / 4) };
   };
 })();

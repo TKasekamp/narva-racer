@@ -1,4 +1,4 @@
-// The Narva river. Its outline (NR.RIVER) and course (NR.FLOW) come from data.js; from them a map of depth, current and
+// The Narva river. Its outline (NR.RIVER) and course (NR.FLOW) come from data/plan.js; from them a map of depth, current and
 // distance to the bank is worked out, and the water, stones, reeds, boats and landing stages all follow that map.
 (function () {
   const U = NR.U, { vec2, vec3, vec4, float, uniform, uv, texture, positionWorld: P, cameraPosition, Fn, mix, smoothstep } = TSL;

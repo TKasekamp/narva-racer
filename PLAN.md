@@ -35,7 +35,7 @@ Asked for on 25 December 2026. The numbers are names, not the order. **Build ord
 6. ✅ **Stages.** Review all five and condense or rebuild them so that together they show the city at its best. This changes routes, so new medal times are needed and old best times no longer apply.
 7. ✅ **Look and sound.** People, rooms behind windows, river life, town sounds.
 8. ✅ **Second car.** E- number plates (Narva's letter) in place of N-. A DKW F8 was built too, then taken out again: too slow to be fun.
-9. ✅ **Guided tour.** Uses the stories in `js/stories.js`, which nothing shows yet.
+9. ✅ **Guided tour.** Uses the stories in `js/data/stories.js`, which nothing shows yet.
 10. ✅ **Estonian language.** With an ET / EN switch, Estonian as default.
 11. ✅ **About page.** Licence, sources, what is guessed.
 12. ✅ **Loose ends from the weather.** Slow switching on WebGL 2, too many draw calls in the evening, rough medal times.

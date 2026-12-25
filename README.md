@@ -93,7 +93,7 @@ To see them, pick stage 2, **Vanalinn (Old Town)**. It passes most of the buildi
 
 The other stages show names too: the mills, the falls and the settlement on stage 3, the churches of Joaorg and the station on stage 4, and the castles on stages 1 and 4. Those are simpler shapes, and the table does not cover them.
 
-The last column says what the shape rests on: **photo** means a whole front was seen, **partial** only a part, such as the portal, with the rest invented, and **description** that there was only text. `NR.SIGHTS` in `js/data.js` holds the same grade for every sight, and `js/stories.js` has a short story with its sources for each, in English and Estonian. The guided tour shows both, and the stories of the sights you passed are listed after a stage and in the pause menu.
+The last column says what the shape rests on: **photo** means a whole front was seen, **partial** only a part, such as the portal, with the rest invented, and **description** that there was only text. `NR.SIGHTS` in `js/data/sights.js` holds the same grade for every sight, and `js/data/stories.js` has a short story with its sources for each, in English and Estonian. The guided tour shows both, and the stories of the sights you passed are listed after a stage and in the pause menu.
 
 Window counts, portals, gables, oriels and signs follow the photos. **Colours are guesses**: the photos are black and white. Except for the Poorten house, sizes are estimated from the plan's lots and the photos. Sides and backs that no photo shows are guessed.
 
@@ -162,9 +162,9 @@ The horse carts waiting beside the routes and the free boats on the river are **
 
 - **Materials** are computed at start-up, with no photographs: stone, plaster, tiles, straw and grass each have colour, relief, gloss and shading. Loading took about 8.5 seconds on the development computer, and about 20 the first time a browser opens the game.
 - **Light** comes from the sun and from the sky itself, which also shows up in paint, chrome, windows and puddles. Sky light and light bounced off walls and ground are worked out at start-up for a grid of points 3 m apart, so lanes and courtyards are darker than open ground, and a sunlit wall warms the shade opposite. This works because the sun stands still during a stage. The grid covers the Old Town and Jaanilinn; south of them the shade gets plain sky light. Shadow edges soften with distance from what casts them, and shadows reach across the whole town. People, bales, parked cars and the rally car are lit by this light but do not change it.
-- **Sky**: air, sun and two layers of cloud are computed into one panorama picture, redrawn strip by strip as the clouds drift. The dome, reflections, haze and baked light all follow from it, so they agree with each other. All settings for sun, cloud and haze stand together at the top of `js/sky.js`; `NR.debug.setAir({ ... })` in the console tries others, for example `{ sun: [-.9, .1, .3], light: 2.2, lightColor: [1, .45, .18] }`.
-- **Weather** is a table of settings in `js/weather.js`. All materials read the same few levels, such as wetness, snow and lamp light, so nothing is rebuilt; choosing another kind bakes the light again, which takes about half a second on the development computer. Lamp light is one picture of the whole town from above. `NR.debug.weather('rain')` in the console changes it at once.
-- **River**: a map of depth and current is worked out from the traced banks and midline in `js/data.js`, so a longer river only needs more points. Ripples travel with the current, eddies trail behind the bridge piers, and the far bank and bridge are mirrored by a small second picture, drawn only while water is in view and not on Low. The river above the falls is a separate, higher sheet of water. The falls are curtains over a stair of rock blocks, a ribbon of waves carried off by the current below each, and drifting spray; all of it is computed.
+- **Sky**: air, sun and two layers of cloud are computed into one panorama picture, redrawn strip by strip as the clouds drift. The dome, reflections, haze and baked light all follow from it, so they agree with each other. All settings for sun, cloud and haze stand together at the top of `js/look/sky.js`; `NR.debug.setAir({ ... })` in the console tries others, for example `{ sun: [-.9, .1, .3], light: 2.2, lightColor: [1, .45, .18] }`.
+- **Weather** is a table of settings in `js/look/weather.js`. All materials read the same few levels, such as wetness, snow and lamp light, so nothing is rebuilt; choosing another kind bakes the light again, which takes about half a second on the development computer. Lamp light is one picture of the whole town from above. `NR.debug.weather('rain')` in the console changes it at once.
+- **River**: a map of depth and current is worked out from the traced banks and midline in `js/data/plan.js`, so a longer river only needs more points. Ripples travel with the current, eddies trail behind the bridge piers, and the far bank and bridge are mirrored by a small second picture, drawn only while water is in view and not on Low. The river above the falls is a separate, higher sheet of water. The falls are curtains over a stair of rock blocks, a ribbon of waves carried off by the current below each, and drifting spray; all of it is computed.
 - **Physics**: a sprung body on four wheels, each with its own load, spin and tyre slip. A V8 torque curve drives the rear wheels through a three-speed box. Each surface has its own grip and roughness. On level setts the model gives 0 to 100 km/h in 12.3 s and stops from 100 km/h in about 49 m.
 - **Collisions**: the Jolt physics engine handles straw bales, crates, barrels and milk churns, which the car can knock about, and takes over the car itself if it tips too far. A car left lying is put back on the road after a moment, +5 s. If Jolt cannot start, the game runs without it and loose things stay put.
 - **Speed**: buildings are drawn in blocks so that those out of view are skipped, distant trees and people use simple shapes, and things that never move are not updated every frame. The ground, houses and trees south of the Old Town are joined into large pieces and left out where they cannot be seen.
@@ -181,43 +181,25 @@ The horse carts waiting beside the routes and the free boats on the river are **
 
 ## Code
 
-- `js/data.js`: traced streets, river, heights and stages, in pixel coordinates of the scan; the south is in `NR.SOUTH`
-- `js/lang.js`: the words of menus, dials and messages in Estonian and English, spoken pace notes, and the language switch
-- `js/stories.js`: stories and sources of the sights, in English and Estonian
-- `js/about.js`: the About page, in Estonian and English
-- `js/world.js`: terrain, shared building parts, stage corridor and pace notes
-- `js/churches.js`: the Transfiguration cathedral and St John's
-- `js/keybuildings.js`: the other real buildings, and the painted signs, posters and street plates
-- `js/squares.js`: Peetri market, Town Hall square, bastion walls, Pimeaed, Hahn's staircase
-- `js/paving.js`: what every street is paved with, its grip, roughness and sound
-- `js/bridge.js`: the road bridge
-- `js/town.js`: the invented houses and street life
-- `js/green.js`: which trees stand where, hay, meadows, the garden before Hermann Castle
-- `js/signs.js`: poster columns, news stands, notice boards, their posters, and the funny shop signs
-- `js/yards.js`: gateways, yard walls, gates and alleys, and what stands in the back yards
-- `js/castles.js`: Hermann Castle and Ivangorod
-- `js/textures.js`: surface materials
-- `js/nature.js`: trees, grass, spectators, straw bales, horses, chimney smoke, birds
-- `js/sky.js`: sun, sky, clouds and haze, with all weather settings in one place
-- `js/suburb.js`: Jaanilinn: sawmill, moat, side streets and plain houses
-- `js/south.js`: Joaorg and everything south of the Old Town: ground, streets, houses, the two churches
-- `js/kreenholm.js`: the mills, the settlement and the gorge
-- `js/works.js`: the works yards, the gate and the footbridge
-- `js/falls.js`: the waterfalls, the white water below them and the river above
-- `js/rail.js`: railway, level crossing, bridge, station and the train
-- `js/land.js`: the country round the town, out to the horizon
-- `js/river.js`: water, mirror image, banks, landing stages and boats
-- `js/post.js`: camera effects
-- `js/gpu.js`: starts the renderer, turns the shader code into three.js node materials
-- `js/weather.js`: weather and time of day, wet and snowy surfaces, lamps, lit windows, rain
-- `js/lod.js`: joining, cutting up and simplifying meshes for speed
-- `js/light.js`: baked sky and bounce light, sun shadows
-- `js/car.js`: driving physics
-- `js/physics.js`: Jolt: loose objects and rollovers
-- `js/carmodel.js`: the car
-- `js/tour.js`: the guided tour: camera, cards, map and list, in English and Estonian
-- `js/game.js`: stages, timing, ghost, cameras, HUD
-- `js/audio.js`: synthesised sound
+The scripts load in this order, folder by folder (`index.html`). They share one global object, `NR`.
+
+- **`js/data/`: what the town is built from.** All positions are pixels of the 1929 plan
+  - `plan.js`: streets, businesses, river, Jaanilinn. `south.js`: Joaorg, railway and Kreenholm. `heights.js`: the ground
+  - `stages.js`: routes and medal times
+  - `sights.js`: the real buildings and what their shape rests on. `stories.js`: their stories and sources, in Estonian and English
+- **`js/core/`: drawing.** `util.js`: sums and distances. `gpu.js`: starts the renderer, turns the shader code into three.js materials. `lod.js`: joining, cutting up and simplifying meshes for speed. `shapes.js`: helpers for small models
+- **`js/look/`: light and surfaces.** `textures.js`: surface materials. `paving.js`: what every street is paved with, its grip and sound. `sky.js`: sun, sky, clouds, haze. `weather.js`: weather and time of day, wet and snowy surfaces, lamps, rain. `light.js`: baked sky and bounce light, sun shadows. `post.js`: camera effects. `smoke.js`: chimney smoke, birds, dust
+- **`js/land/`: nature.** `river.js`: water, mirror image, banks, boats. `trees.js`: trees and grass. `planting.js`: which of them stand where. `country.js`: the country round the town
+- **`js/town/`: Old Town and Jaanilinn.**
+  - `houses.js`: the invented houses and street life. `yards.js`: gateways, walls, back yards
+  - `landmarks.js`: the real buildings, painted signs, street plates. `churches.js`: the cathedral and St John's. `castles.js`: Hermann Castle and Ivangorod. `bridge.js`: the road bridge
+  - `squares.js`: Peetri market, Town Hall square, bastions, Pimeaed, Hahn's staircase. `signs.js`: poster columns, news stands, funny shop signs. `jaanilinn.js`: sawmill, moat, side streets
+  - `people.js`: spectators and townspeople. `traffic.js`: horses and parked cars
+- **`js/south/`: south of the Old Town.** `joaorg.js`: ground, streets, houses, two churches. `railway.js`: line, crossing, station, train. `kreenholm.js`: mills, settlement, gorge. `works.js`: works yards, gate, footbridge. `falls.js`: the waterfalls
+- **`js/world.js`**: puts the town together: ground, streets, shared building parts
+- **`js/rally/`: the driving.** `stage.js`: driving line, limits, pace notes. `car.js`: driving physics. `collisions.js`: Jolt, loose objects and rollovers. `carmodel.js`: the car. `bales.js`: straw bales. `sound.js`: all sound
+- **`js/ui/`: words and pages.** `lang.js`: Estonian and English texts of the game, loaded first. `about.js`: the About page. `tour.js`: the guided tour
+- **`js/game.js`**: menu, timing, ghost, cameras, dials
 
 `tools/test.mjs` tests the game in a hidden browser; its options stand at the top of the file. `--checks` compares the drawn road with what the wheels feel along every stage, looks for solid things on the line, loads times in the old format and clicks on the map of the tour. `--texts` checks that every text exists in both languages, that neither shows up on the screens of the other, and that texts fit their screens and signs.
 
@@ -235,7 +217,7 @@ The horse carts waiting beside the routes and the free boats on the river are **
 - Looked at for style, not copied or included: Fjodor Šantsõn's model at [Narva Museum](https://narvamuuseum.ee/est/muuseum/vana-narva-makett/), [ERR's exhibition gallery](https://news.err.ee/1608985904), and period photos on [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Old_Town_(Narva))
 - Addresses: O. Burdakova and J. Nõmm in *Mäetagused* [92 (Suur street)](https://www.folklore.ee/tagused/nr92/burdakova_nomm.pdf) and [93 (the squares)](https://www.folklore.ee/tagused/nr93/burdakova_nomm.pdf), which also give the businesses, and [Rüütli tänav](https://et.wikipedia.org/wiki/R%C3%BC%C3%BCtli_t%C3%A4nav_(Narva)) on Estonian Wikipedia
 - Building photos: Wikimedia Commons, [Rüütli tänav](https://commons.wikimedia.org/wiki/Category:R%C3%BC%C3%BCtli_t%C3%A4nav_(Narva)) and [Town Hall Square](https://commons.wikimedia.org/wiki/Category:Town_Hall_Square_(Narva)); University of Tartu: [Poorten façade drawing](https://dspace.ut.ee/handle/10062/35928), [Old Pharmacy](https://dspace.ut.ee/bitstreams/3b0946c4-eb4d-464c-a525-afa1d65d6287/download). None are included in the game
-- Churches, streets and single buildings: Estonian Wikipedia on the [Transfiguration cathedral](https://et.wikipedia.org/wiki/Narva_Issanda_Muutmise_peakirik), [St John's](https://et.wikipedia.org/wiki/Narva_Jaani_kirik), the [Portaeus house](https://et.wikipedia.org/wiki/Jakob_Portaeusi_maja), the [Old Town's streets](https://et.wikipedia.org/wiki/Narva_vanalinn) and [Pimeaed](https://et.wikipedia.org/wiki/Pimeaed); Narva Museum on the [grammar school](https://narvamuuseum.ee/en/muuseum/historical-blog/novosti-33550/), [bridge](https://narvamuuseum.ee/en/muuseum/historical-blog/novosti-33551/) and [Hahn's staircase](https://narvamuuseum.ee/en/muuseum/historical-blog/novosti-33559/); University of Tartu photos [35798](https://hdl.handle.net/10062/35798), [35838](https://hdl.handle.net/10062/35838), [35852](https://hdl.handle.net/10062/35852), [35920](https://hdl.handle.net/10062/35920), [35937](https://hdl.handle.net/10062/35937), [35942](https://hdl.handle.net/10062/35942), [36458](https://hdl.handle.net/10062/36458), [36491](https://hdl.handle.net/10062/36491), [37130](https://hdl.handle.net/10062/37130) and [37133](https://hdl.handle.net/10062/37133). None are included in the game. `NR.SOURCES` in `js/stories.js` lists the source of every story
+- Churches, streets and single buildings: Estonian Wikipedia on the [Transfiguration cathedral](https://et.wikipedia.org/wiki/Narva_Issanda_Muutmise_peakirik), [St John's](https://et.wikipedia.org/wiki/Narva_Jaani_kirik), the [Portaeus house](https://et.wikipedia.org/wiki/Jakob_Portaeusi_maja), the [Old Town's streets](https://et.wikipedia.org/wiki/Narva_vanalinn) and [Pimeaed](https://et.wikipedia.org/wiki/Pimeaed); Narva Museum on the [grammar school](https://narvamuuseum.ee/en/muuseum/historical-blog/novosti-33550/), [bridge](https://narvamuuseum.ee/en/muuseum/historical-blog/novosti-33551/) and [Hahn's staircase](https://narvamuuseum.ee/en/muuseum/historical-blog/novosti-33559/); University of Tartu photos [35798](https://hdl.handle.net/10062/35798), [35838](https://hdl.handle.net/10062/35838), [35852](https://hdl.handle.net/10062/35852), [35920](https://hdl.handle.net/10062/35920), [35937](https://hdl.handle.net/10062/35937), [35942](https://hdl.handle.net/10062/35942), [36458](https://hdl.handle.net/10062/36458), [36491](https://hdl.handle.net/10062/36491), [37130](https://hdl.handle.net/10062/37130) and [37133](https://hdl.handle.net/10062/37133). None are included in the game. `NR.SOURCES` in `js/data/stories.js` lists the source of every story
 - Castles: [Medieval Heritage on Hermann Castle](https://medievalheritage.eu/en/main-page/heritage/estonia/narva-hermann-castle/), Wikipedia on [Hermann Castle](https://en.wikipedia.org/wiki/Hermann_Castle) and [Ivangorod Fortress](https://en.wikipedia.org/wiki/Ivangorod_Fortress), [Northern Fortress on Ivangorod](https://www.nortfort.ru/ivangorod/index_e/), and the prewar photos RM Fn 1040-314, RM Fn 1040-315 and ERM Fk 214:6 on Wikimedia Commons. None are included in the game
 - Kreenholm and the railway: Estonian Wikipedia on the [Narva falls](https://et.wikipedia.org/wiki/Narva_juga) and [Narva station](https://et.wikipedia.org/wiki/Narva_raudteejaam), Wikipedia on the [Kreenholm company](https://en.wikipedia.org/wiki/Kreenholm_Manufacturing_Company), [Visit Narva](https://qr.visitnarva.ee) on the single buildings, an undated history of the works and a book of 1957 in the University of Tartu repository ([1](https://dspace.ut.ee/bitstreams/8c53c7a1-c689-4f93-ad6e-1303233bdeaf/download), [2](https://dspace.ut.ee/bitstreams/de1a5a1b-2bc8-4b22-b7c6-d5d5922424b1/download)), an [aerial photo of the 1930s](https://tellis.ucoz.ru/2021/keenh.jpg), modern photos of the buildings on [Wikimedia Commons](https://commons.wikimedia.org/w/index.php?search=Kreenholmi&ns6=1), a [photo of 1922/24](https://hdl.handle.net/10062/69299) and postcards of the railway bridge in [DIGAR](https://digar.ee/arhiiv/en/graphics/1482). None are included in the game
 - Places and sizes of buildings that still stand in Kreenholm and Joaorg were checked against [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, ODbL

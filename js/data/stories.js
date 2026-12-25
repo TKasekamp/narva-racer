@@ -1,4 +1,4 @@
-// Short stories for the sights in NR.SIGHTS (data.js), in English and Estonian, for the guided tour and the building cards.
+// Short stories for the sights in NR.SIGHTS (sights.js), in English and Estonian, for the guided tour and the building cards.
 // Only what the sources say; where little is known, the text says so. src: keys of NR.SOURCES ([English, address, Estonian]), places marked 'plan' come from the 1929 map.
 (function () {
   const wiki = (l, w) => (t, e, p) => [t + ', ' + (l === 'et' ? 'Estonian ' : '') + 'Wikipedia', `https://${l}.wikipedia.org/wiki/${p}`, e + w], W = wiki('et', ', Vikipeedia'), E = wiki('en', ', ingliskeelne Vikipeedia'), T = (t, e, n) => [t + ', University of Tartu', 'https://hdl.handle.net/10062/' + n, e + ', Tartu Ülikool'], N = (t, e, n) => [t + ', Narva Museum', 'https://narvamuuseum.ee/en/muuseum/historical-blog/novosti-' + n + '/', e + ', Narva Muuseum'];
